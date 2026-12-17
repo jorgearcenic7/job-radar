@@ -939,8 +939,27 @@ class NewCompanyConfigurationTests(unittest.TestCase):
 
         self.assertEqual(
             len(registry.CONNECTORS),
-            92 + len(greenhouse_companies) + len(ashby_companies),
+            100 + len(greenhouse_companies) + len(ashby_companies),
         )
+
+    def test_verified_public_career_boards_are_registered_once(self):
+        expected = {
+            "Civitatis": ("teamtailor", "https://civitatis.teamtailor.com"),
+            "idealista": ("teamtailor", "https://careers.idealista.com"),
+            "Ironhack": ("teamtailor", "https://ironhackers.teamtailor.com"),
+            "Tucuvi": ("factorial", "tucuvipeople.factorial.com"),
+            "Booksy": ("workable", "booksy-1"),
+            "G-P": ("greenhouse", "globalizationpartners"),
+        }
+        for company, (source, endpoint_identifier) in expected.items():
+            with self.subTest(company=company):
+                matches = [
+                    connector for connector in registry.CONNECTORS
+                    if connector.company == company
+                ]
+                self.assertEqual(len(matches), 1)
+                self.assertEqual(matches[0].source, source)
+                self.assertIn(endpoint_identifier, matches[0].fetcher.args)
 
     def test_spain_product_and_fintech_sources_are_configured(self):
         expected = [

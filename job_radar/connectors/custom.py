@@ -771,6 +771,112 @@ def _caixabank_location(page_text):
     return "; ".join(dict.fromkeys(city.title() for city in cities))
 
 
+def fetch_taxdown():
+    company = "TaxDown"
+    source = "taxdown:careers"
+    origin = "https://taxdown.es"
+    context = source_context(company, source)
+    listing = fetch_text(
+        f"{origin}/unete-al-equipo/oportunidades-para-nuevos-talentos",
+        context=context,
+    )
+    # El listado oficial muestra la colección completa en HTML. Si pasa a
+    # paginar o cambia el marcado, no adelantamos cierres con una sola página.
+    if 'fs-cmsfilter-element="list"' not in listing or re.search(
+        r"w-pagination|fs-cmsload|rel=[\"']next[\"']", listing
+    ):
+        raise ValueError("TaxDown: colección del listado no verificable")
+    cards = re.findall(
+        r'<a\b[^>]*\bclass="list-element-empleo[^"\n]*"[^>]*>', listing
+    )
+    slugs = {}
+    for card in cards:
+        link = re.search(r'\bhref="/ofertas-de-empleo/([a-z0-9-]+)"', card)
+        if not link:
+            raise ValueError("TaxDown: ficha enlazada sin ruta canónica")
+        slugs[link.group(1)] = None
+    if not 1 <= len(slugs) <= 16:
+        raise ValueError(f"TaxDown: listado no verificable ({len(slugs)} slugs)")
+
+    jobs = []
+    for slug in slugs:
+        url = f"{origin}/ofertas-de-empleo/{slug}"
+        page = fetch_text(url, context=context)
+        canonical = re.search(r'<link href="([^"]+)" rel="canonical"\s*/?>', page)
+        title_match = re.search(r"<title>(.*?)</title>", page, re.DOTALL)
+        title = plain_text(title_match.group(1)) if title_match else ""
+        sections = re.findall(
+            r'<div class="robre-el-rol-rich-txt w-richtext">(.*?)</div>',
+            page,
+            re.DOTALL,
+        )
+        description = plain_text(" ".join(sections))
+        if not canonical or canonical.group(1) != url or not title or not description:
+            raise ValueError(f"TaxDown: ficha no verificable ({slug})")
+        jobs.append({
+            "source": source,
+            "source_job_id": slug,
+            "company": company,
+            "title": title,
+            # El convenio o la sede de la empresa no prueban la ubicación.
+            "location": None,
+            "url": url,
+            **text_fields(description),
+        })
+
+    return as_jobs(jobs)
+
+
+def fetch_okticket():
+    company = "Okticket"
+    source = "jobo:okticket"
+    context = source_context(company, source)
+    listing = fetch_text("https://okticket.es/trabaja-con-nosotros", context=context)
+    job_urls = {}
+    links = re.findall(r"href=[\"']([^\"']+)[\"']", listing, re.IGNORECASE)
+    for raw_link in links:
+        link = unescape(raw_link).split("#", 1)[0].split("?", 1)[0].rstrip("/")
+        match = re.fullmatch(
+            r"https://joboapp\.es/jobs/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})",
+            link,
+        )
+        if match:
+            job_urls[match.group(1)] = link
+
+    # Un cambio de plantilla no acredita un listado vacío. Tampoco se
+    # trunca el listado si supera el presupuesto de fichas de esta fuente.
+    if not 1 <= len(job_urls) <= 12:
+        raise ValueError(f"Okticket: listado no verificable ({len(job_urls)} IDs)")
+
+    jobs = []
+    for job_id, url in job_urls.items():
+        schema = extract_jobposting_jsonld(fetch_text(url, context=context)) or {}
+        organization = schema.get("hiringOrganization") or {}
+        canonical = schema.get("@id") or ""
+        title = schema.get("title") or ""
+        if (
+            not isinstance(canonical, str)
+            or canonical.split("#", 1)[0] != url
+            or not isinstance(organization, dict)
+            or organization.get("name") != company
+            or not isinstance(title, str)
+            or not title.strip()
+            or not isinstance(schema.get("description"), str)
+            or not schema["description"].strip()
+        ):
+            raise ValueError(f"Okticket: ficha no verificable ({job_id})")
+        jobs.append({
+            "source": source,
+            "source_job_id": job_id,
+            "company": company,
+            "title": title.strip(),
+            "url": url,
+            **_jsonld_fields(schema),
+        })
+
+    return as_jobs(jobs)
+
+
 def fetch_caixabank_tech():
     company = "CaixaBank Tech"
     context = source_context(company, "caixabank-tech")

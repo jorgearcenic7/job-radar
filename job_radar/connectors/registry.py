@@ -26,7 +26,9 @@ from .custom import (
     fetch_deel,
     fetch_deel_company,
     fetch_mambu,
+    fetch_okticket,
     fetch_sage,
+    fetch_taxdown,
     fetch_teamtailor_company,
     fetch_thetaray,
     fetch_visma,
@@ -48,6 +50,7 @@ GREENHOUSE_COMPANIES = {
     "Cabify": "cabify",
     "Aircall": "aircallioinc",
     "Auctane": "auctane",
+    "G-P": "globalizationpartners",
     "Celonis": "celonis",
     "Taxbit": "taxbit",
     "Ebury": "ebury",
@@ -156,10 +159,17 @@ PERSONIO_COMPANIES = {
     "Indexa Capital": "talento-indexa-capital.jobs.personio.com",
 }
 PINPOINT_COMPANIES = {"CARTO": "carto"}
-WORKABLE_COMPANIES = {"Kantox": "kantox", "Yapily": "yapily"}
+WORKABLE_COMPANIES = {
+    "Kantox": "kantox",
+    "Yapily": "yapily",
+    "Booksy": "booksy-1",
+}
 TEAMTAILOR_COMPANIES = {
     "Freepik": ("https://careers.freepik.com", "teamtailor:freepik"),
     "PayFit": ("https://careers.payfit.com", "teamtailor:payfit"),
+    "Civitatis": ("https://civitatis.teamtailor.com", "teamtailor:civitatis"),
+    "idealista": ("https://careers.idealista.com", "teamtailor:idealista"),
+    "Ironhack": ("https://ironhackers.teamtailor.com", "teamtailor:ironhack"),
 }
 
 
@@ -250,11 +260,18 @@ CATCH_ALL_CONNECTORS = (
         "teamtailor:lingokids",
     ),
     _catch_all("CaixaBank Tech", "portal propio", fetch_caixabank_tech),
+    _catch_all("Okticket", "portal propio", fetch_okticket),
+    _catch_all("TaxDown", "portal propio", fetch_taxdown),
     _catch_all("Dassault Systèmes", "portal propio", fetch_dassault_systemes),
     _catch_all("Visma", "portal propio", fetch_visma),
     _catch_all("Sage", "sagepeople", fetch_sage),
     # Factorial no expone API ni datos estructurados: se lee el HTML de
     # la página de empleo, así que cualquier cambio de maqueta se aísla.
+    _catch_all(
+        "Tucuvi",
+        "factorial",
+        partial(fetch_factorial, "Tucuvi", "tucuvipeople.factorial.com"),
+    ),
     _catch_all(
         "Embat",
         "factorial",
