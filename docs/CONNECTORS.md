@@ -10,6 +10,7 @@ El registro actual contiene **105 fuentes**.
 
 | Empresa | Tipo / `source` | Modo | `catch_all` |
 | --- | --- | --- | --- |
+| ShipStation Global | `greenhouse` | required | no |
 | Typeform | `greenhouse` | required | no |
 | N26 | `greenhouse` | required | no |
 | Stripe | `greenhouse` | required | no |
@@ -102,7 +103,6 @@ El registro actual contiene **105 fuentes**.
 | Yapily | `workable` | required | no |
 | Freepik | `teamtailor` | required | no |
 | PayFit | `teamtailor` | required | no |
-| ShipStation Global | `greenhouse` | required | no |
 | Ant Group / Ant International | `portal propio` | required | sí |
 | Spendesk | `teamtailor` | required | sí |
 | ThetaRay | `comeet` | required | sí |
