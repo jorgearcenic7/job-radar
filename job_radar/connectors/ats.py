@@ -55,12 +55,24 @@ def _upgrade_to_https(url):
     return url
 
 
-def fetch_greenhouse(company, board):
+def fetch_greenhouse(company, board, *, verify_total=False):
     data = fetch_json(
         f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs"
         "?content=true",
         context=source_context(company, "greenhouse"),
     )
+
+    jobs = data["jobs"]
+    if verify_total:
+        meta = data.get("meta") or {}
+        total = meta.get("total") if isinstance(meta, dict) else None
+        if (
+            not isinstance(jobs, list)
+            or type(total) is not int
+            or total != len(jobs)
+            or len({str(job["id"]) for job in jobs}) != total
+        ):
+            raise ValueError(f"{company}: listado Greenhouse incompleto o sin total válido")
 
     return as_jobs(
         {
@@ -72,7 +84,7 @@ def fetch_greenhouse(company, board):
             "url": _upgrade_to_https(job["absolute_url"]),
             **text_fields(plain_text(job.get("content") or "")),
         }
-        for job in data["jobs"]
+        for job in jobs
     )
 
 

@@ -282,7 +282,12 @@ def run(run_repository: RunRepository | None = None) -> int:
                 finish_source_run()
 
         close_retired_companies(
-            connector.company for connector in CONNECTORS
+            company
+            for connector in CONNECTORS
+            for company in (
+                connector.company,
+                *getattr(connector, "retained_previous_companies", ()),
+            )
         )
 
         notified = _notify_matches(

@@ -47,7 +47,6 @@ GREENHOUSE_COMPANIES = {
     "Fever": "feverup",
     "Cabify": "cabify",
     "Aircall": "aircallioinc",
-    "Auctane": "auctane",
     "Celonis": "celonis",
     "Taxbit": "taxbit",
     "Ebury": "ebury",
@@ -170,6 +169,7 @@ class FunctionConnector:
     fetcher: Callable[[], list[Job]]
     required: bool = True
     catch_all: bool = False
+    retained_previous_companies: tuple[str, ...] = ()
 
     def fetch(self) -> list[Job]:
         return self.fetcher()
@@ -267,6 +267,14 @@ CONNECTORS = (
         connector
         for source, companies, fetcher in CONFIGURED_SOURCES
         for connector in _configured(source, companies, fetcher)
+    ),
+    # La bolsa oficial del grupo sustituye el endpoint retirado de Auctane.
+    # Su catálogo más amplio no demuestra cierres de las vacantes heredadas.
+    FunctionConnector(
+        "ShipStation Global",
+        "greenhouse",
+        partial(fetch_greenhouse, "ShipStation Global", "shipstationglobal", verify_total=True),
+        retained_previous_companies=("Auctane",),
     ),
     *CATCH_ALL_CONNECTORS,
 )

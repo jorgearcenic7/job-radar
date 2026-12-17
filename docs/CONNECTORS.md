@@ -23,7 +23,6 @@ El registro actual contiene **105 fuentes**.
 | Fever | `greenhouse` | required | no |
 | Cabify | `greenhouse` | required | no |
 | Aircall | `greenhouse` | required | no |
-| Auctane | `greenhouse` | required | no |
 | Celonis | `greenhouse` | required | no |
 | Taxbit | `greenhouse` | required | no |
 | Ebury | `greenhouse` | required | no |
@@ -103,6 +102,7 @@ El registro actual contiene **105 fuentes**.
 | Yapily | `workable` | required | no |
 | Freepik | `teamtailor` | required | no |
 | PayFit | `teamtailor` | required | no |
+| ShipStation Global | `greenhouse` | required | no |
 | Ant Group / Ant International | `portal propio` | required | sí |
 | Spendesk | `teamtailor` | required | sí |
 | ThetaRay | `comeet` | required | sí |
