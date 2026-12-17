@@ -6,6 +6,7 @@ from urllib.parse import quote, urlencode
 from xml.etree import ElementTree
 
 from .common import (
+    IncompleteListingError,
     RECOVERABLE_FETCH_ERRORS,
     as_jobs,
     enrich_jobs,
@@ -319,14 +320,8 @@ def fetch_workday(company, host, tenant, site):
     public_url = f"https://{host}/{site}"
     context = source_context(company, "workday")
     limit = 20
-    offset = 0
-    # externalPath -> posting; el orden de inserción es el del listado.
-    postings = {}
-
-    # Se avanza hasta una página corta o sin rutas nuevas; esto último
-    # evita un bucle infinito si la API repite páginas.
-    while True:
-        data = read_browser_json(
+    def fetch_page(offset):
+        return read_browser_json(
             f"{base_url}/jobs",
             context=context,
             payload={
@@ -336,23 +331,17 @@ def fetch_workday(company, host, tenant, site):
                 "searchText": "",
             },
         )
-        page = data.get("jobPostings") or []
-        new_postings = 0
 
-        for posting in page:
-            external_path = posting.get("externalPath")
-
-            if external_path and external_path not in postings:
-                postings[external_path] = posting
-                new_postings += 1
-
-        if not new_postings:
-            break
-
-        offset += limit
-
-        if len(page) < limit:
-            break
+    postings = {}
+    for posting in fetch_offset_pages(
+        fetch_page, items_key="jobPostings", total_key="total", page_size=limit,
+    ):
+        external_path = posting.get("externalPath") if isinstance(posting, dict) else None
+        if not isinstance(external_path, str) or not external_path.startswith("/job/"):
+            raise IncompleteListingError("Workday: oferta sin ruta válida")
+        if external_path in postings:
+            raise IncompleteListingError("Workday: ruta de oferta repetida")
+        postings[external_path] = posting
 
     jobs = []
     enrichment_targets = []

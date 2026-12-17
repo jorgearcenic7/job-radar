@@ -794,6 +794,7 @@ class WorkdayTests(unittest.TestCase):
     def test_workday_listing_and_enrichment(self, urlopen):
         urlopen.side_effect = [
             JsonResponse({
+                "total": 2,
                 "jobPostings": [
                     {
                         "title": "Data Engineer II",
@@ -842,6 +843,7 @@ class WorkdayTests(unittest.TestCase):
     def test_workday_keeps_additional_locations(self, urlopen):
         urlopen.side_effect = [
             JsonResponse({
+                "total": 1,
                 "jobPostings": [{
                     "title": "Data Engineer",
                     "locationsText": "3 Locations",
@@ -875,6 +877,7 @@ class WorkdayTests(unittest.TestCase):
         urlopen.side_effect = [
             empty,
             JsonResponse({
+                "total": 1,
                 "jobPostings": [{
                     "title": "Sales Executive",
                     "locationsText": "Madrid, Spain",

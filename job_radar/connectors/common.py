@@ -1,3 +1,4 @@
+import hashlib
 import json
 import logging
 import random
@@ -312,26 +313,45 @@ def fetch_text(url, *, context: str = "text"):
     return body.decode("utf-8", errors="ignore")
 
 
-def fetch_offset_pages(fetch_page, *, items_key, total_key):
-    """Recorre un listado paginado por offset y devuelve todos sus items.
+class IncompleteListingError(ValueError):
+    """El listado no acredita que se hayan leído todos los resultados."""
 
-    ``fetch_page(offset)`` devuelve el dict de la página. Se para con una
-    página vacía o al alcanzar ``total_key``; si la página no informa del
-    total, se asume que era la última.
-    """
+
+def fetch_offset_pages(fetch_page, *, items_key, total_key, page_size=None):
+    """Solo devuelve un listado cuando su cantidad coincide con el total anunciado."""
     items = []
+    observed_pages = set()
+    expected_total = None
 
-    while True:
+    for _ in range(250):
         data = fetch_page(len(items))
-        page = data.get(items_key) or []
+        if not isinstance(data, dict) or not isinstance(data.get(items_key), list):
+            raise IncompleteListingError(f"Listado sin colección válida {items_key}")
 
-        if not page:
-            return items
+        if total_key in data or expected_total is None:
+            total = data.get(total_key)
+            if type(total) is not int or total < 0:
+                raise IncompleteListingError(f"Listado sin total válido {total_key}")
+            if expected_total is not None and total != expected_total:
+                raise IncompleteListingError("El total del listado cambió entre páginas")
+            expected_total = total
 
+        page = data[items_key]
+        count = len(items) + len(page)
+        if count > expected_total or (page_size is not None and len(page) > page_size):
+            raise IncompleteListingError("El listado excede el total o tamaño de página")
+        if page:
+            page_hash = hashlib.sha256(json.dumps(page, sort_keys=True).encode()).digest()
+            if page_hash in observed_pages:
+                raise IncompleteListingError("El portal repitió una página del listado")
+            observed_pages.add(page_hash)
+        if count == expected_total:
+            return [*items, *page]
+        if not page or (page_size is not None and len(page) < page_size):
+            raise IncompleteListingError("Página vacía o corta antes del total del listado")
         items.extend(page)
 
-        if len(items) >= data.get(total_key, len(items)):
-            return items
+    raise IncompleteListingError("El listado alcanzó el límite de páginas")
 
 
 def enrich_jobs(targets, fetch_detail, *, company, source, recoverable):
