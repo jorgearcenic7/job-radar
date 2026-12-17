@@ -50,7 +50,6 @@ GREENHOUSE_COMPANIES = {
     "Cabify": "cabify",
     "Aircall": "aircallioinc",
     "Auctane": "auctane",
-    "G-P": "globalizationpartners",
     "Celonis": "celonis",
     "Taxbit": "taxbit",
     "Ebury": "ebury",
@@ -73,6 +72,7 @@ GREENHOUSE_COMPANIES = {
     "Grafana Labs": "grafanalabs",
     "TheFork": "thefork",
     "Payhawk": "payhawkio",
+    "G-P": "globalizationpartners",
 }
 
 ASHBY_COMPANIES = {

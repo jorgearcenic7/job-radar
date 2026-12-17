@@ -24,7 +24,6 @@ El registro actual contiene **113 fuentes**.
 | Cabify | `greenhouse` | required | no |
 | Aircall | `greenhouse` | required | no |
 | Auctane | `greenhouse` | required | no |
-| G-P | `greenhouse` | required | no |
 | Celonis | `greenhouse` | required | no |
 | Taxbit | `greenhouse` | required | no |
 | Ebury | `greenhouse` | required | no |
@@ -47,6 +46,7 @@ El registro actual contiene **113 fuentes**.
 | Grafana Labs | `greenhouse` | required | no |
 | TheFork | `greenhouse` | required | no |
 | Payhawk | `greenhouse` | required | no |
+| G-P | `greenhouse` | required | no |
 | Pleo | `ashby` | required | no |
 | Plaid | `ashby` | required | no |
 | Qonto | `ashby` | required | no |
