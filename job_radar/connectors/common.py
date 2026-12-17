@@ -192,6 +192,18 @@ def request_with_retry(
                 BASE_BACKOFF_SECONDS * (2 ** (attempt - 1)),
             )
             retry_after = _retry_after_seconds(error)
+            if retry_after is not None and retry_after > MAX_RETRY_DELAY_SECONDS:
+                # Si el servidor pide más espera que el presupuesto local,
+                # se conserva el fallo en lugar de reintentar prematuramente.
+                LOGGER.warning(
+                    "http_retry_deferred context=%r status=%s retry_after_seconds=%.3f",
+                    context,
+                    _error_status(error),
+                    retry_after,
+                )
+                if isinstance(error, HTTPError):
+                    error.close()
+                raise
             base_delay = max(
                 exponential_delay,
                 retry_after if retry_after is not None else 0.0,

@@ -114,6 +114,18 @@ class HttpRetryTests(unittest.TestCase):
         self.assertEqual(result, "ok")
         self.sleep.assert_called_once_with(3.0)
 
+    def test_retry_after_exceeding_budget_does_not_retry_early(self):
+        error = self.http_error(429, {"Retry-After": "120"})
+        operation = Mock(side_effect=[error, "ok"])
+
+        with self.assertRaises(HTTPError) as raised:
+            common.request_with_retry(operation)
+
+        self.assertIs(raised.exception, error)
+        operation.assert_called_once_with()
+        self.sleep.assert_not_called()
+        self.assertIn("http_retry_deferred", self.warning.call_args.args[0])
+
     def test_exhaustion_raises_after_maximum_number_of_calls(self):
         error = TimeoutError("still slow")
         operation = Mock(side_effect=error)
