@@ -200,6 +200,24 @@ red o página sin datos), no los descartes en silencio: devuelve
 `IncompleteSnapshot(jobs, failed_ids=...)` para que el runner no cierre esos
 IDs, y registra los IDs y tipos de error.
 
+Un listado paginado solo se devuelve completo. `fetch_offset_pages()` toma
+como referencia el total de la primera página (Workday solo lo informa ahí y
+devuelve 0 en las siguientes), cuenta IDs únicos y no pide páginas más allá
+del total. Lanza `IncompleteListingError` si llega una página vacía antes del
+total, si el total falta, cambia o se supera, o si un item no tiene ID; el
+runner registra el fallo y no guarda ni cierra nada de esa fuente. Un total
+explícito de cero es un listado vacío válido y snapshot protection impide que
+cierre. En APIs por número de página (Ant) pasa `page_size`: una página corta
+antes del total desalinearía el índice siguiente. Si el proveedor no ordena de
+forma estable y sus páginas se solapan (Eightfold), `extra_passes` añade
+recorridos con otro orden y une los IDs; el listado solo se acepta si la unión
+alcanza exactamente el total (log `listing_pass_incomplete` por recorrido
+insuficiente).
+
+Cada identidad `(source, source_job_id)` aparece una sola vez por snapshot; el
+runner rechaza la fuente si se repite. Si el proveedor repite una oferta por
+ubicación (el widget de Workable), agrúpala en el conector.
+
 No conviertas indisponibilidad en un snapshot vacío. Si un proveedor responde
 con una estructura incompatible, el conector debe fallar de forma visible para
 que `source_runs` registre el error y no se ejecuten cierres para esa fuente.
