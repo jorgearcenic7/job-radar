@@ -1,8 +1,8 @@
 import unittest
-from dataclasses import dataclass
-from unittest.mock import ANY, patch
+from dataclasses import dataclass, replace
+from unittest.mock import ANY, Mock, patch
 
-from job_radar.connectors import IncompleteSnapshot
+from job_radar.connectors import IncompleteSnapshot, common, registry
 from job_radar.domain import Job, PreparedJob
 from job_radar.matching import classify
 from job_radar.orchestration import runner
@@ -169,6 +169,7 @@ class OrchestrationTests(unittest.TestCase):
             "Example",
             close_missing=True,
             keep_ids=frozenset(),
+            previous_companies=(),
         )
         send_match_notification.assert_called_once()
         notification = send_match_notification.call_args.kwargs
@@ -272,6 +273,47 @@ class OrchestrationTests(unittest.TestCase):
             new_since=ANY,
         )
 
+    @patch("job_radar.orchestration.runner.save_jobs", return_value=(1, 0))
+    @patch("job_radar.orchestration.runner.send_match_notification")
+    def test_blocked_optional_registry_source_is_recorded_without_failing(
+        self,
+        send_match_notification,
+        _save_jobs,
+    ):
+        # Mastercard es una fuente Workday configurada (no catch_all): el
+        # desafío anti-bot se registra y la ingesta termina sin error.
+        mastercard, = [
+            connector
+            for connector in registry.CONNECTORS
+            if connector.company == "Mastercard"
+        ]
+        blocked = common.SourceBlockedError(
+            "https://mastercard.example/jobs",
+            429,
+            "desafío anti-bot (cf-mitigated: challenge)",
+            {},
+            None,
+        )
+        connector = replace(mastercard, fetcher=Mock(side_effect=blocked))
+        repository = RecordingRunRepository()
+
+        with patch.object(runner, "CONNECTORS", (connector, StubConnector())):
+            with self.assertLogs(runner.LOGGER, level="INFO"):
+                exit_code = runner.run(repository)
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(repository.ingestion_finish["status"], "partial")
+        failed, succeeded = repository.source_finishes
+        self.assertEqual(failed["status"], "failed")
+        self.assertEqual(failed["error_type"], "SourceBlockedError")
+        self.assertIn("cf-mitigated", failed["error_message"])
+        self.assertEqual(succeeded["status"], "success")
+        send_match_notification.assert_called_once_with(
+            partial=False,
+            source_health=ANY,
+            new_since=ANY,
+        )
+
     @patch("job_radar.orchestration.runner.send_match_notification")
     def test_fatal_failure_finalizes_run_before_propagating(
         self,
@@ -342,6 +384,7 @@ class OrchestrationTests(unittest.TestCase):
             "Example",
             close_missing=False,
             keep_ids=frozenset(),
+            previous_companies=(),
         )
         self.assertIn("snapshot_closure_suppressed", "\n".join(logs.output))
 
@@ -371,6 +414,7 @@ class OrchestrationTests(unittest.TestCase):
             "Example",
             close_missing=False,
             keep_ids=frozenset(),
+            previous_companies=(),
         )
 
     @patch("job_radar.orchestration.runner.send_match_notification")
@@ -399,6 +443,7 @@ class OrchestrationTests(unittest.TestCase):
             "Example",
             close_missing=True,
             keep_ids=frozenset(failed_ids),
+            previous_companies=(),
         )
         finish = repository.source_finishes[0]
         self.assertEqual(finish["jobs_seen"], 3)

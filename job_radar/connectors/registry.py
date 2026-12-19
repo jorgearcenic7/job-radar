@@ -47,7 +47,7 @@ GREENHOUSE_COMPANIES = {
     "Fever": "feverup",
     "Cabify": "cabify",
     "Aircall": "aircallioinc",
-    "Auctane": "auctane",
+    "ShipStation Global": "shipstationglobal",
     "Celonis": "celonis",
     "Taxbit": "taxbit",
     "Ebury": "ebury",
@@ -71,6 +71,29 @@ GREENHOUSE_COMPANIES = {
     "TheFork": "thefork",
     "Payhawk": "payhawkio",
 }
+
+# Nombres anteriores cuyas ofertas hereda el conector actual. El tablón
+# Greenhouse "auctane" se retiró (404) y el portal de Auctane redirige al de
+# ShipStation Global, fruto de su fusión con WWEX: las ofertas que siguen
+# publicadas conservan su ID de Greenhouse y el resto se cierran solo con la
+# protección de snapshot habitual, nunca por retirada de empresa.
+PREVIOUS_COMPANY_NAMES = {"ShipStation Global": ("Auctane",)}
+
+# Fuentes opcionales: se ejecutan y su fallo se registra en source_runs y en
+# la salud de fuentes, pero no hace fallar la ingesta. Fallan por bloqueos o
+# caídas externos: Cloudflare desafía a Workday (cf-mitigated: challenge)
+# desde los runners de GitHub, y a Mastercard también desde otras redes; el
+# host iCIMS de Mambu devuelve 504; Eightfold (PayPal) pagina de forma
+# inestable y, si ni uniendo dos órdenes alcanza su total, la fuente falla sin
+# cerrar nada. Amadeus usa otro clúster de Workday y sigue siendo required.
+OPTIONAL_COMPANIES = frozenset({
+    "Mastercard",
+    "BBVA",
+    "Santander",
+    "AVEVA",
+    "PayPal",
+    "Mambu",
+})
 
 ASHBY_COMPANIES = {
     "Pleo": "pleo",
@@ -138,16 +161,14 @@ LEVER_COMPANIES = {
 DEEL_COMPANIES = {"Klarna": "klarna"}
 BAMBOOHR_COMPANIES = {"Flutterwave": "flutterwavego"}
 EIGHTFOLD_COMPANIES = {"PayPal": ("paypal.eightfold.ai", "paypal.com")}
+# Hexagon se retiró (dic-2026): su feed XML de SuccessFactors devuelve una
+# página de error, el portal consulta /services/ (prohibido en robots.txt) y
+# su sitemap no acredita el total ni conserva el ID ReqId.
 SUCCESSFACTORS_COMPANIES = {
     "SAP": (
         "career5.successfactors.eu",
         "SAP",
         "https://jobs.sap.com/search/?q={job_id}",
-    ),
-    "Hexagon": (
-        "career74.sapsf.eu",
-        "HexagonGlobP",
-        "https://careers.hexagon.com/job/{slug}/{job_id}-en_US/",
     ),
 }
 
@@ -170,6 +191,7 @@ class FunctionConnector:
     fetcher: Callable[[], list[Job]]
     required: bool = True
     catch_all: bool = False
+    previous_companies: tuple[str, ...] = ()
 
     def fetch(self) -> list[Job]:
         return self.fetcher()
@@ -189,6 +211,8 @@ def _configured(
                 company=company,
                 source=source,
                 fetcher=partial(fetcher, company, *args),
+                required=company not in OPTIONAL_COMPANIES,
+                previous_companies=PREVIOUS_COMPANY_NAMES.get(company, ()),
             )
         )
 
@@ -200,7 +224,13 @@ def _catch_all(
     source: str,
     fetcher: Callable[[], list[Job]],
 ) -> FunctionConnector:
-    return FunctionConnector(company, source, fetcher, catch_all=True)
+    return FunctionConnector(
+        company,
+        source,
+        fetcher,
+        required=company not in OPTIONAL_COMPANIES,
+        catch_all=True,
+    )
 
 
 def _teamtailor(company: str, base_url: str, source: str) -> FunctionConnector:

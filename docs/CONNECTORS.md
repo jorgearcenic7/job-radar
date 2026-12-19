@@ -6,7 +6,7 @@ parámetros, orden y flags.
 ## Catálogo
 
 <!-- BEGIN GENERATED SOURCE CATALOG -->
-El registro actual contiene **105 fuentes**.
+El registro actual contiene **104 fuentes**.
 
 | Empresa | Tipo / `source` | Modo | `catch_all` |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ El registro actual contiene **105 fuentes**.
 | Fever | `greenhouse` | required | no |
 | Cabify | `greenhouse` | required | no |
 | Aircall | `greenhouse` | required | no |
-| Auctane | `greenhouse` | required | no |
+| ShipStation Global | `greenhouse` | required | no |
 | Celonis | `greenhouse` | required | no |
 | Taxbit | `greenhouse` | required | no |
 | Ebury | `greenhouse` | required | no |
@@ -78,11 +78,11 @@ El registro actual contiene **105 fuentes**.
 | PostHog | `ashby` | required | no |
 | Primer | `ashby` | required | no |
 | Nubank | `ashby` | required | no |
-| Mastercard | `workday` | required | no |
-| BBVA | `workday` | required | no |
-| Santander | `workday` | required | no |
+| Mastercard | `workday` | opcional | no |
+| BBVA | `workday` | opcional | no |
+| Santander | `workday` | opcional | no |
 | Amadeus | `workday` | required | no |
-| AVEVA | `workday` | required | no |
+| AVEVA | `workday` | opcional | no |
 | IFS | `smartrecruiters` | required | no |
 | Wise | `smartrecruiters` | required | no |
 | Grab / Grab Financial Group | `smartrecruiters` | required | no |
@@ -92,9 +92,8 @@ El registro actual contiene **105 fuentes**.
 | Tinybird | `lever` | required | no |
 | Klarna | `deel` | required | no |
 | Flutterwave | `bamboohr` | required | no |
-| PayPal | `eightfold` | required | no |
+| PayPal | `eightfold` | opcional | no |
 | SAP | `successfactors` | required | no |
-| Hexagon | `successfactors` | required | no |
 | SeQura | `recruitee` | required | no |
 | Holded | `recruitee` | required | no |
 | Indexa Capital | `personio` | required | no |
@@ -107,7 +106,7 @@ El registro actual contiene **105 fuentes**.
 | Spendesk | `teamtailor` | required | sí |
 | ThetaRay | `comeet` | required | sí |
 | Deel | `portal propio` | required | sí |
-| Mambu | `icims` | required | sí |
+| Mambu | `icims` | opcional | sí |
 | Seedtag | `teamtailor` | required | sí |
 | Lingokids | `teamtailor` | required | sí |
 | CaixaBank Tech | `portal propio` | required | sí |
@@ -183,8 +182,14 @@ modelo y la semántica existentes al corregir una fuente.
 - **Cambiar de ATS:** sustituye la entrada manteniendo exactamente el mismo
   nombre de empresa. El primer snapshot sano de la nueva fuente cierra las
   ofertas de la anterior; uno vacío o sospechoso no cierra nada.
-- **No registres dos conectores con el mismo nombre de empresa:** el cierre es
-  por empresa y cada uno cerraría las ofertas del otro. Un test lo impide.
+- **Cambiar de nombre:** registra el nombre nuevo y declara el anterior en
+  `PREVIOUS_COMPANY_NAMES` (Auctane, hoy ShipStation Global). Las ofertas que
+  reaparecen con la misma identidad pasan al nombre nuevo y conservan
+  `first_seen_at`; las ausentes se cierran con snapshot protection y el nombre
+  anterior no se trata como empresa retirada.
+- **No registres dos conectores con el mismo nombre de empresa** (actual o
+  anterior): el cierre es por empresa y cada uno cerraría las ofertas del
+  otro. Un test lo impide.
 
 ## HTTP y errores
 
@@ -194,6 +199,21 @@ conexión y HTTP 408/429/500/502/503/504. Un 400, 401, 403 o 404 se propaga sin
 reintento. Un 200 con cuerpo JSON vacío (visto en Workday) también se
 reintenta; un JSON malformado se propaga. Las respuestas mayores de
 `MAX_RESPONSE_BYTES` (50 MB) fallan para no agotar memoria.
+
+Dos respuestas no se reintentan aunque su estado sea transitorio:
+
+- Un `Retry-After` mayor que el presupuesto local (10 s): insistir antes de
+  tiempo solo prolonga la limitación (`http_retry_deferred`).
+- Un desafío anti-bot, marcado por Cloudflare con `cf-mitigated: challenge`:
+  lanza `SourceBlockedError` (subclase de `HTTPError`, así que el runner lo
+  registra como fallo de la fuente), deja log `http_blocked` y el
+  enriquecimiento cancela las fichas pendientes (`enrichment_aborted`). Es una
+  decisión del proveedor: no la eludas con User-Agent de navegador, proxies ni
+  otras técnicas de evasión.
+
+Greenhouse devuelve todas las ofertas de un tablón en una respuesta con
+`meta.total`; si no coincide con los IDs únicos recibidos, el conector lanza
+`IncompleteListingError` en lugar de cerrar con una respuesta truncada.
 
 Si el listado se leyó completo pero falla el detalle de algunos IDs (error de
 red o página sin datos), no los descartes en silencio: devuelve
@@ -231,6 +251,13 @@ que `source_runs` registre el error y no se ejecuten cierres para esa fuente.
   el pipeline continúe.
 - `required=False` deja el run `partial` ante un fallo, pero no activa salida
   bloqueante ni el aviso parcial del correo.
+- `OPTIONAL_COMPANIES` en `registry.py` declara las fuentes que siguen
+  habilitadas pero cuyo fallo es externo y conocido (desafíos anti-bot de
+  Workday desde GitHub Actions, caídas de iCIMS, paginación inestable de
+  Eightfold). Su error se registra en `source_runs`, en
+  `scripts/source_health.py` y en un aviso del correo separado de la alerta
+  crítica de fuentes `required`. Revisa la lista si una fuente se recupera de
+  forma estable.
 
 Consulta la tabla completa de resultados en
 [ARCHITECTURE.md](ARCHITECTURE.md#observabilidad-y-semántica-de-errores).

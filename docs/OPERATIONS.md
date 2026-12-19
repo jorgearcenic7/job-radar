@@ -253,6 +253,8 @@ Interpretación habitual:
 | 401/403 | Revisa si el endpoint dejó de ser público, headers y términos; no eludas controles de acceso. |
 | 404 | Confirma slug, región y URL oficial; no sustituyas por un scraper sin validar el ATS. |
 | 408/429/5xx | Las utilidades comunes reintentan estados transitorios hasta tres veces; revisa `Retry-After` y disponibilidad. |
+| `SourceBlockedError` | Desafío anti-bot (`cf-mitigated: challenge`, log `http_blocked`): no se reintenta ni debe eludirse. Decide si la fuente sigue siendo viable desde los runners de GitHub. |
+| `IncompleteListingError` | El listado no acreditó su total: la fuente falla sin guardar ni cerrar. Compara el total anunciado con la paginación antes de tocar el conector. |
 | 200 sin `jobs` o campos esperados | Trátalo como cambio de contrato, no como snapshot vacío. |
 | 200 con cero ofertas | Confirma en el career site que realmente no hay vacantes y que el proveedor no acepta slugs inválidos. |
 
@@ -363,8 +365,10 @@ pg_restore --list "job-radar-$(date +%F).dump" | head
 
 Lo que el repo ya proporciona:
 
-- correo tras cada ingesta, con alerta de fuentes `required` `unhealthy` o con
-  snapshot vacío persistente;
+- correo tras cada ingesta, con alerta crítica (roja) de fuentes `required`
+  `unhealthy` o con snapshot vacío persistente, y un aviso aparte (ámbar) de
+  fuentes opcionales cuya última ejecución falló o con snapshot vacío
+  persistente;
 - código de salida 1 del workflow si falla una fuente `required` (GitHub avisa
   según la configuración de notificaciones de tu cuenta);
 - `python3 scripts/source_health.py --check` para revisar el SLO a mano;

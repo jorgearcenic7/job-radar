@@ -135,7 +135,23 @@ def process_connector(
         connector.company,
         close_missing=not assessment.closure_suppressed,
         keep_ids=kept_ids,
+        previous_companies=_previous_companies(connector),
     )
+
+
+def _previous_companies(connector: Connector) -> tuple[str, ...]:
+    # Como catch_all y required, es un atributo opcional del conector.
+    return tuple(getattr(connector, "previous_companies", ()))
+
+
+def _configured_companies() -> list[str]:
+    # Un nombre anterior sigue configurado: sus ofertas las cierra el
+    # conector que lo hereda, no la retirada de empresas.
+    return [
+        company
+        for connector in CONNECTORS
+        for company in (connector.company, *_previous_companies(connector))
+    ]
 
 
 def _duration_ms(started_at: float) -> int:
@@ -301,9 +317,7 @@ def run(run_repository: RunRepository | None = None) -> int:
                 run_metrics.add(source_metrics)
                 finish_source_run()
 
-        close_retired_companies(
-            connector.company for connector in CONNECTORS
-        )
+        close_retired_companies(_configured_companies())
 
         notified = _notify_matches(
             repository,

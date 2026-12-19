@@ -8,6 +8,7 @@ from xml.etree import ElementTree
 
 from .common import (
     RECOVERABLE_FETCH_ERRORS,
+    IncompleteListingError,
     as_jobs,
     enrich_jobs,
     fetch_json,
@@ -62,6 +63,21 @@ def fetch_greenhouse(company, board):
         "?content=true",
         context=source_context(company, "greenhouse"),
     )
+    jobs = data["jobs"]
+    total = (data.get("meta") or {}).get("total")
+
+    # El tablón devuelve todas sus ofertas en una respuesta y anuncia el
+    # total en meta.total: si no cuadra con los IDs únicos recibidos, la
+    # respuesta está truncada y no debe cerrar nada.
+    if (
+        type(total) is not int
+        or total != len(jobs)
+        or total != len({str(job["id"]) for job in jobs})
+    ):
+        raise IncompleteListingError(
+            f"{company}: Greenhouse anuncia {total!r} ofertas y devuelve "
+            f"{len(jobs)}"
+        )
 
     return as_jobs(
         {
@@ -73,7 +89,7 @@ def fetch_greenhouse(company, board):
             "url": _upgrade_to_https(job["absolute_url"]),
             **text_fields(plain_text(job.get("content") or "")),
         }
-        for job in data["jobs"]
+        for job in jobs
     )
 
 
