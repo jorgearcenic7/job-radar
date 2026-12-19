@@ -139,8 +139,14 @@ def save_jobs(
     *,
     close_missing: bool = True,
     keep_ids: Collection[str] = (),
+    previous_companies: Collection[str] = (),
 ) -> tuple[int, int]:
-    """Upsert a source snapshot and return ``(new_count, closed_count)``."""
+    """Upsert a source snapshot and return ``(new_count, closed_count)``.
+
+    ``previous_companies`` son nombres anteriores de la misma empresa: sus
+    ofertas vuelven a verse con el nombre actual (el upsert lo actualiza) y
+    las ausentes se cierran con el mismo criterio que las propias.
+    """
     # Segunda defensa tras snapshot protection: un snapshot vacío nunca cierra.
     if not prepared_jobs:
         LOGGER.warning(
@@ -166,17 +172,20 @@ def save_jobs(
         )
 
     current_ids = {prepared.job.source_job_id for prepared in prepared_jobs}
+    companies = sorted({company, *previous_companies})
     closed_count = 0
 
     with open_cursor() as cursor:
+        # Una oferta ya guardada con un nombre anterior de la empresa no es
+        # nueva: la identidad es (source, source_job_id), no la empresa.
         cursor.execute(
             """
             SELECT source_job_id
             FROM jobs
-            WHERE company = %s
-              AND source = %s
+            WHERE source = %s
+              AND source_job_id = ANY(%s)
             """,
-            (company, source),
+            (source, list(current_ids)),
         )
         existing_ids = {row[0] for row in cursor.fetchall()}
         new_count = len(current_ids - existing_ids)
@@ -187,21 +196,22 @@ def save_jobs(
         )
 
         # El cierre abarca toda la empresa y no solo esta fuente: si la
-        # empresa cambió de ATS (Nubank pasó de Greenhouse a Ashby), sus
-        # ofertas de la fuente anterior ya no las verá ningún conector. Es
-        # seguro porque cada empresa tiene un único conector en el registry.
+        # empresa cambió de ATS (Nubank pasó de Greenhouse a Ashby) o de
+        # nombre (Auctane, hoy ShipStation Global), sus ofertas anteriores ya
+        # no las verá ningún otro conector. Es seguro porque cada empresa y
+        # cada nombre anterior pertenecen a un único conector del registry.
         if close_missing:
             cursor.execute(
                 """
                 UPDATE jobs
                 SET active = FALSE,
                     closed_at = CURRENT_TIMESTAMP
-                WHERE company = %s
+                WHERE company = ANY(%s)
                   AND active = TRUE
                   AND NOT (source = %s AND source_job_id = ANY(%s))
                 """,
                 (
-                    company,
+                    companies,
                     source,
                     list(current_ids | set(keep_ids)),
                 ),

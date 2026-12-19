@@ -23,7 +23,7 @@ El registro actual contiene **113 fuentes**.
 | Fever | `greenhouse` | required | no |
 | Cabify | `greenhouse` | required | no |
 | Aircall | `greenhouse` | required | no |
-| Auctane | `greenhouse` | required | no |
+| ShipStation Global | `greenhouse` | required | no |
 | Celonis | `greenhouse` | required | no |
 | Taxbit | `greenhouse` | required | no |
 | Ebury | `greenhouse` | required | no |
@@ -191,8 +191,14 @@ modelo y la semántica existentes al corregir una fuente.
 - **Cambiar de ATS:** sustituye la entrada manteniendo exactamente el mismo
   nombre de empresa. El primer snapshot sano de la nueva fuente cierra las
   ofertas de la anterior; uno vacío o sospechoso no cierra nada.
-- **No registres dos conectores con el mismo nombre de empresa:** el cierre es
-  por empresa y cada uno cerraría las ofertas del otro. Un test lo impide.
+- **Cambiar de nombre:** registra el nombre nuevo y declara el anterior en
+  `PREVIOUS_COMPANY_NAMES` (Auctane, hoy ShipStation Global). Las ofertas que
+  reaparecen con la misma identidad pasan al nombre nuevo y conservan
+  `first_seen_at`; las ausentes se cierran con snapshot protection y el nombre
+  anterior no se trata como empresa retirada.
+- **No registres dos conectores con el mismo nombre de empresa** (actual o
+  anterior): el cierre es por empresa y cada uno cerraría las ofertas del
+  otro. Un test lo impide.
 
 ## HTTP y errores
 
@@ -203,10 +209,39 @@ reintento. Un 200 con cuerpo JSON vacío (visto en Workday) también se
 reintenta; un JSON malformado se propaga. Las respuestas mayores de
 `MAX_RESPONSE_BYTES` (50 MB) fallan para no agotar memoria.
 
+Dos respuestas no se reintentan aunque su estado sea transitorio:
+
+- Un `Retry-After` mayor que el presupuesto local (10 s): insistir antes de
+  tiempo solo prolonga la limitación (`http_retry_deferred`).
+- Un desafío anti-bot, marcado por Cloudflare con `cf-mitigated: challenge`:
+  lanza `SourceBlockedError` (subclase de `HTTPError`, así que el runner lo
+  registra como fallo de la fuente), deja log `http_blocked` y el
+  enriquecimiento cancela las fichas pendientes (`enrichment_aborted`). Es una
+  decisión del proveedor: no la eludas con User-Agent de navegador, proxies ni
+  otras técnicas de evasión.
+
+Greenhouse devuelve todas las ofertas de un tablón en una respuesta con
+`meta.total`; si no coincide con los IDs únicos recibidos, el conector lanza
+`IncompleteListingError` en lugar de cerrar con una respuesta truncada.
+
 Si el listado se leyó completo pero falla el detalle de algunos IDs (error de
 red o página sin datos), no los descartes en silencio: devuelve
 `IncompleteSnapshot(jobs, failed_ids=...)` para que el runner no cierre esos
 IDs, y registra los IDs y tipos de error.
+
+Un listado paginado solo se devuelve completo. `fetch_offset_pages()` toma
+como referencia el total de la primera página (Workday solo lo informa ahí y
+devuelve 0 en las siguientes), cuenta IDs únicos y no pide páginas más allá
+del total. Lanza `IncompleteListingError` si llega una página vacía antes del
+total, si el total falta, cambia o se supera, o si un item no tiene ID; el
+runner registra el fallo y no guarda ni cierra nada de esa fuente. Un total
+explícito de cero es un listado vacío válido y snapshot protection impide que
+cierre. En APIs por número de página (Ant) pasa `page_size`: una página corta
+antes del total desalinearía el índice siguiente.
+
+Cada identidad `(source, source_job_id)` aparece una sola vez por snapshot; el
+runner rechaza la fuente si se repite. Si el proveedor repite una oferta por
+ubicación (el widget de Workable), agrúpala en el conector.
 
 No conviertas indisponibilidad en un snapshot vacío. Si un proveedor responde
 con una estructura incompatible, el conector debe fallar de forma visible para

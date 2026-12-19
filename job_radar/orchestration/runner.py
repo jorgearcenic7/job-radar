@@ -1,5 +1,6 @@
 import logging
 import time
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import partial
@@ -56,12 +57,31 @@ class RunMetrics:
         self.matches += source.matches
 
 
+def _ensure_unique_identities(connector: Connector, jobs) -> None:
+    # Dos ofertas con la misma identidad en un snapshot se pisarían en el
+    # upsert (gana la última) e inflarían jobs_seen: es un contrato roto
+    # del conector, no algo que deba resolver persistencia.
+    counts = Counter((job.source, job.source_job_id) for job in jobs)
+    duplicates = sorted(
+        f"{source}:{job_id}"
+        for (source, job_id), count in counts.items()
+        if count > 1
+    )
+
+    if duplicates:
+        raise ValueError(
+            f"{connector.company}: snapshot con identidades repetidas "
+            f"({len(duplicates)}): {', '.join(duplicates[:5])}"
+        )
+
+
 def process_connector(
     connector: Connector,
     metrics: SourceMetrics,
     repository: RunRepository,
 ) -> None:
     jobs = connector.fetch()
+    _ensure_unique_identities(connector, jobs)
     # IDs listados cuyo detalle falló: siguen publicados, así que cuentan
     # para el snapshot y no se cierran.
     kept_ids = (
@@ -115,7 +135,23 @@ def process_connector(
         connector.company,
         close_missing=not assessment.closure_suppressed,
         keep_ids=kept_ids,
+        previous_companies=_previous_companies(connector),
     )
+
+
+def _previous_companies(connector: Connector) -> tuple[str, ...]:
+    # Como catch_all y required, es un atributo opcional del conector.
+    return tuple(getattr(connector, "previous_companies", ()))
+
+
+def _configured_companies() -> list[str]:
+    # Un nombre anterior sigue configurado: sus ofertas las cierra el
+    # conector que lo hereda, no la retirada de empresas.
+    return [
+        company
+        for connector in CONNECTORS
+        for company in (connector.company, *_previous_companies(connector))
+    ]
 
 
 def _duration_ms(started_at: float) -> int:
@@ -281,9 +317,7 @@ def run(run_repository: RunRepository | None = None) -> int:
                 run_metrics.add(source_metrics)
                 finish_source_run()
 
-        close_retired_companies(
-            connector.company for connector in CONNECTORS
-        )
+        close_retired_companies(_configured_companies())
 
         notified = _notify_matches(
             repository,

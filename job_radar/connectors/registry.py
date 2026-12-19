@@ -49,7 +49,7 @@ GREENHOUSE_COMPANIES = {
     "Fever": "feverup",
     "Cabify": "cabify",
     "Aircall": "aircallioinc",
-    "Auctane": "auctane",
+    "ShipStation Global": "shipstationglobal",
     "Celonis": "celonis",
     "Taxbit": "taxbit",
     "Ebury": "ebury",
@@ -74,6 +74,13 @@ GREENHOUSE_COMPANIES = {
     "Payhawk": "payhawkio",
     "G-P": "globalizationpartners",
 }
+
+# Nombres anteriores cuyas ofertas hereda el conector actual. El tablón
+# Greenhouse "auctane" se retiró (404) y el portal de Auctane redirige al de
+# ShipStation Global, fruto de su fusión con WWEX: las ofertas que siguen
+# publicadas conservan su ID de Greenhouse y el resto se cierran solo con la
+# protección de snapshot habitual, nunca por retirada de empresa.
+PREVIOUS_COMPANY_NAMES = {"ShipStation Global": ("Auctane",)}
 
 ASHBY_COMPANIES = {
     "Pleo": "pleo",
@@ -180,6 +187,7 @@ class FunctionConnector:
     fetcher: Callable[[], list[Job]]
     required: bool = True
     catch_all: bool = False
+    previous_companies: tuple[str, ...] = ()
 
     def fetch(self) -> list[Job]:
         return self.fetcher()
@@ -199,6 +207,7 @@ def _configured(
                 company=company,
                 source=source,
                 fetcher=partial(fetcher, company, *args),
+                previous_companies=PREVIOUS_COMPANY_NAMES.get(company, ()),
             )
         )
 

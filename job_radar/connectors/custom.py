@@ -14,6 +14,7 @@ from .common import (
     BROWSER_USER_AGENT,
     DEFAULT_HTTP_TIMEOUT_SECONDS,
     RECOVERABLE_FETCH_ERRORS,
+    IncompleteListingError,
     IncompleteSnapshot,
     as_jobs,
     enrich_jobs,
@@ -144,6 +145,14 @@ def _jsonld_fields(schema, fallback_location=None):
     }
 
 
+def _dassault_metadata(hit):
+    return {
+        item.get("name"): item.get("value")
+        for item in hit.get("metas") or []
+        if item.get("name")
+    }
+
+
 def fetch_dassault_systemes():
     company = "Dassault Systèmes"
     context = source_context(company, "dassault")
@@ -167,13 +176,10 @@ def fetch_dassault_systemes():
         fetch_page,
         items_key="hits",
         total_key="nhits",
+        item_id=lambda hit: str(_dassault_metadata(hit).get("card_id") or ""),
     ):
-        metadata = {
-            item.get("name"): item.get("value")
-            for item in hit.get("metas") or []
-            if item.get("name")
-        }
-        job_id = str(metadata.get("card_id") or "")
+        metadata = _dassault_metadata(hit)
+        job_id = str(metadata["card_id"])
         job_url = (
             metadata.get("content_cta_1_url")
             or metadata.get("content_cta_1_url_id")
@@ -209,6 +215,12 @@ def fetch_visma():
         "https://www.visma.com/careers/open-positions",
         context=source_context("Visma", "visma"),
     )
+    # La colección cabe hoy en una sola página (el contenedor de paginación
+    # de Webflow está vacío). Si pasa a paginar, el HTML solo traería la
+    # primera página y se cerrarían las demás ofertas.
+    if "w-pagination-next" in page:
+        raise IncompleteListingError("Visma: listado paginado no soportado")
+
     blocks = re.split(
         r'(?=<div role="listitem" class="openposition-list-item)',
         page,
@@ -619,10 +631,9 @@ def _ant_experience_range(posting):
 
 def fetch_ant_group():
     company = "Ant Group / Ant International"
-    page_index = 1
-    postings = []
+    page_size = 10
 
-    while True:
+    def fetch_page(offset):
         data = read_browser_json(
             "https://hrcareersweb.antgroup.com/api/social/position/search",
             context=source_context(company, "ant"),
@@ -633,8 +644,10 @@ def fetch_ant_group():
                 "key": "",
                 "regions": "",
                 "subCategories": "",
-                "pageIndex": page_index,
-                "pageSize": 10,
+                # El paginador solo avanza con páginas completas, así que el
+                # offset siempre es múltiplo del tamaño de página.
+                "pageIndex": offset // page_size + 1,
+                "pageSize": page_size,
                 "bgCode": "M7892",
             },
             headers={
@@ -649,17 +662,15 @@ def fetch_ant_group():
                 + str(data.get("errorMsg") or "invalid response")
             )
 
-        page = data.get("content") or []
+        return data
 
-        if not page:
-            break
-
-        postings.extend(page)
-
-        if len(postings) >= data.get("totalCount", len(postings)):
-            break
-
-        page_index += 1
+    postings = fetch_offset_pages(
+        fetch_page,
+        items_key="content",
+        total_key="totalCount",
+        item_id=lambda posting: str(posting.get("id") or "").strip(),
+        page_size=page_size,
+    )
 
     jobs = []
 
@@ -739,36 +750,52 @@ def fetch_mambu():
     if not ids:
         raise ValueError("Mambu: no job IDs found")
 
-    jobs = [job for job in map(fetch_mambu_job, ids) if job]
+    jobs = []
+    failed_ids = []
+
+    for job_id in ids:
+        job = fetch_mambu_job(job_id)
+
+        if job is None:
+            # Ficha sin título (p. ej. una página de error servida con 200):
+            # el ID sigue listado, así que tampoco es una oferta cerrada.
+            failed_ids.append(job_id)
+        else:
+            jobs.append(job)
 
     if not jobs:
         raise ValueError("Mambu: jobs found but none parsed")
 
-    return jobs
+    if not failed_ids:
+        return jobs
 
-
-def _caixabank_location(page_text):
-    match = re.search(
-        r"Ubicaci[oó]n:\s*(.+?)"
-        r"(?=\s+(?:Jornada Laboral|Contrato|Vacantes):)",
-        page_text,
-        re.IGNORECASE,
+    LOGGER.warning(
+        "job_pages_failed company=%r source=icims failures=%s "
+        "ids_total=%s failed_ids=%s",
+        "Mambu",
+        len(failed_ids),
+        len(ids),
+        ",".join(failed_ids[:10]),
     )
+    return IncompleteSnapshot(jobs, failed_ids=failed_ids)
 
-    if not match:
-        return None
 
-    raw_location = match.group(1).strip()
-    cities = re.findall(
-        r"\b(?:Barcelona|Madrid|Sevilla)\b",
-        raw_location,
-        re.IGNORECASE,
-    )
+CAIXABANK_TECH_ORIGIN = "https://www.caixabanktech.com"
+# Buscador de /es/join-us. La página pagina en cliente contra este JSON
+# (ocho ofertas por página) y su HTML solo trae la primera página.
+CAIXABANK_TECH_SEARCH_URL = (
+    f"{CAIXABANK_TECH_ORIGIN}/content/caixabanktech/es/join-us.job-offers"
+    ".json/root/container/container/ct16_job_offer_searc"
+)
+CAIXABANK_TECH_PAGE_SIZE = 8
 
-    if not cities:
-        return raw_location
 
-    return "; ".join(dict.fromkeys(city.title() for city in cities))
+def _caixabank_slug(offer):
+    # cfId es la ruta del content fragment; su último segmento es el slug de
+    # la ficha pública /es/jobs/<slug>, el mismo ID que usaba el portal
+    # anterior (/es/job/<slug>/).
+    slug = str(offer.get("cfId") or "").rstrip("/").rsplit("/", 1)[-1]
+    return slug if re.fullmatch(r"[a-z0-9-]+", slug) else None
 
 
 def fetch_taxdown():
@@ -880,53 +907,55 @@ def fetch_okticket():
 def fetch_caixabank_tech():
     company = "CaixaBank Tech"
     context = source_context(company, "caixabank-tech")
-    listing = fetch_text(
-        "https://www.caixabanktech.com/es/join-us-es/",
-        context=context,
-    )
-    job_urls = set()
+    page_size = CAIXABANK_TECH_PAGE_SIZE
 
-    for raw_link in re.findall(
-        r'''href=["']([^"']+)["']''',
-        listing,
-        re.IGNORECASE,
-    ):
-        link = unescape(raw_link).split("#", 1)[0].split("?", 1)[0]
-
-        if link.startswith("/"):
-            link = "https://www.caixabanktech.com" + link
-
-        if re.fullmatch(
-            r"https://(?:www\.)?caixabanktech\.com/es/job/[^/]+/?",
-            link,
-            re.IGNORECASE,
-        ):
-            job_urls.add(link.rstrip("/") + "/")
-
-    if not job_urls:
-        raise ValueError("CaixaBank Tech: no job links found")
-
-    jobs = []
-
-    for url in sorted(job_urls):
-        page = fetch_text(url, context=context)
-        title_match = re.search(
-            r"<title[^>]*>\s*CaixaBank Tech\s*\|\s*(.*?)</title>",
-            page,
-            re.IGNORECASE | re.DOTALL,
+    def fetch_page(offset):
+        data = fetch_json(
+            f"{CAIXABANK_TECH_SEARCH_URL}?page={offset // page_size + 1}",
+            context=context,
         )
 
-        if not title_match:
-            title_match = re.search(
-                r"<h1[^>]*>(.*?)</h1>",
-                page,
-                re.IGNORECASE | re.DOTALL,
+        # El índice de página se deriva del offset: con otro tamaño de
+        # página se saltarían o repetirían ofertas.
+        if isinstance(data, dict) and data.get("pageSize") != page_size:
+            raise IncompleteListingError(
+                "CaixaBank Tech: tamaño de página inesperado "
+                f"{data.get('pageSize')!r}"
             )
 
-        if not title_match:
-            raise ValueError(f"CaixaBank Tech: title not found: {url}")
+        return data
 
-        page_text = plain_text(page)
+    offers = fetch_offset_pages(
+        fetch_page,
+        items_key="items",
+        total_key="totalItems",
+        item_id=_caixabank_slug,
+        page_size=page_size,
+    )
+    jobs = []
+
+    for offer in offers:
+        slug = _caixabank_slug(offer)
+        title = plain_text(offer.get("title") or "")
+
+        if not title:
+            raise ValueError(f"CaixaBank Tech: oferta sin título: {slug}")
+
+        jobs.append({
+            "source": "caixabank-tech:careers",
+            "source_job_id": slug,
+            "company": company,
+            "title": title,
+            "location": join_unique(
+                city.strip()
+                for city in str(offer.get("citiesDisplay") or "").split("|")
+            ),
+            "url": f"{CAIXABANK_TECH_ORIGIN}/es/jobs/{slug}",
+            **text_fields(""),
+        })
+
+    def fetch_detail(job):
+        page_text = plain_text(fetch_text(job["url"], context=context))
         # La descripción empieza en "Buscamos personas"; sin ese marcador se
         # conserva el texto completo de la página.
         description_match = re.search(
@@ -935,18 +964,19 @@ def fetch_caixabank_tech():
             re.IGNORECASE,
         )
 
-        jobs.append({
-            "source": "caixabank-tech:careers",
-            "source_job_id": url.rstrip("/").rsplit("/", 1)[-1],
-            "company": company,
-            "title": plain_text(title_match.group(1)),
-            "location": _caixabank_location(page_text),
-            "url": url,
-            **text_fields(
-                page_text[description_match.start():]
-                if description_match
-                else page_text
-            ),
-        })
+        return job, text_fields(
+            page_text[description_match.start():]
+            if description_match
+            else page_text
+        )
 
+    # Son pocas ofertas (17 hoy) y el portal anterior ya leía todas las
+    # fichas. Una ficha caída conserva el título y las ciudades del listado.
+    enrich_jobs(
+        jobs,
+        fetch_detail,
+        company=company,
+        source="caixabank-tech",
+        recoverable=RECOVERABLE_FETCH_ERRORS,
+    )
     return as_jobs(jobs)
