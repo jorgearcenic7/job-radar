@@ -158,6 +158,9 @@ ofertas.
   ausentes.
 - El nivel reducido puede estabilizarse después de tres snapshots similares;
   la tolerancia es el mayor valor entre dos ofertas y el 10 % del recuento.
+- Antes de evaluar nada, el conector debe acreditar un listado completo:
+  `IncompleteListingError` hace fallar la fuente sin guardar ni cerrar. El
+  runner también rechaza snapshots con identidades repetidas.
 - Un conector que leyó el listado completo pero no pudo descargar el detalle
   de algunos IDs devuelve `IncompleteSnapshot` con esos `failed_ids`. Cuentan
   como vistos para la evaluación del snapshot y `save_jobs(keep_ids=...)` los
