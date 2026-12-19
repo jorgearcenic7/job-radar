@@ -20,16 +20,24 @@ def detail(url, *, company="Okticket", city="Gijón"):
             "address": {"addressLocality": city, "addressCountry": "ES"},
         },
     }
-    return '<script type="application/ld+json">' + json.dumps(data) + '</script>'
+    return (
+        '<script type="application/ld+json">'
+        + json.dumps(data)
+        + "</script>"
+    )
 
 
 class OkticketTests(unittest.TestCase):
     @patch("job_radar.connectors.custom.fetch_text")
-    def test_registered_source_maps_and_deduplicates_verified_company(self, fetch):
+    def test_registered_source_maps_and_deduplicates_verified_company(
+        self,
+        fetch,
+    ):
         fetch.side_effect = [
             f'<a href="{URL}?a=1">Uno</a><a href="{URL}">Duplicado</a>'
             f'<a href="{URL_2}">Dos</a>'
-            f'<a href="{URL.replace("joboapp.es", "joboapp.es.example")}">Ajeno</a>',
+            f'<a href="{URL.replace("joboapp.es", "joboapp.es.example")}">'
+            "Ajeno</a>",
             detail(URL),
             detail(URL_2, city="Oviedo"),
         ]
@@ -40,7 +48,10 @@ class OkticketTests(unittest.TestCase):
             [j.source_job_id for j in jobs],
             [URL.rsplit("/", 1)[-1], URL_2.rsplit("/", 1)[-1]],
         )
-        self.assertEqual([j.location for j in jobs], ["Gijón, ES", "Oviedo, ES"])
+        self.assertEqual(
+            [j.location for j in jobs],
+            ["Gijón, ES", "Oviedo, ES"],
+        )
         self.assertEqual(jobs[0].source, "jobo:okticket")
         self.assertIsNone(jobs[0].salary_text)
 
@@ -63,9 +74,13 @@ class OkticketTests(unittest.TestCase):
     @patch("job_radar.connectors.custom.fetch_text")
     def test_over_budget_does_not_fetch_any_detail(self, fetch):
         fetch.return_value = "".join(
-            f'<a href="https://joboapp.es/jobs/{index:08x}-0000-0000-0000-000000000000">Oferta</a>'
-            for index in range(13)
+            f'<a href="https://joboapp.es/jobs/{index:08x}'
+            '-0000-0000-0000-000000000000">Oferta</a>'
+            for index in range(custom.MAX_PORTAL_DETAIL_PAGES + 1)
         )
-        with self.assertRaisesRegex(ValueError, "13 IDs"):
+        with self.assertRaisesRegex(
+            ValueError,
+            f"{custom.MAX_PORTAL_DETAIL_PAGES + 1} IDs",
+        ):
             custom.fetch_okticket()
         fetch.assert_called_once()
