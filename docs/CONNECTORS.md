@@ -6,7 +6,7 @@ parámetros, orden y flags.
 ## Catálogo
 
 <!-- BEGIN GENERATED SOURCE CATALOG -->
-El registro actual contiene **105 fuentes**.
+El registro actual contiene **104 fuentes**.
 
 | Empresa | Tipo / `source` | Modo | `catch_all` |
 | --- | --- | --- | --- |
@@ -78,11 +78,11 @@ El registro actual contiene **105 fuentes**.
 | PostHog | `ashby` | required | no |
 | Primer | `ashby` | required | no |
 | Nubank | `ashby` | required | no |
-| Mastercard | `workday` | required | no |
-| BBVA | `workday` | required | no |
-| Santander | `workday` | required | no |
+| Mastercard | `workday` | opcional | no |
+| BBVA | `workday` | opcional | no |
+| Santander | `workday` | opcional | no |
 | Amadeus | `workday` | required | no |
-| AVEVA | `workday` | required | no |
+| AVEVA | `workday` | opcional | no |
 | IFS | `smartrecruiters` | required | no |
 | Wise | `smartrecruiters` | required | no |
 | Grab / Grab Financial Group | `smartrecruiters` | required | no |
@@ -94,7 +94,6 @@ El registro actual contiene **105 fuentes**.
 | Flutterwave | `bamboohr` | required | no |
 | PayPal | `eightfold` | required | no |
 | SAP | `successfactors` | required | no |
-| Hexagon | `successfactors` | required | no |
 | SeQura | `recruitee` | required | no |
 | Holded | `recruitee` | required | no |
 | Indexa Capital | `personio` | required | no |
@@ -107,7 +106,7 @@ El registro actual contiene **105 fuentes**.
 | Spendesk | `teamtailor` | required | sí |
 | ThetaRay | `comeet` | required | sí |
 | Deel | `portal propio` | required | sí |
-| Mambu | `icims` | required | sí |
+| Mambu | `icims` | opcional | sí |
 | Seedtag | `teamtailor` | required | sí |
 | Lingokids | `teamtailor` | required | sí |
 | CaixaBank Tech | `portal propio` | required | sí |
@@ -248,6 +247,12 @@ que `source_runs` registre el error y no se ejecuten cierres para esa fuente.
   el pipeline continúe.
 - `required=False` deja el run `partial` ante un fallo, pero no activa salida
   bloqueante ni el aviso parcial del correo.
+- `OPTIONAL_COMPANIES` en `registry.py` declara las fuentes que siguen
+  habilitadas pero cuyo fallo es externo y conocido (desafíos anti-bot de
+  Workday desde GitHub Actions, caídas de iCIMS). Su error se registra en
+  `source_runs` y en `scripts/source_health.py`, pero no en la alerta del
+  correo, que solo cubre fuentes `required`. Revisa la lista si una fuente se
+  recupera de forma estable.
 
 Consulta la tabla completa de resultados en
 [ARCHITECTURE.md](ARCHITECTURE.md#observabilidad-y-semántica-de-errores).
