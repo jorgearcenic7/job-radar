@@ -261,11 +261,15 @@ def fetch_eightfold(company, host, domain):
     context = source_context(company, "eightfold")
 
     def fetch_page(start):
+        # Con el orden por defecto las páginas se solapan: en PayPal, 483
+        # posiciones daban 452 IDs únicos y 31 ofertas nunca aparecían (y se
+        # cerraban). sort_by=distance devolvió los 483 anunciados.
         query = urlencode({
             "domain": domain,
             "query": "",
             "location": "",
             "start": start,
+            "sort_by": "distance",
         })
         payload = fetch_json(
             f"{base_url}/api/pcsx/search?{query}",

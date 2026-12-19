@@ -662,6 +662,7 @@ class EightfoldTests(unittest.TestCase):
             )
 
         self.assertEqual(len(jobs), 2)
+        self.assertIn("sort_by=distance", fetch_json.call_args_list[0].args[0])
         self.assertEqual(jobs[0].source, "eightfold:paypal.com")
         self.assertEqual(
             jobs[0].experience_text,
