@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# modelo semántico generado por scripts/prepare-semantic-model.mjs
+/public/semantic/

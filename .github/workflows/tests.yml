@@ -146,5 +146,13 @@ jobs:
       - name: Run web unit tests
         run: npm test
 
+      # `npm run build` prepara multilingual-e5-small (unos 135 MB de Hugging Face, con
+      # SHA-256 fijado). La clave cambia con el script, que fija la revisión del modelo.
+      - name: Cache semantic model downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: web/.next/cache/job-radar-semantic
+          key: semantic-model-${{ hashFiles('web/scripts/prepare-semantic-model.mjs') }}
+
       - name: Build web application
         run: npm run build
