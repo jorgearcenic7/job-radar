@@ -228,7 +228,11 @@ total, si el total falta, cambia o se supera, o si un item no tiene ID; el
 runner registra el fallo y no guarda ni cierra nada de esa fuente. Un total
 explícito de cero es un listado vacío válido y snapshot protection impide que
 cierre. En APIs por número de página (Ant) pasa `page_size`: una página corta
-antes del total desalinearía el índice siguiente.
+antes del total desalinearía el índice siguiente. Si el proveedor no ordena de
+forma estable y sus páginas se solapan (Eightfold), `extra_passes` añade
+recorridos con otro orden y une los IDs; el listado solo se acepta si la unión
+alcanza exactamente el total (log `listing_pass_incomplete` por recorrido
+insuficiente).
 
 Cada identidad `(source, source_job_id)` aparece una sola vez por snapshot; el
 runner rechaza la fuente si se repite. Si el proveedor repite una oferta por

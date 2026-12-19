@@ -1,5 +1,6 @@
 import re
 import unicodedata
+from functools import partial
 from html import unescape
 from html.parser import HTMLParser
 from urllib.parse import quote, urlencode
@@ -260,16 +261,13 @@ def fetch_eightfold(company, host, domain):
     base_url = f"https://{host}"
     context = source_context(company, "eightfold")
 
-    def fetch_page(start):
-        # Con el orden por defecto las páginas se solapan: en PayPal, 483
-        # posiciones daban 452 IDs únicos y 31 ofertas nunca aparecían (y se
-        # cerraban). sort_by=distance devolvió los 483 anunciados.
+    def fetch_page(start, sort_by="distance"):
         query = urlencode({
             "domain": domain,
             "query": "",
             "location": "",
             "start": start,
-            "sort_by": "distance",
+            **({"sort_by": sort_by} if sort_by else {}),
         })
         payload = fetch_json(
             f"{base_url}/api/pcsx/search?{query}",
@@ -284,6 +282,12 @@ def fetch_eightfold(company, host, domain):
         items_key="positions",
         total_key="count",
         item_id=lambda posting: str(posting.get("id") or "").strip(),
+        # Ningún orden de Eightfold es estable y sus páginas se solapan: en
+        # PayPal, un recorrido devolvía entre 411 y 483 IDs únicos de 483
+        # (main cerraba el resto). Si sort_by=distance no alcanza el total,
+        # se une un recorrido con el orden por defecto, que repite otras.
+        extra_passes=(partial(fetch_page, sort_by=None),),
+        context=context,
     ):
         job_id = str(posting["id"]).strip()
         position_url = posting.get("positionUrl") or f"/careers/job/{job_id}"
