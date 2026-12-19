@@ -969,7 +969,7 @@ class NewCompanyConfigurationTests(unittest.TestCase):
 
         self.assertEqual(
             len(registry.CONNECTORS),
-            100 + len(greenhouse_companies) + len(ashby_companies),
+            99 + len(greenhouse_companies) + len(ashby_companies),
         )
 
     def test_verified_public_career_boards_are_registered_once(self):
@@ -1056,6 +1056,30 @@ class NewCompanyConfigurationTests(unittest.TestCase):
                 with self.subTest(company=company):
                     self.assertEqual(companies[company], slug)
 
+    def test_externally_blocked_sources_stay_enabled_as_optional(self):
+        connectors = {
+            connector.company: connector for connector in registry.CONNECTORS
+        }
+
+        for company in registry.OPTIONAL_COMPANIES:
+            with self.subTest(company=company):
+                self.assertFalse(connectors[company].required)
+
+        self.assertEqual(
+            registry.OPTIONAL_COMPANIES,
+            {"Mastercard", "BBVA", "Santander", "AVEVA", "Mambu"},
+        )
+        self.assertTrue(connectors["Amadeus"].required)
+        self.assertTrue(connectors["Mambu"].catch_all)
+        self.assertEqual(
+            [
+                connector.company
+                for connector in registry.CONNECTORS
+                if not connector.required
+            ],
+            ["Mastercard", "BBVA", "Santander", "AVEVA", "Mambu"],
+        )
+
     def test_requested_companies_are_configured(self):
         self.assertIn("Celonis", registry.GREENHOUSE_COMPANIES)
         self.assertIn("Lovable", registry.ASHBY_COMPANIES)
@@ -1063,7 +1087,7 @@ class NewCompanyConfigurationTests(unittest.TestCase):
         self.assertIn("AVEVA", registry.WORKDAY_COMPANIES)
         self.assertIn("IFS", registry.SMARTRECRUITERS_COMPANIES)
         self.assertIn("SAP", registry.SUCCESSFACTORS_COMPANIES)
-        self.assertIn("Hexagon", registry.SUCCESSFACTORS_COMPANIES)
+        self.assertNotIn("Hexagon", registry.SUCCESSFACTORS_COMPANIES)
         self.assertEqual(registry.GREENHOUSE_COMPANIES["Stripe"], "stripe")
         self.assertEqual(registry.GREENHOUSE_COMPANIES["Adyen"], "adyen")
         self.assertEqual(
