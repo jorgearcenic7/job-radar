@@ -44,14 +44,16 @@ function failureOf(error: unknown): ExtractionFailure {
 async function readPdfDocument(
   source: CvSource & { format: "pdf" },
   document: PdfDocument,
+  signal?: AbortSignal,
 ): Promise<ImportedCv> {
   const withPages = { ...source, pageCount: document.pageCount };
   try {
-    return createImportedCv(
-      withPages,
-      assemblePdfText(await document.readPages()),
-    );
+    signal?.throwIfAborted();
+    const pages = await document.readPages(signal);
+    signal?.throwIfAborted();
+    return createImportedCv(withPages, assemblePdfText(pages));
   } catch (error) {
+    signal?.throwIfAborted();
     return failedImport(withPages, failureOf(error));
   } finally {
     await document.close();
@@ -66,7 +68,9 @@ export async function importCvFile(
   file: PickedFile,
   readers: CvReaders,
   limits: ImportLimits = importLimits,
+  signal?: AbortSignal,
 ): Promise<ImportOutcome> {
+  signal?.throwIfAborted();
   const tooLarge = (byteSize: number): ImportOutcome => ({
     kind: "too-large",
     fileName: file.name,
@@ -79,6 +83,7 @@ export async function importCvFile(
   try {
     bytes = await file.readBytes();
   } catch {
+    signal?.throwIfAborted();
     return {
       kind: "imported",
       cv: failedImport(
@@ -92,6 +97,7 @@ export async function importCvFile(
       ),
     };
   }
+  signal?.throwIfAborted();
   if (bytes.length > limits.maxFileBytes) return tooLarge(bytes.length);
 
   const detection = detectFormat(bytes, file.name);
@@ -121,10 +127,12 @@ export async function importCvFile(
     case "docx":
       try {
         const text = await readers.readDocx(bytes);
+        signal?.throwIfAborted();
         return imported(
           createImportedCv({ ...source, format: "docx" }, { text }),
         );
       } catch (error) {
+        signal?.throwIfAborted();
         return imported(failedImport(source, failureOf(error)));
       }
     case "pdf": {
@@ -133,7 +141,12 @@ export async function importCvFile(
       try {
         document = await readers.openPdf(bytes);
       } catch (error) {
+        signal?.throwIfAborted();
         return imported(failedImport(source, failureOf(error)));
+      }
+      if (signal?.aborted) {
+        await document.close();
+        signal.throwIfAborted();
       }
       if (document.pageCount > limits.pagesBeforeConfirmation) {
         return {
@@ -141,11 +154,11 @@ export async function importCvFile(
           fileName: file.name,
           pageCount: document.pageCount,
           pageLimit: limits.pagesBeforeConfirmation,
-          confirm: () => readPdfDocument(pdfSource, document),
+          confirm: () => readPdfDocument(pdfSource, document, signal),
           cancel: () => document.close(),
         };
       }
-      return imported(await readPdfDocument(pdfSource, document));
+      return imported(await readPdfDocument(pdfSource, document, signal));
     }
   }
 }

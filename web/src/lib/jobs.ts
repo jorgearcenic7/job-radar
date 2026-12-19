@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { RadarOffer, RadarOfferKey } from "@/features/ats/presentation/radar-offer";
 import { db } from "@/lib/db";
 import { PAGE_SIZE, type JobFilters } from "@/lib/job-search";
 
@@ -44,6 +45,21 @@ export type JobBoard = {
   totalResults: number;
   jobs: Job[];
 };
+
+/** Lee solo la oferta seleccionada y aplica el mismo límite de vigencia que el radar. */
+export async function getRadarOfferForAts({ source, job }: RadarOfferKey): Promise<RadarOffer | null> {
+  const { rows } = await db.query<RadarOffer>(
+    `SELECT title, company, description
+     FROM jobs
+     WHERE source = $1 AND source_job_id = $2 AND active = true
+       AND last_seen_at >= (
+         SELECT MAX(last_seen_at) - make_interval(days => $3)
+         FROM jobs WHERE active = true
+       )`,
+    [source, job, STALE_AFTER_DAYS],
+  );
+  return rows[0] ?? null;
+}
 
 export async function getJobBoard(
   filters: JobFilters,

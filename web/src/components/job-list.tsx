@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { LocationIcon, SearchIcon } from "@/components/icons";
+import { radarOfferHref } from "@/features/ats/presentation/radar-offer";
 import type { Job } from "@/lib/jobs";
 import { safeExternalUrl } from "@/lib/urls";
 
@@ -72,7 +74,17 @@ function JobCard({ job }: { job: Job }) {
         )}
       </div>
 
-      <JobLink url={job.url} />
+      <div className="flex shrink-0 flex-wrap items-center gap-3 sm:flex-col sm:items-end lg:flex-row lg:items-center">
+        <Link
+          href={radarOfferHref(job.source, job.source_job_id)}
+          prefetch={false}
+          aria-label={`Analizar mi CV para ${job.title} en ${job.company}`}
+          className="ats-quiet-button"
+        >
+          Analizar mi CV
+        </Link>
+        <JobLink url={job.url} />
+      </div>
     </article>
   );
 }

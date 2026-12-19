@@ -42,10 +42,22 @@ ejecuta Ollama con independencia de la RAM reservada a WSL.
 Abre la web en Edge o Chrome de Windows. En desarrollo, el navegador puede
 usar la web de Next desde WSL y Ollama desde Windows. En producción, el
 navegador visita Vercel por HTTPS y llama a Ollama en su propio
-`http://127.0.0.1:11434`. El CV y la oferta permanecen en el equipo. La
-política CSP de la aplicación permite ese destino concreto, y Ollama acepta
-CORS para los orígenes configurados. Chrome y Edge pueden pedir al usuario
-permiso para conectar con loopback. [Acceso a la red local en Chromium](https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access).
+`http://127.0.0.1:11434`. La política CSP de la aplicación permite ese destino
+concreto, y Ollama acepta CORS para los orígenes configurados. Chrome y Edge
+pueden pedir al usuario permiso para conectar con loopback. [Acceso a la red local en Chromium](https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access).
+
+Privacidad: sin Qwen, el CV no sale del navegador (lectura, motor
+determinista y e5 se ejecutan en la página y sus workers). Con Qwen activado,
+el navegador envía a Ollama el texto de hasta 15 requisitos pendientes y hasta
+cinco fragmentos de experiencia o proyectos del CV por requisito. Salen del
+navegador hacia un proceso del mismo equipo, nunca hacia Vercel ni internet,
+y su tratamiento depende de la configuración de Ollama. Por eso la guía fija
+loopback, `OLLAMA_NO_CLOUD` y orígenes concretos.
+
+En la web, la página `/ats` ofrece la casilla «Revisión avanzada con Qwen»:
+al marcarla comprueba Ollama y el modelo, y solo entonces lo usa en el
+siguiente análisis. Cada oferta del radar enlaza a esa página con «Analizar
+mi CV».
 
 La API sin interfaz está en `web/src/features/ats/review/index.ts`.
 `runLocalAtsReview({ analysis, cvText })` carga e5 al encontrar los primeros
@@ -74,13 +86,17 @@ falta, revisa `OLLAMA_ORIGINS` y reinicia Ollama. Si la consola indica
 `connect-src`, comprueba que la versión desplegada contiene este cambio.
 Si el permiso del navegador se deniega, sigue con e5 y el motor determinista.
 
-La prueba en Edge 159 confirmó HTTP 200 y `Q4_K_M` desde el origen local
-con Ollama nativo en el puerto 11434. La demo pública actual bloqueó la
-conexión por su CSP. En una segunda prueba, Edge usó ese mismo origen HTTPS
-con la política propuesta aplicada en el navegador de prueba y un Ollama
-temporal en otro puerto de loopback. El navegador bloqueó la solicitud con
-el permiso denegado y devolvió HTTP 200 al concederlo. La validación no
-publicó la rama en Vercel.
+Validación en Edge 159 sin desplegar: el build de producción se sirvió por
+HTTPS en local y Edge trató ese origen como red pública
+(`--ip-address-space-overrides`), igual que con Vercel. Con el permiso de
+loopback denegado, la solicitud se bloqueó antes de llegar a Ollama
+(`LocalNetworkAccessPermissionDenied`) y la página siguió con e5. Con el
+permiso concedido, `/api/show` y `/api/chat` respondieron 200 y la revisión
+terminó. No hubo bloqueo por contenido mixto, CSP ni
+`upgrade-insecure-requests`. La CSP desplegada ya incluye
+`connect-src 'self' http://127.0.0.1:11434`. Sin `OLLAMA_ORIGINS`, Ollama
+responde 403 al preflight del origen de Vercel. Otros navegadores no se han
+validado.
 
 ## Comparación reproducible
 

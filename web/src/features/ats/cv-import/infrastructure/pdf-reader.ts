@@ -114,7 +114,7 @@ export function createPdfReader(
       }
       return {
         pageCount: document.numPages,
-        async readPages() {
+        async readPages(signal) {
           const pages = [];
           for (
             let pageNumber = 1;
@@ -122,6 +122,7 @@ export function createPdfReader(
             pageNumber++
           ) {
             if (pageNumber > 1) await yieldToBrowser();
+            signal?.throwIfAborted();
             try {
               const content = await (
                 await document.getPage(pageNumber)
