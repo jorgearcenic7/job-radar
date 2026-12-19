@@ -6,7 +6,7 @@ parámetros, orden y flags.
 ## Catálogo
 
 <!-- BEGIN GENERATED SOURCE CATALOG -->
-El registro actual contiene **104 fuentes**.
+El registro actual contiene **112 fuentes**.
 
 | Empresa | Tipo / `source` | Modo | `catch_all` |
 | --- | --- | --- | --- |
@@ -46,6 +46,7 @@ El registro actual contiene **104 fuentes**.
 | Grafana Labs | `greenhouse` | required | no |
 | TheFork | `greenhouse` | required | no |
 | Payhawk | `greenhouse` | required | no |
+| G-P | `greenhouse` | required | no |
 | Pleo | `ashby` | required | no |
 | Plaid | `ashby` | required | no |
 | Qonto | `ashby` | required | no |
@@ -100,8 +101,12 @@ El registro actual contiene **104 fuentes**.
 | CARTO | `pinpoint` | required | no |
 | Kantox | `workable` | required | no |
 | Yapily | `workable` | required | no |
+| Booksy | `workable` | required | no |
 | Freepik | `teamtailor` | required | no |
 | PayFit | `teamtailor` | required | no |
+| Civitatis | `teamtailor` | required | no |
+| idealista | `teamtailor` | required | no |
+| Ironhack | `teamtailor` | required | no |
 | Ant Group / Ant International | `portal propio` | required | sí |
 | Spendesk | `teamtailor` | required | sí |
 | ThetaRay | `comeet` | required | sí |
@@ -110,9 +115,12 @@ El registro actual contiene **104 fuentes**.
 | Seedtag | `teamtailor` | required | sí |
 | Lingokids | `teamtailor` | required | sí |
 | CaixaBank Tech | `portal propio` | required | sí |
+| Okticket | `portal propio` | required | sí |
+| TaxDown | `portal propio` | required | sí |
 | Dassault Systèmes | `portal propio` | required | sí |
 | Visma | `portal propio` | required | sí |
 | Sage | `sagepeople` | required | sí |
+| Tucuvi | `factorial` | required | sí |
 | Embat | `factorial` | required | sí |
 <!-- END GENERATED SOURCE CATALOG -->
 
