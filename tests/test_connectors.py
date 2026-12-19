@@ -794,6 +794,7 @@ class WorkdayTests(unittest.TestCase):
     def test_workday_listing_and_enrichment(self, urlopen):
         urlopen.side_effect = [
             JsonResponse({
+                "total": 2,
                 "jobPostings": [
                     {
                         "title": "Data Engineer II",
@@ -842,6 +843,7 @@ class WorkdayTests(unittest.TestCase):
     def test_workday_keeps_additional_locations(self, urlopen):
         urlopen.side_effect = [
             JsonResponse({
+                "total": 1,
                 "jobPostings": [{
                     "title": "Data Engineer",
                     "locationsText": "3 Locations",
@@ -875,6 +877,7 @@ class WorkdayTests(unittest.TestCase):
         urlopen.side_effect = [
             empty,
             JsonResponse({
+                "total": 1,
                 "jobPostings": [{
                     "title": "Sales Executive",
                     "locationsText": "Madrid, Spain",
@@ -1546,10 +1549,10 @@ class ConnectorHelperTests(unittest.TestCase):
         self.assertEqual(ats.format_salary(None, 9), "9")
         self.assertIsNone(ats.format_salary(None, None, "EUR", "year"))
 
-    def test_offset_pages_stop_at_total_or_empty_page(self):
+    def test_offset_pages_stop_at_total(self):
         pages = {
-            0: {"items": [1, 2], "total": 3},
-            2: {"items": [3], "total": 3},
+            0: {"items": [{"id": 1}, {"id": 2}], "total": 3},
+            2: {"items": [{"id": 3}], "total": 3},
         }
         offsets = []
 
@@ -1562,8 +1565,9 @@ class ConnectorHelperTests(unittest.TestCase):
                 fetch_page,
                 items_key="items",
                 total_key="total",
+                item_id=lambda item: item["id"],
             ),
-            [1, 2, 3],
+            [{"id": 1}, {"id": 2}, {"id": 3}],
         )
         self.assertEqual(offsets, [0, 2])
 
@@ -1700,12 +1704,12 @@ class EightfoldPaginationTests(unittest.TestCase):
     ):
         def respond(url, **_kwargs):
             if "start=0" in url:
-                return {"data": {"count": 3, "positions": [
+                return {"data": {"count": 2, "positions": [
                     {"id": 1, "name": "Data Engineer", "locations": ["A"]},
                     {"id": 1, "name": "Duplicate"},
                 ]}}
             if "start=2" in url:
-                return {"data": {"count": 3, "positions": [
+                return {"data": {"count": 2, "positions": [
                     {"id": 2, "name": "Data Analyst", "locations": ["B"]},
                 ]}}
             if "position_id=1" in url:
@@ -1794,8 +1798,9 @@ class DassaultPaginationTests(unittest.TestCase):
                 {"name": url_key, "value": f"https://3ds.example/{job_id}"},
             ]}
 
+        without_url = {"metas": [{"name": "card_id", "value": "2"}]}
         fetch_json.side_effect = [
-            {"nhits": 3, "hits": [hit("1"), {"metas": [{"value": "x"}]}]},
+            {"nhits": 3, "hits": [hit("1"), without_url]},
             {"nhits": 3, "hits": [hit("3", "content_cta_1_url_id")]},
         ]
 
