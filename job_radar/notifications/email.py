@@ -1,7 +1,7 @@
 import json
 import logging
 import os
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import datetime, timezone
 from html import escape
 from typing import Any
@@ -50,14 +50,14 @@ def _unhealthy_detail(source: SourceHealth) -> str:
     )
 
 
-def _build_health_alert(
-    source_health: Iterable[SourceHealth],
-) -> tuple[str, list[str]]:
-    required = tuple(source for source in source_health if source.required)
+def _source_problems(
+    sources: Sequence[SourceHealth],
+    failing: Callable[[SourceHealth], bool],
+) -> list[tuple[SourceHealth, str]]:
     problems = [
         (source, _unhealthy_detail(source))
-        for source in required
-        if source.health_status == "unhealthy"
+        for source in sources
+        if failing(source)
     ]
     problems.extend(
         (
@@ -65,9 +65,22 @@ def _build_health_alert(
             f"snapshot vacío en {source.consecutive_empty_snapshots} "
             "ejecuciones seguidas. Revisa si cambió de ATS o de slug.",
         )
-        for source in required
+        for source in sources
         if has_persistent_empty_snapshot(source)
     )
+    return problems
+
+
+def _render_health_box(
+    problems: list[tuple[SourceHealth, str]],
+    *,
+    title: str,
+    note: str | None,
+    text_heading: str,
+    background: str,
+    border: str,
+    color: str,
+) -> tuple[str, list[str]]:
     if not problems:
         return "", []
 
@@ -80,13 +93,61 @@ def _build_health_alert(
         f"- {source.company} ({source.source}): {detail}"
         for source, detail in problems
     ]
-    html = (
-        '<div style="background:#fef2f2;border:1px solid #fecaca;'
-        'border-radius:12px;color:#991b1b;margin:0 0 22px;padding:16px;">'
-        '<strong>Fuentes required con problemas</strong><ul style="margin:8px '
-        f'0 0;padding-left:20px;">{html_items}</ul></div>'
+    note_html = (
+        f'<p style="margin:6px 0 0;">{escape(note)}</p>' if note else ""
     )
-    return html, ["ALERTA DE SALUD DE FUENTES REQUIRED", *text_items, ""]
+    html = (
+        f'<div style="background:{background};border:1px solid {border};'
+        f'border-radius:12px;color:{color};margin:0 0 22px;padding:16px;">'
+        f"<strong>{escape(title)}</strong>{note_html}"
+        '<ul style="margin:8px 0 0;padding-left:20px;">'
+        f"{html_items}</ul></div>"
+    )
+    return html, [text_heading, *text_items, ""]
+
+
+def _build_health_alert(
+    source_health: Iterable[SourceHealth],
+) -> tuple[str, list[str]]:
+    sources = tuple(source_health)
+    required = tuple(source for source in sources if source.required)
+    optional = tuple(source for source in sources if not source.required)
+    # Las fuentes required alertan por salud (unhealthy): son críticas. Las
+    # opcionales avisan de cada fallo actual, porque fallan por bloqueos o
+    # caídas externos que no bloquean la ingesta ni cierran sus ofertas.
+    required_html, required_text = _render_health_box(
+        _source_problems(
+            required,
+            lambda source: source.health_status == "unhealthy",
+        ),
+        title="Fuentes required con problemas",
+        note=None,
+        text_heading="ALERTA DE SALUD DE FUENTES REQUIRED",
+        background="#fef2f2",
+        border="#fecaca",
+        color="#991b1b",
+    )
+    optional_html, optional_text = _render_health_box(
+        _source_problems(
+            optional,
+            lambda source: source.consecutive_failures > 0,
+        ),
+        title="Fuentes opcionales con fallos",
+        note=(
+            "No bloquean la ingesta y sus ofertas no se cierran mientras "
+            "fallan."
+        ),
+        text_heading=(
+            "AVISO DE FUENTES OPCIONALES (no bloquean la ingesta)"
+        ),
+        background="#fffbeb",
+        border="#fde68a",
+        color="#92400e",
+    )
+    return (
+        required_html + optional_html,
+        [*required_text, *optional_text],
+    )
 
 
 def _render_match(index: int, job: Match) -> tuple[str, list[str]]:

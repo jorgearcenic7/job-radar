@@ -1,5 +1,6 @@
 import re
 import unicodedata
+from functools import partial
 from html import unescape
 from html.parser import HTMLParser
 from urllib.parse import quote, urlencode
@@ -7,6 +8,7 @@ from xml.etree import ElementTree
 
 from .common import (
     RECOVERABLE_FETCH_ERRORS,
+    IncompleteListingError,
     as_jobs,
     enrich_jobs,
     fetch_json,
@@ -61,6 +63,21 @@ def fetch_greenhouse(company, board):
         "?content=true",
         context=source_context(company, "greenhouse"),
     )
+    jobs = data["jobs"]
+    total = (data.get("meta") or {}).get("total")
+
+    # El tablón devuelve todas sus ofertas en una respuesta y anuncia el
+    # total en meta.total: si no cuadra con los IDs únicos recibidos, la
+    # respuesta está truncada y no debe cerrar nada.
+    if (
+        type(total) is not int
+        or total != len(jobs)
+        or total != len({str(job["id"]) for job in jobs})
+    ):
+        raise IncompleteListingError(
+            f"{company}: Greenhouse anuncia {total!r} ofertas y devuelve "
+            f"{len(jobs)}"
+        )
 
     return as_jobs(
         {
@@ -72,7 +89,7 @@ def fetch_greenhouse(company, board):
             "url": _upgrade_to_https(job["absolute_url"]),
             **text_fields(plain_text(job.get("content") or "")),
         }
-        for job in data["jobs"]
+        for job in jobs
     )
 
 
@@ -244,12 +261,13 @@ def fetch_eightfold(company, host, domain):
     base_url = f"https://{host}"
     context = source_context(company, "eightfold")
 
-    def fetch_page(start):
+    def fetch_page(start, sort_by="distance"):
         query = urlencode({
             "domain": domain,
             "query": "",
             "location": "",
             "start": start,
+            **({"sort_by": sort_by} if sort_by else {}),
         })
         payload = fetch_json(
             f"{base_url}/api/pcsx/search?{query}",
@@ -258,20 +276,20 @@ def fetch_eightfold(company, host, domain):
         return payload.get("data") or {}
 
     jobs = []
-    seen_ids = set()
 
     for posting in fetch_offset_pages(
         fetch_page,
         items_key="positions",
         total_key="count",
+        item_id=lambda posting: str(posting.get("id") or "").strip(),
+        # Ningún orden de Eightfold es estable y sus páginas se solapan: en
+        # PayPal, un recorrido devolvía entre 411 y 483 IDs únicos de 483
+        # (main cerraba el resto). Si sort_by=distance no alcanza el total,
+        # se une un recorrido con el orden por defecto, que repite otras.
+        extra_passes=(partial(fetch_page, sort_by=None),),
+        context=context,
     ):
-        key = str(posting.get("id") or "").strip()
-
-        if not key or key in seen_ids:
-            continue
-
-        seen_ids.add(key)
-        job_id = str(posting["id"])
+        job_id = str(posting["id"]).strip()
         position_url = posting.get("positionUrl") or f"/careers/job/{job_id}"
 
         jobs.append({
@@ -319,14 +337,9 @@ def fetch_workday(company, host, tenant, site):
     public_url = f"https://{host}/{site}"
     context = source_context(company, "workday")
     limit = 20
-    offset = 0
-    # externalPath -> posting; el orden de inserción es el del listado.
-    postings = {}
 
-    # Se avanza hasta una página corta o sin rutas nuevas; esto último
-    # evita un bucle infinito si la API repite páginas.
-    while True:
-        data = read_browser_json(
+    def fetch_page(offset):
+        return read_browser_json(
             f"{base_url}/jobs",
             context=context,
             payload={
@@ -336,28 +349,30 @@ def fetch_workday(company, host, tenant, site):
                 "searchText": "",
             },
         )
-        page = data.get("jobPostings") or []
-        new_postings = 0
 
-        for posting in page:
-            external_path = posting.get("externalPath")
+    def posting_path(posting):
+        path = posting.get("externalPath")
 
-            if external_path and external_path not in postings:
-                postings[external_path] = posting
-                new_postings += 1
+        if isinstance(path, str) and path.startswith("/job/"):
+            return path
 
-        if not new_postings:
-            break
+        return None
 
-        offset += limit
-
-        if len(page) < limit:
-            break
+    # Workday solo informa el total en la primera página y, pasado el
+    # total, vuelve a servir la primera: el paginador común se para justo
+    # al reunir todas las rutas anunciadas.
+    postings = fetch_offset_pages(
+        fetch_page,
+        items_key="jobPostings",
+        total_key="total",
+        item_id=posting_path,
+    )
 
     jobs = []
     enrichment_targets = []
 
-    for external_path, posting in postings.items():
+    for posting in postings:
+        external_path = posting["externalPath"]
         job = {
             "source": f"workday:{tenant}",
             "source_job_id": external_path.rstrip("/").split("/")[-1],
@@ -418,11 +433,9 @@ def fetch_smartrecruiters(company, identifier):
         fetch_page,
         items_key="content",
         total_key="totalFound",
+        item_id=lambda posting: str(posting.get("id") or ""),
     ):
-        job_id = str(posting.get("id") or "")
-
-        if not job_id:
-            continue
+        job_id = str(posting["id"])
 
         jobs.append({
             "source": f"smartrecruiters:{identifier.casefold()}",
@@ -708,24 +721,36 @@ def fetch_workable(company, account):
         f"https://apply.workable.com/api/v1/widget/accounts/{account}",
         context=context,
     )
+    # El widget repite la oferta una vez por ubicación con el mismo
+    # shortcode: se agrupa para no duplicar la identidad ni perder sedes.
+    postings = {}
+
+    for posting in data["jobs"]:
+        postings.setdefault(posting["shortcode"], []).append(posting)
+
     jobs = [
         {
             "source": f"workable:{account}",
-            "source_job_id": posting["shortcode"],
+            "source_job_id": shortcode,
             "company": company,
-            "title": posting["title"],
+            "title": group[0]["title"],
             "location": join_unique((
                 *(
                     _city_country(item)
+                    for posting in group
                     for item in posting.get("locations") or []
                     if not item.get("hidden")
                 ),
-                "Remote" if posting.get("telecommuting") else None,
+                (
+                    "Remote"
+                    if any(posting.get("telecommuting") for posting in group)
+                    else None
+                ),
             )),
-            "url": posting["url"],
+            "url": group[0]["url"],
             **text_fields(""),
         }
-        for posting in data["jobs"]
+        for shortcode, group in postings.items()
     ]
 
     def fetch_detail(job):

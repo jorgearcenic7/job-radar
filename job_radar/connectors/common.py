@@ -50,6 +50,15 @@ class ResponseTooLargeError(ValueError):
     pass
 
 
+class SourceBlockedError(HTTPError):
+    """La fuente respondió con un desafío anti-bot en lugar de datos.
+
+    Cloudflare lo marca con ``cf-mitigated: challenge``. No se resuelve en
+    segundos: reintentar solo refuerza el bloqueo. Hereda de ``HTTPError``
+    para que el runner lo registre como fallo recuperable de la fuente.
+    """
+
+
 class IncompleteSnapshot(list):
     """Jobs de un listado leído entero cuyo detalle falló para algunos IDs.
 
@@ -159,6 +168,29 @@ def _retry_after_seconds(error: Exception) -> float | None:
         return None
 
 
+def _is_bot_challenge(error: Exception) -> bool:
+    headers = getattr(error, "headers", None)
+    mitigation = headers.get("cf-mitigated") if headers else None
+    return isinstance(error, HTTPError) and mitigation == "challenge"
+
+
+def _blocked_error(error: HTTPError, context: str) -> SourceBlockedError:
+    LOGGER.warning(
+        "http_blocked context=%r status=%s mitigation=challenge",
+        context,
+        error.code,
+    )
+    blocked = SourceBlockedError(
+        error.url,
+        error.code,
+        "desafío anti-bot (cf-mitigated: challenge)",
+        error.headers,
+        None,
+    )
+    error.close()
+    return blocked
+
+
 def _is_transient_error(error: Exception, extra_transient_error=None) -> bool:
     status = _error_status(error)
 
@@ -181,6 +213,9 @@ def request_with_retry(
         try:
             return operation()
         except Exception as error:
+            if _is_bot_challenge(error):
+                raise _blocked_error(error, context) from None
+
             if (
                 attempt >= MAX_HTTP_ATTEMPTS
                 or not _is_transient_error(error, extra_transient_error)
@@ -192,6 +227,22 @@ def request_with_retry(
                 BASE_BACKOFF_SECONDS * (2 ** (attempt - 1)),
             )
             retry_after = _retry_after_seconds(error)
+
+            if (
+                retry_after is not None
+                and retry_after > MAX_RETRY_DELAY_SECONDS
+            ):
+                # El servidor pide más espera que el presupuesto local:
+                # reintentar antes de tiempo solo prolonga la limitación.
+                LOGGER.warning(
+                    "http_retry_deferred context=%r status=%s "
+                    "retry_after_seconds=%.3f",
+                    context,
+                    _error_status(error),
+                    retry_after,
+                )
+                raise
+
             base_delay = max(
                 exponential_delay,
                 retry_after if retry_after is not None else 0.0,
@@ -312,26 +363,139 @@ def fetch_text(url, *, context: str = "text"):
     return body.decode("utf-8", errors="ignore")
 
 
-def fetch_offset_pages(fetch_page, *, items_key, total_key):
-    """Recorre un listado paginado por offset y devuelve todos sus items.
+class IncompleteListingError(ValueError):
+    """El listado no acredita que se hayan leído todos sus resultados.
 
-    ``fetch_page(offset)`` devuelve el dict de la página. Se para con una
-    página vacía o al alcanzar ``total_key``; si la página no informa del
-    total, se asume que era la última.
+    El runner registra el fallo de la fuente sin guardar ni cerrar nada: un
+    listado parcial nunca se convierte en cierres.
     """
-    items = []
 
-    while True:
-        data = fetch_page(len(items))
-        page = data.get(items_key) or []
 
-        if not page:
-            return items
+MAX_LISTING_PAGES = 250
 
-        items.extend(page)
 
-        if len(items) >= data.get(total_key, len(items)):
-            return items
+def fetch_offset_pages(
+    fetch_page,
+    *,
+    items_key,
+    total_key,
+    item_id,
+    page_size=None,
+    extra_passes=(),
+    context="listing",
+):
+    """Recorre un listado paginado por offset y solo lo devuelve completo.
+
+    ``fetch_page(offset)`` devuelve el dict de la página e ``item_id(item)``
+    la identidad estable de cada item. La referencia es el total de la
+    primera página: Workday solo lo informa ahí y devuelve 0 en las
+    siguientes. El listado está completo cuando reúne tantos IDs únicos
+    como ese total, sin pedir páginas posteriores (Workday vuelve a servir
+    la primera). Un ID repetido entre páginas, porque el portal desplazó el
+    listado al publicar una oferta, se descarta.
+
+    El offset es la posición real ya leída, así que una página corta no deja
+    huecos. ``page_size`` solo hace falta en APIs por número de página, donde
+    una página corta antes del total desalinearía el índice siguiente.
+
+    Lanza ``IncompleteListingError`` si falta el total o la colección, si un
+    item no tiene ID, si otra página anuncia un total distinto, si el
+    listado supera el total o si llega una página vacía (o corta, con
+    ``page_size``) antes del total.
+
+    Un recorrido termina con una página vacía o corta, o con una página
+    que, pasado el total, no aporta IDs nuevos. Si el portal no ordena de
+    forma estable (Eightfold), ``extra_passes`` son funciones de página
+    alternativas (otro orden) para recorridos adicionales cuyos IDs se unen:
+    el listado solo se acepta cuando la unión alcanza el total.
+
+    Límite: una retirada a mitad de recorrido se detecta (faltará un ID),
+    pero una alta en una posición aún no leída puede completar el total
+    dejando fuera la última oferta; el siguiente upsert la reactiva.
+    """
+    fetchers = (fetch_page, *extra_passes)
+    items = {}
+    position = 0
+    expected_total = None
+    current_pass = 1
+
+    for _ in range(MAX_LISTING_PAGES):
+        data = fetchers[current_pass - 1](position)
+        page = data.get(items_key) if isinstance(data, dict) else None
+
+        if not isinstance(page, list):
+            raise IncompleteListingError(
+                f"listado sin colección válida {items_key!r}"
+            )
+
+        total = data.get(total_key)
+
+        if expected_total is None:
+            if type(total) is not int or total < 0:
+                raise IncompleteListingError(
+                    f"listado sin total válido {total_key!r}"
+                )
+
+            expected_total = total
+        elif type(total) is int and total > 0 and total != expected_total:
+            raise IncompleteListingError(
+                f"el total cambió durante la paginación: "
+                f"{expected_total} -> {total}"
+            )
+
+        known = len(items)
+
+        for item in page:
+            key = item_id(item) if isinstance(item, dict) else None
+
+            if not key:
+                raise IncompleteListingError(
+                    "item del listado sin identificador"
+                )
+
+            items.setdefault(key, item)
+
+        position += len(page)
+
+        if len(items) > expected_total:
+            raise IncompleteListingError(
+                f"el listado supera su total: {len(items)} de "
+                f"{expected_total}"
+            )
+
+        if len(items) == expected_total:
+            return list(items.values())
+
+        pass_ended = (
+            not page
+            or (page_size is not None and len(page) < page_size)
+            # Workday vuelve a servir la primera página pasado el total.
+            or (position >= expected_total and len(items) == known)
+        )
+
+        if not pass_ended:
+            continue
+
+        if current_pass >= len(fetchers):
+            raise IncompleteListingError(
+                f"listado interrumpido: {len(items)} de {expected_total}"
+                f" tras {current_pass} recorrido(s)"
+            )
+
+        LOGGER.warning(
+            "listing_pass_incomplete context=%r pass=%s unique=%s total=%s",
+            context,
+            current_pass,
+            len(items),
+            expected_total,
+        )
+        current_pass += 1
+        position = 0
+
+    raise IncompleteListingError(
+        f"límite de {MAX_LISTING_PAGES} páginas: {len(items)} de "
+        f"{expected_total}"
+    )
 
 
 def enrich_jobs(targets, fetch_detail, *, company, source, recoverable):
@@ -349,15 +513,38 @@ def enrich_jobs(targets, fetch_detail, *, company, source, recoverable):
     )
     enriched = 0
     failures = 0
+    blocked = False
 
     with ThreadPoolExecutor(max_workers=ENRICHMENT_WORKERS) as executor:
         futures = [executor.submit(fetch_detail, target) for target in targets]
 
         for future in as_completed(futures):
+            if future.cancelled():
+                failures += 1
+                continue
+
             try:
                 job, values = future.result()
             except recoverable as error:
                 failures += 1
+
+                if isinstance(error, SourceBlockedError) and not blocked:
+                    # El resto de fichas recibiría el mismo desafío: se
+                    # cancelan para no insistir contra un host que bloquea.
+                    blocked = True
+
+                    for pending in futures:
+                        pending.cancel()
+
+                    LOGGER.warning(
+                        "enrichment_aborted company=%r source=%s "
+                        "reason=blocked status=%s",
+                        company,
+                        source,
+                        error.code,
+                    )
+                    continue
+
                 LOGGER.warning(
                     "enrichment_detail_failed company=%r source=%s "
                     "error_type=%s error_message=%r",

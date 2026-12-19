@@ -202,7 +202,7 @@ class EmailNotificationTests(unittest.TestCase):
         self.assertNotIn("javascript:", text)
         self.assertIn("Enlace no disponible", html)
 
-    def test_email_alerts_only_for_required_unhealthy_sources(self):
+    def test_email_separates_required_alerts_from_optional_failures(self):
         failed_at = datetime(2026, 10, 8, tzinfo=timezone.utc)
         required = SourceHealth(
             company="Required & Co",
@@ -242,10 +242,26 @@ class EmailNotificationTests(unittest.TestCase):
         self.assertIn("Required &amp; Co", html)
         self.assertIn("upstream &lt;down&gt;", html)
         self.assertIn("Required & Co", text)
-        self.assertNotIn("Optional Co", html)
-        self.assertNotIn("Optional Co", text)
+        self.assertIn("Fuentes opcionales con fallos", html)
+        self.assertIn("No bloquean la ingesta", html)
+        # Cada fuente aparece solo en su bloque, el crítico primero.
+        critical, optional_block = html.split("Fuentes opcionales con fallos")
+        self.assertIn("Required &amp; Co", critical)
+        self.assertNotIn("Optional Co", critical)
+        self.assertIn("Optional Co", optional_block)
+        self.assertNotIn("Required &amp; Co", optional_block)
+        critical_text, optional_text = text.split(
+            "AVISO DE FUENTES OPCIONALES (no bloquean la ingesta)"
+        )
+        self.assertIn("ALERTA DE SALUD DE FUENTES REQUIRED", critical_text)
+        self.assertNotIn("Optional Co", critical_text)
+        self.assertIn(
+            "- Optional Co (portal propio): 0%, 10 fallos consecutivos. "
+            "Último error: ValueError: broken",
+            optional_text,
+        )
 
-    def test_email_without_required_unhealthy_source_is_unchanged(self):
+    def test_optional_failure_is_reported_without_a_critical_alert(self):
         optional = SourceHealth(
             company="Optional Co",
             source="portal propio",
@@ -268,6 +284,50 @@ class EmailNotificationTests(unittest.TestCase):
 
         self.assertNotIn("Fuentes required con problemas", html)
         self.assertNotIn("ALERTA DE SALUD", text)
+        self.assertIn("Fuentes opcionales con fallos", html)
+        self.assertIn("Optional Co", text)
+
+    def test_recovered_or_healthy_sources_add_no_health_block(self):
+        def source(company, *, required, failures, status):
+            return SourceHealth(
+                company=company,
+                source="workday",
+                required=required,
+                health_status=status,
+                recent_runs=10,
+                successful_runs=6,
+                success_rate=0.6,
+                consecutive_failures=failures,
+                last_success_at=None,
+                last_failure_at=None,
+                last_error_type="SourceBlockedError",
+                last_error_message="desafío anti-bot",
+            )
+
+        _subject, html, text = notifications.build_match_email(
+            [self.make_match()],
+            source_health=(
+                # Opcional recuperada: la tasa histórica es baja, pero su
+                # última ejecución fue correcta.
+                source(
+                    "Recovered",
+                    required=False,
+                    failures=0,
+                    status="unhealthy",
+                ),
+                source(
+                    "Degraded",
+                    required=True,
+                    failures=1,
+                    status="degraded",
+                ),
+            ),
+        )
+
+        self.assertNotIn("Fuentes opcionales con fallos", html)
+        self.assertNotIn("Fuentes required con problemas", html)
+        self.assertNotIn("Recovered", text)
+        self.assertNotIn("Degraded", text)
 
     def test_email_alerts_required_source_with_persistent_empty_snapshot(self):
         def healthy(company, *, required, empty_runs):
@@ -300,7 +360,14 @@ class EmailNotificationTests(unittest.TestCase):
         self.assertIn("Moved &amp; Co", html)
         self.assertIn("snapshot vacío en 3 ejecuciones seguidas", text)
         self.assertNotIn("Blip Co", text)
-        self.assertNotIn("Optional Co", text)
+        critical_text, optional_text = text.split(
+            "AVISO DE FUENTES OPCIONALES (no bloquean la ingesta)"
+        )
+        self.assertNotIn("Optional Co", critical_text)
+        self.assertIn(
+            "Optional Co (greenhouse): snapshot vacío en 10",
+            optional_text,
+        )
 
     @patch("job_radar.notifications.email.get_active_matches")
     @patch("job_radar.notifications.email.urlopen")
@@ -444,7 +511,8 @@ class GreenhouseTests(unittest.TestCase):
                         "<p>2 years of experience.</p>"
                     ),
                 }
-            ]
+            ],
+            "meta": {"total": 1},
         }
 
         jobs = ats.fetch_greenhouse("Example", "example")
@@ -475,7 +543,8 @@ class GreenhouseTests(unittest.TestCase):
                     ),
                     "content": "",
                 }
-            ]
+            ],
+            "meta": {"total": 1},
         }
 
         jobs = ats.fetch_greenhouse("Block", "block")
@@ -484,6 +553,30 @@ class GreenhouseTests(unittest.TestCase):
             jobs[0].url,
             "https://block.xyz/careers/jobs/5108007008?gh_jid=5108007008",
         )
+
+    @patch("job_radar.connectors.ats.fetch_json")
+    def test_greenhouse_listing_must_match_its_announced_total(
+        self,
+        fetch_json,
+    ):
+        job = {
+            "id": 1,
+            "title": "Data Engineer",
+            "absolute_url": "https://example.com/jobs/1",
+        }
+        cases = {
+            "truncated": {"jobs": [job], "meta": {"total": 2}},
+            "missing total": {"jobs": [job]},
+            "repeated id": {"jobs": [job, job], "meta": {"total": 2}},
+        }
+
+        for name, payload in cases.items():
+            fetch_json.return_value = payload
+
+            with self.subTest(name), self.assertRaises(
+                common.IncompleteListingError,
+            ):
+                ats.fetch_greenhouse("Example", "example")
 
 
 class AshbyTests(unittest.TestCase):
@@ -636,6 +729,7 @@ class EightfoldTests(unittest.TestCase):
             )
 
         self.assertEqual(len(jobs), 2)
+        self.assertIn("sort_by=distance", fetch_json.call_args_list[0].args[0])
         self.assertEqual(jobs[0].source, "eightfold:paypal.com")
         self.assertEqual(
             jobs[0].experience_text,
@@ -794,6 +888,7 @@ class WorkdayTests(unittest.TestCase):
     def test_workday_listing_and_enrichment(self, urlopen):
         urlopen.side_effect = [
             JsonResponse({
+                "total": 2,
                 "jobPostings": [
                     {
                         "title": "Data Engineer II",
@@ -842,6 +937,7 @@ class WorkdayTests(unittest.TestCase):
     def test_workday_keeps_additional_locations(self, urlopen):
         urlopen.side_effect = [
             JsonResponse({
+                "total": 1,
                 "jobPostings": [{
                     "title": "Data Engineer",
                     "locationsText": "3 Locations",
@@ -875,6 +971,7 @@ class WorkdayTests(unittest.TestCase):
         urlopen.side_effect = [
             empty,
             JsonResponse({
+                "total": 1,
                 "jobPostings": [{
                     "title": "Sales Executive",
                     "locationsText": "Madrid, Spain",
@@ -939,8 +1036,27 @@ class NewCompanyConfigurationTests(unittest.TestCase):
 
         self.assertEqual(
             len(registry.CONNECTORS),
-            92 + len(greenhouse_companies) + len(ashby_companies),
+            99 + len(greenhouse_companies) + len(ashby_companies),
         )
+
+    def test_verified_public_career_boards_are_registered_once(self):
+        expected = {
+            "Civitatis": ("teamtailor", "https://civitatis.teamtailor.com"),
+            "idealista": ("teamtailor", "https://careers.idealista.com"),
+            "Ironhack": ("teamtailor", "https://ironhackers.teamtailor.com"),
+            "Tucuvi": ("factorial", "tucuvipeople.factorial.com"),
+            "Booksy": ("workable", "booksy-1"),
+            "G-P": ("greenhouse", "globalizationpartners"),
+        }
+        for company, (source, endpoint_identifier) in expected.items():
+            with self.subTest(company=company):
+                matches = [
+                    connector for connector in registry.CONNECTORS
+                    if connector.company == company
+                ]
+                self.assertEqual(len(matches), 1)
+                self.assertEqual(matches[0].source, source)
+                self.assertIn(endpoint_identifier, matches[0].fetcher.args)
 
     def test_spain_product_and_fintech_sources_are_configured(self):
         expected = [
@@ -1007,6 +1123,30 @@ class NewCompanyConfigurationTests(unittest.TestCase):
                 with self.subTest(company=company):
                     self.assertEqual(companies[company], slug)
 
+    def test_externally_blocked_sources_stay_enabled_as_optional(self):
+        connectors = {
+            connector.company: connector for connector in registry.CONNECTORS
+        }
+
+        for company in registry.OPTIONAL_COMPANIES:
+            with self.subTest(company=company):
+                self.assertFalse(connectors[company].required)
+
+        self.assertEqual(
+            registry.OPTIONAL_COMPANIES,
+            {"Mastercard", "BBVA", "Santander", "AVEVA", "PayPal", "Mambu"},
+        )
+        self.assertTrue(connectors["Amadeus"].required)
+        self.assertTrue(connectors["Mambu"].catch_all)
+        self.assertEqual(
+            [
+                connector.company
+                for connector in registry.CONNECTORS
+                if not connector.required
+            ],
+            ["Mastercard", "BBVA", "Santander", "AVEVA", "PayPal", "Mambu"],
+        )
+
     def test_requested_companies_are_configured(self):
         self.assertIn("Celonis", registry.GREENHOUSE_COMPANIES)
         self.assertIn("Lovable", registry.ASHBY_COMPANIES)
@@ -1014,7 +1154,7 @@ class NewCompanyConfigurationTests(unittest.TestCase):
         self.assertIn("AVEVA", registry.WORKDAY_COMPANIES)
         self.assertIn("IFS", registry.SMARTRECRUITERS_COMPANIES)
         self.assertIn("SAP", registry.SUCCESSFACTORS_COMPANIES)
-        self.assertIn("Hexagon", registry.SUCCESSFACTORS_COMPANIES)
+        self.assertNotIn("Hexagon", registry.SUCCESSFACTORS_COMPANIES)
         self.assertEqual(registry.GREENHOUSE_COMPANIES["Stripe"], "stripe")
         self.assertEqual(registry.GREENHOUSE_COMPANIES["Adyen"], "adyen")
         self.assertEqual(
@@ -1546,10 +1686,10 @@ class ConnectorHelperTests(unittest.TestCase):
         self.assertEqual(ats.format_salary(None, 9), "9")
         self.assertIsNone(ats.format_salary(None, None, "EUR", "year"))
 
-    def test_offset_pages_stop_at_total_or_empty_page(self):
+    def test_offset_pages_stop_at_total(self):
         pages = {
-            0: {"items": [1, 2], "total": 3},
-            2: {"items": [3], "total": 3},
+            0: {"items": [{"id": 1}, {"id": 2}], "total": 3},
+            2: {"items": [{"id": 3}], "total": 3},
         }
         offsets = []
 
@@ -1562,8 +1702,9 @@ class ConnectorHelperTests(unittest.TestCase):
                 fetch_page,
                 items_key="items",
                 total_key="total",
+                item_id=lambda item: item["id"],
             ),
-            [1, 2, 3],
+            [{"id": 1}, {"id": 2}, {"id": 3}],
         )
         self.assertEqual(offsets, [0, 2])
 
@@ -1700,12 +1841,12 @@ class EightfoldPaginationTests(unittest.TestCase):
     ):
         def respond(url, **_kwargs):
             if "start=0" in url:
-                return {"data": {"count": 3, "positions": [
+                return {"data": {"count": 2, "positions": [
                     {"id": 1, "name": "Data Engineer", "locations": ["A"]},
                     {"id": 1, "name": "Duplicate"},
                 ]}}
             if "start=2" in url:
-                return {"data": {"count": 3, "positions": [
+                return {"data": {"count": 2, "positions": [
                     {"id": 2, "name": "Data Analyst", "locations": ["B"]},
                 ]}}
             if "position_id=1" in url:
@@ -1794,8 +1935,9 @@ class DassaultPaginationTests(unittest.TestCase):
                 {"name": url_key, "value": f"https://3ds.example/{job_id}"},
             ]}
 
+        without_url = {"metas": [{"name": "card_id", "value": "2"}]}
         fetch_json.side_effect = [
-            {"nhits": 3, "hits": [hit("1"), {"metas": [{"value": "x"}]}]},
+            {"nhits": 3, "hits": [hit("1"), without_url]},
             {"nhits": 3, "hits": [hit("3", "content_cta_1_url_id")]},
         ]
 

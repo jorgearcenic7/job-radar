@@ -6,7 +6,7 @@ parámetros, orden y flags.
 ## Catálogo
 
 <!-- BEGIN GENERATED SOURCE CATALOG -->
-El registro actual contiene **105 fuentes**.
+El registro actual contiene **112 fuentes**.
 
 | Empresa | Tipo / `source` | Modo | `catch_all` |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ El registro actual contiene **105 fuentes**.
 | Fever | `greenhouse` | required | no |
 | Cabify | `greenhouse` | required | no |
 | Aircall | `greenhouse` | required | no |
-| Auctane | `greenhouse` | required | no |
+| ShipStation Global | `greenhouse` | required | no |
 | Celonis | `greenhouse` | required | no |
 | Taxbit | `greenhouse` | required | no |
 | Ebury | `greenhouse` | required | no |
@@ -46,6 +46,7 @@ El registro actual contiene **105 fuentes**.
 | Grafana Labs | `greenhouse` | required | no |
 | TheFork | `greenhouse` | required | no |
 | Payhawk | `greenhouse` | required | no |
+| G-P | `greenhouse` | required | no |
 | Pleo | `ashby` | required | no |
 | Plaid | `ashby` | required | no |
 | Qonto | `ashby` | required | no |
@@ -78,11 +79,11 @@ El registro actual contiene **105 fuentes**.
 | PostHog | `ashby` | required | no |
 | Primer | `ashby` | required | no |
 | Nubank | `ashby` | required | no |
-| Mastercard | `workday` | required | no |
-| BBVA | `workday` | required | no |
-| Santander | `workday` | required | no |
+| Mastercard | `workday` | opcional | no |
+| BBVA | `workday` | opcional | no |
+| Santander | `workday` | opcional | no |
 | Amadeus | `workday` | required | no |
-| AVEVA | `workday` | required | no |
+| AVEVA | `workday` | opcional | no |
 | IFS | `smartrecruiters` | required | no |
 | Wise | `smartrecruiters` | required | no |
 | Grab / Grab Financial Group | `smartrecruiters` | required | no |
@@ -92,28 +93,34 @@ El registro actual contiene **105 fuentes**.
 | Tinybird | `lever` | required | no |
 | Klarna | `deel` | required | no |
 | Flutterwave | `bamboohr` | required | no |
-| PayPal | `eightfold` | required | no |
+| PayPal | `eightfold` | opcional | no |
 | SAP | `successfactors` | required | no |
-| Hexagon | `successfactors` | required | no |
 | SeQura | `recruitee` | required | no |
 | Holded | `recruitee` | required | no |
 | Indexa Capital | `personio` | required | no |
 | CARTO | `pinpoint` | required | no |
 | Kantox | `workable` | required | no |
 | Yapily | `workable` | required | no |
+| Booksy | `workable` | required | no |
 | Freepik | `teamtailor` | required | no |
 | PayFit | `teamtailor` | required | no |
+| Civitatis | `teamtailor` | required | no |
+| idealista | `teamtailor` | required | no |
+| Ironhack | `teamtailor` | required | no |
 | Ant Group / Ant International | `portal propio` | required | sí |
 | Spendesk | `teamtailor` | required | sí |
 | ThetaRay | `comeet` | required | sí |
 | Deel | `portal propio` | required | sí |
-| Mambu | `icims` | required | sí |
+| Mambu | `icims` | opcional | sí |
 | Seedtag | `teamtailor` | required | sí |
 | Lingokids | `teamtailor` | required | sí |
 | CaixaBank Tech | `portal propio` | required | sí |
+| Okticket | `portal propio` | required | sí |
+| TaxDown | `portal propio` | required | sí |
 | Dassault Systèmes | `portal propio` | required | sí |
 | Visma | `portal propio` | required | sí |
 | Sage | `sagepeople` | required | sí |
+| Tucuvi | `factorial` | required | sí |
 | Embat | `factorial` | required | sí |
 <!-- END GENERATED SOURCE CATALOG -->
 
@@ -183,8 +190,14 @@ modelo y la semántica existentes al corregir una fuente.
 - **Cambiar de ATS:** sustituye la entrada manteniendo exactamente el mismo
   nombre de empresa. El primer snapshot sano de la nueva fuente cierra las
   ofertas de la anterior; uno vacío o sospechoso no cierra nada.
-- **No registres dos conectores con el mismo nombre de empresa:** el cierre es
-  por empresa y cada uno cerraría las ofertas del otro. Un test lo impide.
+- **Cambiar de nombre:** registra el nombre nuevo y declara el anterior en
+  `PREVIOUS_COMPANY_NAMES` (Auctane, hoy ShipStation Global). Las ofertas que
+  reaparecen con la misma identidad pasan al nombre nuevo y conservan
+  `first_seen_at`; las ausentes se cierran con snapshot protection y el nombre
+  anterior no se trata como empresa retirada.
+- **No registres dos conectores con el mismo nombre de empresa** (actual o
+  anterior): el cierre es por empresa y cada uno cerraría las ofertas del
+  otro. Un test lo impide.
 
 ## HTTP y errores
 
@@ -195,10 +208,43 @@ reintento. Un 200 con cuerpo JSON vacío (visto en Workday) también se
 reintenta; un JSON malformado se propaga. Las respuestas mayores de
 `MAX_RESPONSE_BYTES` (50 MB) fallan para no agotar memoria.
 
+Dos respuestas no se reintentan aunque su estado sea transitorio:
+
+- Un `Retry-After` mayor que el presupuesto local (10 s): insistir antes de
+  tiempo solo prolonga la limitación (`http_retry_deferred`).
+- Un desafío anti-bot, marcado por Cloudflare con `cf-mitigated: challenge`:
+  lanza `SourceBlockedError` (subclase de `HTTPError`, así que el runner lo
+  registra como fallo de la fuente), deja log `http_blocked` y el
+  enriquecimiento cancela las fichas pendientes (`enrichment_aborted`). Es una
+  decisión del proveedor: no la eludas con User-Agent de navegador, proxies ni
+  otras técnicas de evasión.
+
+Greenhouse devuelve todas las ofertas de un tablón en una respuesta con
+`meta.total`; si no coincide con los IDs únicos recibidos, el conector lanza
+`IncompleteListingError` en lugar de cerrar con una respuesta truncada.
+
 Si el listado se leyó completo pero falla el detalle de algunos IDs (error de
 red o página sin datos), no los descartes en silencio: devuelve
 `IncompleteSnapshot(jobs, failed_ids=...)` para que el runner no cierre esos
 IDs, y registra los IDs y tipos de error.
+
+Un listado paginado solo se devuelve completo. `fetch_offset_pages()` toma
+como referencia el total de la primera página (Workday solo lo informa ahí y
+devuelve 0 en las siguientes), cuenta IDs únicos y no pide páginas más allá
+del total. Lanza `IncompleteListingError` si llega una página vacía antes del
+total, si el total falta, cambia o se supera, o si un item no tiene ID; el
+runner registra el fallo y no guarda ni cierra nada de esa fuente. Un total
+explícito de cero es un listado vacío válido y snapshot protection impide que
+cierre. En APIs por número de página (Ant) pasa `page_size`: una página corta
+antes del total desalinearía el índice siguiente. Si el proveedor no ordena de
+forma estable y sus páginas se solapan (Eightfold), `extra_passes` añade
+recorridos con otro orden y une los IDs; el listado solo se acepta si la unión
+alcanza exactamente el total (log `listing_pass_incomplete` por recorrido
+insuficiente).
+
+Cada identidad `(source, source_job_id)` aparece una sola vez por snapshot; el
+runner rechaza la fuente si se repite. Si el proveedor repite una oferta por
+ubicación (el widget de Workable), agrúpala en el conector.
 
 No conviertas indisponibilidad en un snapshot vacío. Si un proveedor responde
 con una estructura incompatible, el conector debe fallar de forma visible para
@@ -213,6 +259,13 @@ que `source_runs` registre el error y no se ejecuten cierres para esa fuente.
   el pipeline continúe.
 - `required=False` deja el run `partial` ante un fallo, pero no activa salida
   bloqueante ni el aviso parcial del correo.
+- `OPTIONAL_COMPANIES` en `registry.py` declara las fuentes que siguen
+  habilitadas pero cuyo fallo es externo y conocido (desafíos anti-bot de
+  Workday desde GitHub Actions, caídas de iCIMS, paginación inestable de
+  Eightfold). Su error se registra en `source_runs`, en
+  `scripts/source_health.py` y en un aviso del correo separado de la alerta
+  crítica de fuentes `required`. Revisa la lista si una fuente se recupera de
+  forma estable.
 
 Consulta la tabla completa de resultados en
 [ARCHITECTURE.md](ARCHITECTURE.md#observabilidad-y-semántica-de-errores).

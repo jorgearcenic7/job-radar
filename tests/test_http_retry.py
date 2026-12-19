@@ -114,6 +114,38 @@ class HttpRetryTests(unittest.TestCase):
         self.assertEqual(result, "ok")
         self.sleep.assert_called_once_with(3.0)
 
+    def test_retry_after_exceeding_budget_does_not_retry_early(self):
+        error = self.http_error(429, {"Retry-After": "120"})
+        operation = Mock(side_effect=[error, "ok"])
+
+        with self.assertRaises(HTTPError) as raised:
+            common.request_with_retry(operation)
+
+        self.assertIs(raised.exception, error)
+        operation.assert_called_once_with()
+        self.sleep.assert_not_called()
+        self.assertIn("http_retry_deferred", self.warning.call_args.args[0])
+
+    def test_bot_challenge_is_reported_as_blocked_without_retry(self):
+        error = self.http_error(429, {"cf-mitigated": "challenge"})
+        operation = Mock(side_effect=[error, "ok"])
+
+        with self.assertRaises(common.SourceBlockedError) as raised:
+            common.request_with_retry(operation, context="workday")
+
+        self.assertIsInstance(raised.exception, HTTPError)
+        self.assertEqual(raised.exception.code, 429)
+        self.assertIn("cf-mitigated: challenge", str(raised.exception))
+        operation.assert_called_once_with()
+        self.sleep.assert_not_called()
+        self.assertIn("http_blocked", self.warning.call_args.args[0])
+
+    def test_rate_limit_without_challenge_is_still_retried(self):
+        operation = Mock(side_effect=[self.http_error(429), "ok"])
+
+        self.assertEqual(common.request_with_retry(operation), "ok")
+        self.assertEqual(operation.call_count, 2)
+
     def test_exhaustion_raises_after_maximum_number_of_calls(self):
         error = TimeoutError("still slow")
         operation = Mock(side_effect=error)
@@ -170,6 +202,38 @@ class HttpRetryTests(unittest.TestCase):
                 common.fetch_text("https://example.invalid/jobs")
 
         urlopen.assert_called_once()
+
+
+
+class BlockedEnrichmentTests(unittest.TestCase):
+    def test_blocked_detail_cancels_the_pending_enrichment(self):
+        def fetch_detail(job):
+            raise common.SourceBlockedError(
+                "https://example.invalid/job",
+                429,
+                "desafío anti-bot (cf-mitigated: challenge)",
+                {},
+                None,
+            )
+
+        detail = Mock(side_effect=fetch_detail)
+        targets = [{"id": index} for index in range(10)]
+
+        with patch.object(common, "ENRICHMENT_WORKERS", 1):
+            with self.assertLogs(common.LOGGER, level="INFO") as logs:
+                common.enrich_jobs(
+                    targets,
+                    detail,
+                    company="Ejemplo",
+                    source="workday",
+                    recoverable=Exception,
+                )
+
+        output = "\n".join(logs.output)
+        # Con un worker, como mucho la ficha siguiente ya había arrancado.
+        self.assertLessEqual(detail.call_count, 2)
+        self.assertIn("enrichment_aborted company='Ejemplo'", output)
+        self.assertIn("enriched=0 failures=10", output)
 
 
 if __name__ == "__main__":

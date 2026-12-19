@@ -72,7 +72,8 @@ selección, versión, reason codes y motivo humano ya derivados.
 3. El conector obtiene el snapshot. Las utilidades HTTP comunes hacen hasta
    tres intentos para timeouts, errores de conexión y HTTP 408, 429, 500, 502,
    503 o 504. Respetan `Retry-After`, aplican backoff y jitter; un 404 no se
-   reintenta.
+   reintenta. Un desafío anti-bot (`cf-mitigated: challenge`) o un
+   `Retry-After` mayor que el presupuesto local falla sin reintentar.
 4. El runner prepara cada `Job` una vez, calcula `jobs_seen` y `matches` con
    esos `PreparedJob` y consulta el historial de snapshots exitosos.
 5. `evaluate_snapshot()` decide `healthy`, `suspicious` o `empty` y si debe
@@ -84,7 +85,8 @@ selección, versión, reason codes y motivo humano ya derivados.
 8. Tras procesar fuentes recuperables, se calcula la salud desde los últimos
    `source_runs` y se intenta notificar las coincidencias activas por correo.
    El mismo correo añade una alerta breve si hay fuentes requeridas
-   `unhealthy`.
+   `unhealthy` y, separado, un aviso de las fuentes opcionales cuya última
+   ejecución falló.
 9. El run se finaliza como `success`, `partial` o `failed`, incluso ante una
    excepción fatal.
 
@@ -131,8 +133,10 @@ aportar un campo publicado por el ATS y usar los extractores como fallback.
 - Ausencia en un snapshot sano: marca `active = FALSE` y fija `closed_at`. El
   cierre abarca todas las fuentes de la empresa, no solo la actual: si una
   empresa cambia de ATS, sus ofertas de la fuente anterior se cierran con el
-  primer snapshot sano de la nueva. Requiere un único conector por empresa,
-  invariante cubierto por tests.
+  primer snapshot sano de la nueva. Lo mismo ocurre con los nombres
+  anteriores declarados en `PREVIOUS_COMPANY_NAMES` si la empresa se renombra.
+  Requiere un único conector por empresa o nombre anterior, invariante
+  cubierto por tests.
 - Empresa retirada del registry: al terminar los conectores,
   `close_retired_companies()` cierra sus ofertas activas y deja un log
   `retired_company_jobs_closed` por empresa. Una fuente configurada que falla
@@ -158,6 +162,9 @@ ofertas.
   ausentes.
 - El nivel reducido puede estabilizarse después de tres snapshots similares;
   la tolerancia es el mayor valor entre dos ofertas y el 10 % del recuento.
+- Antes de evaluar nada, el conector debe acreditar un listado completo:
+  `IncompleteListingError` hace fallar la fuente sin guardar ni cerrar. El
+  runner también rechaza snapshots con identidades repetidas.
 - Un conector que leyó el listado completo pero no pudo descargar el detalle
   de algunos IDs devuelve `IncompleteSnapshot` con esos `failed_ids`. Cuentan
   como vistos para la evaluación del snapshot y `save_jobs(keep_ids=...)` los
