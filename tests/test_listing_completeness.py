@@ -293,9 +293,12 @@ class ListedJobsWithoutDetailTests(unittest.TestCase):
         self,
         fetch_text,
     ):
-        fetch_text.side_effect = [
+        listing = (
             '<a href="/jobs/1/data-engineer/job">1</a>'
-            '<a href="/jobs/2/analyst/job">2</a>',
+            '<a href="/jobs/2/analyst/job">2</a>'
+        )
+        fetch_text.side_effect = [
+            listing,
             "<h1>Data Engineer</h1><p>Job Location ES-Madrid Job ID 1</p>",
             "<html>Temporarily unavailable</html>",
         ]
