@@ -2,9 +2,9 @@
 API pública de la revisión híbrida del análisis ATS.
 
 El motor determinista calcula el análisis; después, `runHybridReview` ejecuta los revisores
-opcionales y devuelve aparte las frases del CV que proponen, ya comprobadas. Hoy hay un revisor,
-el semántico con multilingual-e5-small en el navegador; un LLM local se añade implementando
-`Reviewer`, sin tocar el motor (ver docs/adr/0003-hybrid-ats-review.md).
+opcionales y devuelve aparte las frases del CV que proponen, ya comprobadas. En el navegador,
+`runLocalAtsReview` usa multilingual-e5-small al pedir una revisión. Qwen se activa al pasar
+explícitamente el adaptador de Ollama (ver docs/adr/0004-loopback-ollama-ats-review.md).
 */
 export {
   defaultReviewTimeoutMs,
@@ -29,3 +29,7 @@ export {
   type TextEmbedder,
 } from "./semantic/embedding-model.ts";
 export { createSemanticReviewer } from "./semantic/semantic-reviewer.ts";
+export type { LocalChatModel } from "./generative/chat-model.ts";
+export { createGenerativeReviewer } from "./generative/generative-reviewer.ts";
+export { checkBrowserOllama, createBrowserOllamaModel } from "./generative/ollama.ts";
+export { runLocalAtsReview } from "./local-review.ts";

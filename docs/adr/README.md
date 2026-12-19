@@ -15,11 +15,12 @@ erratas.
 | [0001](0001-versioned-sql-migrations.md) | Migraciones SQL versionadas sin Alembic/SQLAlchemy | Accepted |
 | [0002](0002-versioned-matching-and-preparation.md) | Matching versionado y separación entre clasificación y persistencia | Accepted |
 | [0003](0003-hybrid-ats-review.md) | Revisión ATS híbrida con revisores locales intercambiables | Accepted |
+| [0004](0004-loopback-ollama-ats-review.md) | Revisión ATS con Ollama en loopback | Accepted |
 
 ## Añadir un ADR
 
 1. Crea `NNNN-titulo-en-kebab-case.md` con el siguiente número libre; el
-   próximo es `0004-...md`.
+   próximo es `0005-...md`.
 2. Usa las secciones `Status`, `Context`, `Decision` y `Consequences`.
 3. Describe el estado real del repositorio y separa consecuencias positivas y
    trade-offs.

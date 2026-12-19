@@ -115,8 +115,9 @@ umbrales, recalibra con él antes de tocar `defaultSemanticRules`.
 
 La revisión semántica nunca cambia estados, puntos ni cobertura del motor
 determinista: propone frases literales del CV para requisitos sin acreditar.
-Su diseño y el plan para un LLM local están en
-[`../docs/adr/0003-hybrid-ats-review.md`](../docs/adr/0003-hybrid-ats-review.md).
+Su diseño está en el [ADR 0003](../docs/adr/0003-hybrid-ats-review.md). La
+[guía de Ollama](../docs/ATS-OLLAMA.md) detalla la revisión generativa
+opcional, su instalación en Windows y el benchmark.
 
 ## Validación
 
