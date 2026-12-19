@@ -6,7 +6,12 @@ import {
 import { e5EmbeddingModel } from "./embedding-model.ts";
 
 /** Comparte la carga inicial entre revisiones de la misma página. */
-export function createBrowserEmbeddingModel(engine: SemanticEngine) {
+type DownloadListener = (loaded: number, total: number) => void;
+
+export function createBrowserEmbeddingModel(
+  engine: SemanticEngine,
+  onProgress: DownloadListener = () => undefined,
+) {
   let loading: Promise<void> | undefined;
 
   async function load() {
@@ -16,7 +21,7 @@ export function createBrowserEmbeddingModel(engine: SemanticEngine) {
         code: "semantic-model-unavailable",
       });
     }
-    await engine.load(manifest, () => undefined);
+    await engine.load(manifest, onProgress);
   }
 
   return e5EmbeddingModel({
@@ -42,7 +47,15 @@ export function createBrowserEmbeddingModel(engine: SemanticEngine) {
   });
 }
 
-const browserEmbeddings = createBrowserEmbeddingModel(semanticEngine);
+const downloadListeners = new Set<DownloadListener>();
+const browserEmbeddings = createBrowserEmbeddingModel(semanticEngine, (loaded, total) => {
+  downloadListeners.forEach((listen) => listen(loaded, total));
+});
+
+export function subscribeEmbeddingDownload(listener: DownloadListener) {
+  downloadListeners.add(listener);
+  return () => { downloadListeners.delete(listener); };
+}
 
 export function defaultBrowserEmbeddings() {
   if (typeof window !== "undefined" && semanticEngine.supported) {

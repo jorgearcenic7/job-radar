@@ -276,3 +276,43 @@ describe("CV import", () => {
     });
   });
 });
+
+describe("CV import cancellation", () => {
+  it("does not read a file when the import is already cancelled", async () => {
+    const { file, readBytes } = picked("cv.pdf", pdfBytes());
+    await assert.rejects(
+      importCvFile(file, fakeReaders().readers, importLimits, AbortSignal.abort()),
+      { name: "AbortError" },
+    );
+    assert.equal(readBytes.mock.callCount(), 0);
+  });
+
+  it("closes an opened PDF without reading pages when cancelled while opening", async () => {
+    const controller = new AbortController();
+    const { readers, readPages, close, openPdf } = fakeReaders();
+    openPdf.mock.mockImplementationOnce(async () => {
+      controller.abort();
+      return { pageCount: 1, readPages, close };
+    });
+    await assert.rejects(
+      importCvFile(picked("cv.pdf", pdfBytes()).file, readers, importLimits, controller.signal),
+      { name: "AbortError" },
+    );
+    assert.equal(readPages.mock.callCount(), 0);
+    assert.equal(close.mock.callCount(), 1);
+  });
+
+  it("rejects instead of reporting a damaged PDF when cancelled while reading pages", async () => {
+    const controller = new AbortController();
+    const { readers, readPages, close } = fakeReaders();
+    readPages.mock.mockImplementationOnce(async () => {
+      controller.abort();
+      throw new Error("lectura interrumpida");
+    });
+    await assert.rejects(
+      importCvFile(picked("cv.pdf", pdfBytes()).file, readers, importLimits, controller.signal),
+      { name: "AbortError" },
+    );
+    assert.equal(close.mock.callCount(), 1);
+  });
+});

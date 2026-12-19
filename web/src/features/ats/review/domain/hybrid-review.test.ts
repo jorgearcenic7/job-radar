@@ -7,7 +7,7 @@ import {
   reviewCv,
 } from "../../testing/review-fixtures.ts";
 import { assertEqual, assertMatchObject } from "../../testing/support.ts";
-import { runHybridReview } from "./hybrid-review.ts";
+import { runHybridReview, type ReviewProgress } from "./hybrid-review.ts";
 import type { Reviewer, ReviewSuggestion } from "./types.ts";
 
 const providers =
@@ -263,5 +263,44 @@ describe("hybrid review", () => {
       });
     await runHybridReview(input(), [step("a"), step("b")]);
     assertEqual(events, ["a:start", "a:end", "b:start", "b:end"]);
+  });
+
+  it("reports progress per reviewer with snapshots that later reviewers do not mutate", async () => {
+    const progress: ReviewProgress[] = [];
+    const review = await runHybridReview(
+      input(),
+      [
+        reviewer("semantic:fake", [
+          { requirementId: "concept:teamwork", quote: collaboration },
+        ]),
+        reviewer(
+          "generative:fake",
+          [{ requirementId: "concept:teamwork", quote: providers }],
+          { kind: "generative" },
+        ),
+      ],
+      { onProgress: (event) => progress.push(event) },
+    );
+    assertEqual(
+      progress.map((event) =>
+        event.phase === "reviewing" ? `reviewing:${event.kind}` : "reviewed",
+      ),
+      ["reviewing:embedding", "reviewed", "reviewing:generative", "reviewed"],
+    );
+    const first = progress[1];
+    if (first.phase !== "reviewed") throw new Error("unexpected");
+    assert.equal(first.review.suggestions["concept:teamwork"].length, 1);
+    assert.equal(first.review.reports.length, 1);
+    assert.equal(review.suggestions["concept:teamwork"].length, 2);
+    assertEqual(progress[3], { phase: "reviewed", review });
+  });
+
+  it("does not report progress for reviewers skipped after an abort", async () => {
+    const progress: ReviewProgress[] = [];
+    await runHybridReview(input(), [reviewer("semantic:fake", [])], {
+      signal: AbortSignal.abort(),
+      onProgress: (event) => progress.push(event),
+    });
+    assertEqual(progress, []);
   });
 });

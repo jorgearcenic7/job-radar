@@ -36,6 +36,6 @@ export {
 } from "./presentation/messages.ts";
 
 /** Reads a CV chosen with the file input or dropped on the page, inside the browser. */
-export function importBrowserCvFile(file: BrowserFile): Promise<ImportOutcome> {
-  return importCvFile(fromBrowserFile(file), cvReaders);
+export function importBrowserCvFile(file: BrowserFile, signal?: AbortSignal): Promise<ImportOutcome> {
+  return importCvFile(fromBrowserFile(file), cvReaders, undefined, signal);
 }

@@ -18,6 +18,7 @@ import type {
   HybridReview,
   RejectionReason,
   Reviewer,
+  ReviewerKind,
   ReviewerReport,
   ReviewSuggestion,
 } from "./types.ts";
@@ -27,7 +28,12 @@ export type HybridReviewOptions = {
   timeoutMs?: number;
   /** Abandona la revisión: el revisor en curso se cancela y los siguientes no se ejecutan. */
   signal?: AbortSignal;
+  onProgress?: (progress: ReviewProgress) => void;
 };
+
+export type ReviewProgress =
+  | { phase: "reviewing"; kind: ReviewerKind }
+  | { phase: "reviewed"; review: HybridReview };
 
 export const defaultReviewTimeoutMs = 30_000;
 
@@ -104,7 +110,7 @@ const isSuggestion = (value: unknown): value is ReviewSuggestion =>
 export async function runHybridReview(
   input: { analysis: AnalysisResult; cvText: string },
   reviewers: readonly Reviewer[],
-  { timeoutMs = defaultReviewTimeoutMs, signal }: HybridReviewOptions = {},
+  { timeoutMs = defaultReviewTimeoutMs, signal, onProgress }: HybridReviewOptions = {},
 ): Promise<HybridReview> {
   const { analysis, cvText } = input;
   const statusById = new Map(
@@ -114,6 +120,16 @@ export async function runHybridReview(
   const accepted = new Map<string, AttributedSuggestion[]>();
   const seen = new Set<string>();
   const reports: ReviewerReport[] = [];
+  function snapshot(): HybridReview {
+    // En el orden del análisis. Las listas emitidas no cambian al añadir nuevas propuestas.
+    const suggestions: HybridReview["suggestions"] = {};
+    for (const { requirement } of analysis.requirements) {
+      const list = accepted.get(requirement.id);
+      if (list) suggestions[requirement.id] = [...list];
+    }
+    return { suggestions, reports: [...reports] };
+  }
+  const publish = () => onProgress?.({ phase: "reviewed", review: snapshot() });
 
   for (const reviewer of reviewers) {
     const report: ReviewerReport = {
@@ -127,6 +143,7 @@ export async function runHybridReview(
     reports.push(report);
     if (signal?.aborted) continue;
 
+    onProgress?.({ phase: "reviewing", kind: reviewer.kind });
     const started = performance.now();
     const outcome = await runReviewer(
       reviewer,
@@ -147,6 +164,7 @@ export async function runHybridReview(
       report.errorCode = "invalid-output";
     }
     if (outcome.kind !== "done" || !Array.isArray(outcome.suggestions)) {
+      publish();
       continue;
     }
 
@@ -192,13 +210,8 @@ export async function runHybridReview(
       accepted.set(item.requirementId, list);
       report.accepted += 1;
     }
+    publish();
   }
 
-  // En el orden de los requisitos del análisis, no en el de llegada.
-  const suggestions: Record<string, AttributedSuggestion[]> = {};
-  for (const { requirement } of analysis.requirements) {
-    const list = accepted.get(requirement.id);
-    if (list) suggestions[requirement.id] = list;
-  }
-  return { suggestions, reports };
+  return snapshot();
 }

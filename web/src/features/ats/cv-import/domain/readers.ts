@@ -24,7 +24,7 @@ export type BrowserFile = {
 /** An open PDF: the page count is known before any page is read. */
 export type PdfDocument = {
   pageCount: number;
-  readPages(): Promise<PdfPageItems[]>;
+  readPages(signal?: AbortSignal): Promise<PdfPageItems[]>;
   close(): Promise<void>;
 };
 

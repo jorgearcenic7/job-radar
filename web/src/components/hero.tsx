@@ -1,4 +1,4 @@
-import { RadarLogo } from "@/components/radar-logo";
+import { RadarNavigation } from "@/components/radar-navigation";
 
 // El cron corre cada 2 días; más de 3 sin datos indica un pipeline parado.
 const UPDATE_OVERDUE_HOURS = 72;
@@ -45,17 +45,11 @@ export function Hero({ secondsSinceUpdate }: HeroProps) {
   return (
     <section className="hero">
       <div className="mx-auto max-w-6xl px-5 pb-14 pt-8 sm:px-8 sm:pt-10">
-        <nav className="mb-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <RadarLogo />
-
-            <span className="text-sm font-semibold tracking-tight text-white">
-              Job Radar
-            </span>
-          </div>
-
-          <UpdateStatus secondsSinceUpdate={secondsSinceUpdate} />
-        </nav>
+        <div className="mb-12 sm:mb-16">
+          <RadarNavigation current="radar">
+            <UpdateStatus secondsSinceUpdate={secondsSinceUpdate} />
+          </RadarNavigation>
+        </div>
 
         <div className="max-w-3xl">
           <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">

@@ -10,6 +10,7 @@ export {
   defaultReviewTimeoutMs,
   runHybridReview,
   type HybridReviewOptions,
+  type ReviewProgress,
 } from "./domain/hybrid-review.ts";
 export type {
   AttributedSuggestion,
@@ -33,3 +34,4 @@ export type { LocalChatModel } from "./generative/chat-model.ts";
 export { createGenerativeReviewer } from "./generative/generative-reviewer.ts";
 export { checkBrowserOllama, createBrowserOllamaModel } from "./generative/ollama.ts";
 export { runLocalAtsReview } from "./local-review.ts";
+export { subscribeEmbeddingDownload } from "./semantic/browser-embedding-model.ts";

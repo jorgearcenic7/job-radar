@@ -6,11 +6,11 @@ persistido en la tabla `jobs`.
 
 ## Stack
 
-- Next.js 16.4.2 con App Router y Turbopack por defecto.
+- Next.js 16.5.3 con App Router y Turbopack por defecto.
 - React y React DOM 19.3.0.
 - TypeScript 5.9.3 en modo estricto.
 - Tailwind CSS 4.3.3 mediante PostCSS.
-- `pg` 8.23.0 para PostgreSQL.
+- `pg` 8.23.1 para PostgreSQL.
 - `pdfjs-dist` 6.4.299 y `mammoth` 1.13.0 para leer CV en PDF y DOCX en el
   navegador, fijadas a la versión exacta.
 - `onnxruntime-web` 1.31.1 y `@huggingface/tokenizers` 0.2.0 para ejecutar
@@ -24,6 +24,7 @@ Las versiones exactas resueltas están en `package-lock.json`.
 | Ruta | Responsabilidad |
 | --- | --- |
 | `src/app/page.tsx` | Server Component que compone el dashboard y redirige páginas fuera de rango. |
+| `src/app/ats/page.tsx` | Página del ATS: carga la oferta elegida en el radar y monta el análisis local del CV. |
 | `src/app/layout.tsx` | Metadata, idioma y fuente Geist. |
 | `src/app/globals.css` | Estilos globales y componentes visuales. |
 | `src/components/` | Componentes de presentación: hero, métricas, filtros, ofertas y paginación. |
@@ -36,6 +37,7 @@ Las versiones exactas resueltas están en `package-lock.json`.
 | `src/features/ats/cv-import/` | Lectura local de CV en PDF/DOCX; su API pública es `index.ts`. |
 | `src/features/ats/cv-match/infrastructure/` | Motor semántico del navegador: worker, tokenizer compacto y caché del modelo. |
 | `src/features/ats/review/` | Revisión híbrida con revisores intercambiables; su API pública es `index.ts`. |
+| `src/features/ats/presentation/` | Interfaz cliente del ATS: entrada del CV, progreso de e5/Qwen y resultados. |
 | `src/features/ats/testing/` | Fixtures y utilidades de las pruebas ATS. |
 | `scripts/` | Preparación del modelo semántico y benchmark de calidad y tiempos. |
 | `src/proxy.ts` | CSP con nonce por petición. |
@@ -49,6 +51,11 @@ incluye documentación local bajo `node_modules/next/dist/docs/`.
 La página usa `dynamic = "force-dynamic"` y consulta PostgreSQL directamente
 desde el servidor. No hay API route ni acceso a base de datos desde el
 navegador.
+
+`/ats?source=…&job=…` lee en el servidor solo el título, la empresa y la
+descripción de esa oferta, con la misma vigencia que el radar. La URL nunca
+lleva datos del CV, y el CV nunca llega al servidor: ver
+[Privacidad de los CV](#privacidad-de-los-cv).
 
 Las consultas:
 
@@ -161,19 +168,34 @@ El CV se lee en el navegador con PDF.js y mammoth, que se descargan de la
 propia web solo al abrir el primer documento. Ni el archivo ni su texto se
 envían a un servidor ni se guardan: los bytes se descartan tras la lectura y
 solo el texto extraído queda en memoria. PDF.js se abre sin URLs de recursos,
-sin peticiones propias ni WebAssembly, y la CSP (`default-src 'self'`) bloquea
-cualquier envío a otro origen. `cv-import/privacy.test.ts` falla si el código de
-importación empieza a usar red, almacenamiento o la consola.
+sin peticiones propias ni WebAssembly. La CSP solo permite conexiones al propio
+origen y a `http://127.0.0.1:11434` (Ollama, ver abajo).
+`cv-import/privacy.test.ts` falla si el código de importación empieza a usar
+red, almacenamiento o la consola.
 
 Al leer un DOCX, la consola muestra una violación de CSP `script-src eval`:
 la provoca una detección de capacidades del polyfill de `util` que usan
 dependencias de mammoth, y no afecta al texto leído. No se debe añadir
 `'unsafe-eval'` para silenciarla.
 
-La revisión semántica se ejecuta en un worker del navegador: el CV, la oferta
-y sus embeddings no salen de él ni se guardan. Solo se guardan en la Cache API
-(`job-radar-semantic`) los archivos públicos del modelo, que se descargan del
-propio dominio cuando el usuario activa la función.
+Hay dos ámbitos de procesamiento distintos:
+
+- **En el navegador (siempre).** La lectura del archivo, el análisis
+  determinista y la revisión con e5 se ejecutan en la página y en sus Web
+  Workers. El CV, la oferta y sus embeddings no salen del navegador ni se
+  guardan. Solo se guardan en la Cache API (`job-radar-semantic`) los archivos
+  públicos del modelo, que se descargan del propio dominio.
+- **En Ollama local (solo si se activa Qwen).** Al marcar «Revisión avanzada
+  con Qwen», el navegador envía por HTTP a `127.0.0.1:11434` el texto de los
+  requisitos pendientes y hasta cinco fragmentos de experiencia o proyectos del
+  CV por requisito. Esos datos salen del navegador hacia otro proceso del mismo
+  equipo, pero no hacia el servidor de Job Radar ni hacia internet. Su
+  tratamiento depende entonces de la configuración de Ollama (por ejemplo,
+  registros de depuración). La [guía de Ollama](../docs/ATS-OLLAMA.md) mantiene
+  el servicio en loopback y sin modelos en la nube.
+
+En ambos casos, lo único que el ATS envía al servidor son `source` y `job` de la
+oferta elegida.
 
 ## Despliegue en Vercel
 
