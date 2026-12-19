@@ -11,6 +11,8 @@ persistido en la tabla `jobs`.
 - TypeScript 5.9.3 en modo estricto.
 - Tailwind CSS 4.3.3 mediante PostCSS.
 - `pg` 8.23.0 para PostgreSQL.
+- `pdfjs-dist` 6.4.299 y `mammoth` 1.13.0 para leer CV en PDF y DOCX en el
+  navegador, fijadas a la versión exacta.
 - Node.js 24 en CI y `compose.web.yaml`.
 
 Las versiones exactas resueltas están en `package-lock.json`.
@@ -28,6 +30,9 @@ Las versiones exactas resueltas están en `package-lock.json`.
 | `src/lib/urls.ts` | Validación HTTPS de los enlaces externos de las ofertas. |
 | `src/lib/*.test.ts` | Tests unitarios con `node:test`, sin dependencias (`npm test`). |
 | `src/lib/db.ts` | Pool PostgreSQL server-only y selección de credenciales. |
+| `src/features/ats/cv-match/` | Motor de análisis CV-oferta migrado de JobRadar ATS. |
+| `src/features/ats/cv-import/` | Lectura local de CV en PDF/DOCX; su API pública es `index.ts`. |
+| `src/features/ats/testing/` | Fixtures y utilidades de las pruebas ATS. |
 | `src/proxy.ts` | CSP con nonce por petición. |
 | `next.config.ts` | Cabeceras HTTP defensivas. |
 
@@ -121,6 +126,21 @@ las herramientas de Next.js. `web/next.config.ts` añade:
 
 Las URLs de ofertas se enlazan únicamente si son HTTPS y se abren con
 `noopener noreferrer`.
+
+## Privacidad de los CV
+
+El CV se lee en el navegador con PDF.js y mammoth, que se descargan de la
+propia web solo al abrir el primer documento. Ni el archivo ni su texto se
+envían a un servidor ni se guardan: los bytes se descartan tras la lectura y
+solo el texto extraído queda en memoria. PDF.js se abre sin URLs de recursos,
+sin peticiones propias ni WebAssembly, y la CSP (`default-src 'self'`) bloquea
+cualquier envío a otro origen. `cv-import/privacy.test.ts` falla si el código de
+importación empieza a usar red, almacenamiento o la consola.
+
+Al leer un DOCX, la consola muestra una violación de CSP `script-src eval`:
+la provoca una detección de capacidades del polyfill de `util` que usan
+dependencias de mammoth, y no afecta al texto leído. No se debe añadir
+`'unsafe-eval'` para silenciarla.
 
 ## Despliegue en Vercel
 
