@@ -33,11 +33,14 @@ class OkticketTests(unittest.TestCase):
         self,
         fetch,
     ):
-        fetch.side_effect = [
+        listing = (
             f'<a href="{URL}?a=1">Uno</a><a href="{URL}">Duplicado</a>'
             f'<a href="{URL_2}">Dos</a>'
             f'<a href="{URL.replace("joboapp.es", "joboapp.es.example")}">'
-            "Ajeno</a>",
+            "Ajeno</a>"
+        )
+        fetch.side_effect = [
+            listing,
             detail(URL),
             detail(URL_2, city="Oviedo"),
         ]
