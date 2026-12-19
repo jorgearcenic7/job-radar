@@ -69,15 +69,19 @@ async function sha256(data: Uint8Array) {
 
 /** Descarga o lee de la caché un archivo y comprueba su tamaño y su SHA-256. */
 async function fetchVerified(
+  file: string,
   entry: ManifestFile,
   cache: Cache | null,
   onBytes: (bytes: number, fromCache: boolean) => void,
 ): Promise<Uint8Array> {
-  const url = new URL(entry.path, base).href;
+  // El manifiesto aporta la integridad. La ruta la fija el worker.
+  if (entry.path !== file) throw new WorkerError("integrity");
+  const url = new URL(file, base).href;
   const cached = cache ? await cache.match(url) : undefined;
   let response: Response;
   try {
-    response = cached ?? (await fetch(url));
+    response =
+      cached ?? (await fetch(url, { mode: "same-origin", redirect: "error" }));
   } catch {
     throw new WorkerError("download");
   }
@@ -108,9 +112,8 @@ async function load(manifest: SemanticManifest): Promise<Embedder> {
   const cache = await openCache();
   await removeOtherVersions(cache);
 
-  const wasmEntry = manifest.runtime.find((file) =>
-    file.path.endsWith(".wasm"),
-  );
+  const wasmFile = "runtime/ort-wasm-simd-threaded.wasm";
+  const wasmEntry = manifest.runtime.find((file) => file.path === wasmFile);
   if (!wasmEntry) throw new WorkerError("integrity");
   const entries = [
     wasmEntry,
@@ -127,13 +130,15 @@ async function load(manifest: SemanticManifest): Promise<Embedder> {
     post({ type: "progress", loaded, total });
   };
 
-  const wasm = await fetchVerified(wasmEntry, cache, onBytes);
+  const wasm = await fetchVerified(wasmFile, wasmEntry, cache, onBytes);
   const tokenizerBytes = await fetchVerified(
+    "model/tokenizer.json",
     manifest.tokenizer,
     cache,
     onBytes,
   );
   const tokenizerConfigBytes = await fetchVerified(
+    "model/tokenizer_config.json",
     manifest.tokenizerConfig,
     cache,
     onBytes,
@@ -144,8 +149,14 @@ async function load(manifest: SemanticManifest): Promise<Embedder> {
     manifest.model.parts.reduce((sum, part) => sum + part.size, 0),
   );
   let offset = 0;
-  for (const part of manifest.model.parts) {
-    model.set(await fetchVerified(part, cache, onBytes), offset);
+  for (const [index, part] of manifest.model.parts.entries()) {
+    const bytes = await fetchVerified(
+      `model/model.onnx.part${index}`,
+      part,
+      cache,
+      onBytes,
+    );
+    model.set(bytes, offset);
     offset += part.size;
   }
   const downloaded = performance.now();
