@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { ollamaOrigin } from "./features/ats/review/generative/ollama.ts";
+
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDevelopment = process.env.NODE_ENV === "development";
@@ -10,6 +12,7 @@ export function proxy(request: NextRequest) {
     img-src 'self' blob: data:;
     font-src 'self';
     worker-src 'self';
+    connect-src 'self' ${ollamaOrigin};
     object-src 'none';
     base-uri 'self';
     form-action 'self';

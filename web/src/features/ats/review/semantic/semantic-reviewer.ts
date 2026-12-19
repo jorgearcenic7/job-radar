@@ -13,13 +13,21 @@ import {
   selectSemanticCandidates,
   semanticTargets,
   type SemanticRules,
+  type SemanticTargets,
 } from "../../cv-match/domain/semantic-candidates.ts";
 import type { Reviewer, ReviewSuggestion } from "../domain/types.ts";
 import type { EmbeddingModel } from "./embedding-model.ts";
 
+export type SemanticSearch = {
+  targets: SemanticTargets;
+  similarity: (query: number, passage: number) => number;
+  proposed: ReadonlySet<string>;
+};
+
 export function createSemanticReviewer(
   model: EmbeddingModel,
   rules: SemanticRules = defaultSemanticRules,
+  onSearch?: (search: SemanticSearch) => void,
 ): Reviewer {
   return {
     id: `semantic:${model.id}`,
@@ -37,12 +45,10 @@ export function createSemanticReviewer(
         targets.passages.map((passage) => passage.text),
       );
       signal.throwIfAborted();
-      const review = selectSemanticCandidates(
-        targets,
-        (q, p) =>
-          cosine(queries.vectors, q, passages.vectors, p, queries.dimensions),
-        rules,
-      );
+      const similarity = (q: number, p: number) =>
+        cosine(queries.vectors, q, passages.vectors, p, queries.dimensions);
+      const review = selectSemanticCandidates(targets, similarity, rules);
+      onSearch?.({ targets, similarity, proposed: new Set(Object.keys(review)) });
       return Object.entries(review).flatMap(([requirementId, candidates]) =>
         candidates.map((candidate): ReviewSuggestion => ({
           requirementId,

@@ -11,7 +11,8 @@
     "test": "node --test \"src/**/*.test.ts\"",
     "prebuild": "npm run semantic:prepare",
     "semantic:prepare": "node --disable-warning=ExperimentalWarning scripts/prepare-semantic-model.mjs",
-    "semantic:benchmark": "node scripts/semantic-benchmark.mjs"
+    "semantic:benchmark": "node scripts/semantic-benchmark.mjs",
+    "llm:benchmark": "node scripts/llm-benchmark.mjs"
   },
   "dependencies": {
     "@huggingface/tokenizers": "0.2.0",
