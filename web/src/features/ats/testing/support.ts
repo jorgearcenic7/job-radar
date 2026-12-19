@@ -111,6 +111,26 @@ export const stringMatching = (expected: RegExp | string) =>
         : expected.test(actual)),
   );
 
+const primitiveTypes = new Map<unknown, string>([
+  [String, "string"],
+  [Number, "number"],
+  [Boolean, "boolean"],
+  [BigInt, "bigint"],
+  [Symbol, "symbol"],
+  [Function, "function"],
+]);
+
+/** Equivale a `expect.any`: como en Jest, un primitivo coincide con su tipo. */
+export const any = (expected: abstract new (...args: never[]) => unknown) =>
+  new Asymmetric(
+    `any(${expected.name})`,
+    (actual) =>
+      typeof actual === primitiveTypes.get(expected) ||
+      (expected === Object
+        ? typeof actual === "object" && actual !== null
+        : actual instanceof expected),
+  );
+
 /*
 `equal` sigue a `toEqual`: mismas claves, salvo las que valen `undefined`.
 `partial` sigue a `toMatchObject`: basta con las claves esperadas, y los arrays
