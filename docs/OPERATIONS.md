@@ -365,8 +365,10 @@ pg_restore --list "job-radar-$(date +%F).dump" | head
 
 Lo que el repo ya proporciona:
 
-- correo tras cada ingesta, con alerta de fuentes `required` `unhealthy` o con
-  snapshot vacío persistente;
+- correo tras cada ingesta, con alerta crítica (roja) de fuentes `required`
+  `unhealthy` o con snapshot vacío persistente, y un aviso aparte (ámbar) de
+  fuentes opcionales cuya última ejecución falló o con snapshot vacío
+  persistente;
 - código de salida 1 del workflow si falla una fuente `required` (GitHub avisa
   según la configuración de notificaciones de tu cuenta);
 - `python3 scripts/source_health.py --check` para revisar el SLO a mano;
