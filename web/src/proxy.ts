@@ -9,6 +9,7 @@ export function proxy(request: NextRequest) {
     style-src 'self' 'nonce-${nonce}';
     img-src 'self' blob: data:;
     font-src 'self';
+    worker-src 'self';
     object-src 'none';
     base-uri 'self';
     form-action 'self';
@@ -35,7 +36,8 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: "/((?!api|_next/static|_next/image|favicon.ico).*)",
+      // `semantic/` son archivos estáticos con su propia CSP (ver next.config.ts).
+      source: "/((?!api|_next/static|_next/image|favicon.ico|semantic/).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

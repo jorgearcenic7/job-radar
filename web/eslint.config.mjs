@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generado por scripts/prepare-semantic-model.mjs (runtime minificado).
+    "public/semantic/**",
   ]),
 ]);
 
