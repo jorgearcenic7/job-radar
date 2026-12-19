@@ -14,6 +14,7 @@ from .common import (
     BROWSER_USER_AGENT,
     DEFAULT_HTTP_TIMEOUT_SECONDS,
     RECOVERABLE_FETCH_ERRORS,
+    IncompleteListingError,
     IncompleteSnapshot,
     as_jobs,
     enrich_jobs,
@@ -144,6 +145,14 @@ def _jsonld_fields(schema, fallback_location=None):
     }
 
 
+def _dassault_metadata(hit):
+    return {
+        item.get("name"): item.get("value")
+        for item in hit.get("metas") or []
+        if item.get("name")
+    }
+
+
 def fetch_dassault_systemes():
     company = "Dassault Systèmes"
     context = source_context(company, "dassault")
@@ -167,13 +176,10 @@ def fetch_dassault_systemes():
         fetch_page,
         items_key="hits",
         total_key="nhits",
+        item_id=lambda hit: str(_dassault_metadata(hit).get("card_id") or ""),
     ):
-        metadata = {
-            item.get("name"): item.get("value")
-            for item in hit.get("metas") or []
-            if item.get("name")
-        }
-        job_id = str(metadata.get("card_id") or "")
+        metadata = _dassault_metadata(hit)
+        job_id = str(metadata["card_id"])
         job_url = (
             metadata.get("content_cta_1_url")
             or metadata.get("content_cta_1_url_id")
@@ -209,6 +215,12 @@ def fetch_visma():
         "https://www.visma.com/careers/open-positions",
         context=source_context("Visma", "visma"),
     )
+    # La colección cabe hoy en una sola página (el contenedor de paginación
+    # de Webflow está vacío). Si pasa a paginar, el HTML solo traería la
+    # primera página y se cerrarían las demás ofertas.
+    if "w-pagination-next" in page:
+        raise IncompleteListingError("Visma: listado paginado no soportado")
+
     blocks = re.split(
         r'(?=<div role="listitem" class="openposition-list-item)',
         page,
@@ -619,10 +631,9 @@ def _ant_experience_range(posting):
 
 def fetch_ant_group():
     company = "Ant Group / Ant International"
-    page_index = 1
-    postings = []
+    page_size = 10
 
-    while True:
+    def fetch_page(offset):
         data = read_browser_json(
             "https://hrcareersweb.antgroup.com/api/social/position/search",
             context=source_context(company, "ant"),
@@ -633,8 +644,10 @@ def fetch_ant_group():
                 "key": "",
                 "regions": "",
                 "subCategories": "",
-                "pageIndex": page_index,
-                "pageSize": 10,
+                # El paginador solo avanza con páginas completas, así que el
+                # offset siempre es múltiplo del tamaño de página.
+                "pageIndex": offset // page_size + 1,
+                "pageSize": page_size,
                 "bgCode": "M7892",
             },
             headers={
@@ -649,17 +662,15 @@ def fetch_ant_group():
                 + str(data.get("errorMsg") or "invalid response")
             )
 
-        page = data.get("content") or []
+        return data
 
-        if not page:
-            break
-
-        postings.extend(page)
-
-        if len(postings) >= data.get("totalCount", len(postings)):
-            break
-
-        page_index += 1
+    postings = fetch_offset_pages(
+        fetch_page,
+        items_key="content",
+        total_key="totalCount",
+        item_id=lambda posting: str(posting.get("id") or "").strip(),
+        page_size=page_size,
+    )
 
     jobs = []
 
@@ -739,12 +750,34 @@ def fetch_mambu():
     if not ids:
         raise ValueError("Mambu: no job IDs found")
 
-    jobs = [job for job in map(fetch_mambu_job, ids) if job]
+    jobs = []
+    failed_ids = []
+
+    for job_id in ids:
+        job = fetch_mambu_job(job_id)
+
+        if job is None:
+            # Ficha sin título (p. ej. una página de error servida con 200):
+            # el ID sigue listado, así que tampoco es una oferta cerrada.
+            failed_ids.append(job_id)
+        else:
+            jobs.append(job)
 
     if not jobs:
         raise ValueError("Mambu: jobs found but none parsed")
 
-    return jobs
+    if not failed_ids:
+        return jobs
+
+    LOGGER.warning(
+        "job_pages_failed company=%r source=icims failures=%s "
+        "ids_total=%s failed_ids=%s",
+        "Mambu",
+        len(failed_ids),
+        len(ids),
+        ",".join(failed_ids[:10]),
+    )
+    return IncompleteSnapshot(jobs, failed_ids=failed_ids)
 
 
 def _caixabank_location(page_text):
