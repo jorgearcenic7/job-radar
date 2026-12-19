@@ -93,7 +93,7 @@ El registro actual contiene **112 fuentes**.
 | Tinybird | `lever` | required | no |
 | Klarna | `deel` | required | no |
 | Flutterwave | `bamboohr` | required | no |
-| PayPal | `eightfold` | required | no |
+| PayPal | `eightfold` | opcional | no |
 | SAP | `successfactors` | required | no |
 | SeQura | `recruitee` | required | no |
 | Holded | `recruitee` | required | no |
@@ -236,7 +236,11 @@ total, si el total falta, cambia o se supera, o si un item no tiene ID; el
 runner registra el fallo y no guarda ni cierra nada de esa fuente. Un total
 explícito de cero es un listado vacío válido y snapshot protection impide que
 cierre. En APIs por número de página (Ant) pasa `page_size`: una página corta
-antes del total desalinearía el índice siguiente.
+antes del total desalinearía el índice siguiente. Si el proveedor no ordena de
+forma estable y sus páginas se solapan (Eightfold), `extra_passes` añade
+recorridos con otro orden y une los IDs; el listado solo se acepta si la unión
+alcanza exactamente el total (log `listing_pass_incomplete` por recorrido
+insuficiente).
 
 Cada identidad `(source, source_job_id)` aparece una sola vez por snapshot; el
 runner rechaza la fuente si se repite. Si el proveedor repite una oferta por
@@ -257,7 +261,8 @@ que `source_runs` registre el error y no se ejecuten cierres para esa fuente.
   bloqueante ni el aviso parcial del correo.
 - `OPTIONAL_COMPANIES` en `registry.py` declara las fuentes que siguen
   habilitadas pero cuyo fallo es externo y conocido (desafíos anti-bot de
-  Workday desde GitHub Actions, caídas de iCIMS). Su error se registra en
+  Workday desde GitHub Actions, caídas de iCIMS, paginación inestable de
+  Eightfold). Su error se registra en
   `source_runs` y en `scripts/source_health.py`, pero no en la alerta del
   correo, que solo cubre fuentes `required`. Revisa la lista si una fuente se
   recupera de forma estable.

@@ -1067,7 +1067,7 @@ class NewCompanyConfigurationTests(unittest.TestCase):
 
         self.assertEqual(
             registry.OPTIONAL_COMPANIES,
-            {"Mastercard", "BBVA", "Santander", "AVEVA", "Mambu"},
+            {"Mastercard", "BBVA", "Santander", "AVEVA", "PayPal", "Mambu"},
         )
         self.assertTrue(connectors["Amadeus"].required)
         self.assertTrue(connectors["Mambu"].catch_all)
@@ -1077,7 +1077,7 @@ class NewCompanyConfigurationTests(unittest.TestCase):
                 for connector in registry.CONNECTORS
                 if not connector.required
             ],
-            ["Mastercard", "BBVA", "Santander", "AVEVA", "Mambu"],
+            ["Mastercard", "BBVA", "Santander", "AVEVA", "PayPal", "Mambu"],
         )
 
     def test_requested_companies_are_configured(self):

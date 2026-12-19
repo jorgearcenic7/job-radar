@@ -79,8 +79,61 @@ class OffsetPaginationTests(unittest.TestCase):
         ):
             paginate([page(1, total=3)], page_size=2)
 
-    def test_endlessly_repeated_page_hits_the_page_limit(self):
-        fetch_page = Mock(return_value=page(1, total=2))
+    def test_extra_pass_completes_an_unstably_ordered_listing(self):
+        # Eightfold: el primer recorrido repite el 2 y nunca sirve el 3.
+        pages = [
+            page(1, 2, total=3),
+            page(2, total=3),
+            page(1, 3, total=3),
+        ]
+
+        alternative = Mock(side_effect=pages[2:])
+
+        with self.assertLogs(common.LOGGER, level="WARNING") as logs:
+            self.assertEqual(
+                paginate(pages[:2], extra_passes=(alternative,)),
+                ([1, 2, 3], [0, 2]),
+            )
+
+        alternative.assert_called_once_with(0)
+
+        self.assertIn("listing_pass_incomplete", logs.output[0])
+
+    def test_union_short_of_total_after_every_pass_raises(self):
+        pages = [page(1, 2, total=3), page(2, total=3)]
+        alternative = Mock(side_effect=list(pages))
+
+        with self.assertLogs(common.LOGGER, level="WARNING"):
+            with self.assertRaisesRegex(
+                common.IncompleteListingError,
+                "2 de 3 tras 2 recorrido",
+            ):
+                paginate(pages, extra_passes=(alternative,))
+
+        self.assertEqual(alternative.call_count, 2)
+
+    def test_wrapped_first_page_past_the_total_ends_the_pass(self):
+        # Workday sirve otra vez la primera página pasado el total: sin IDs
+        # nuevos no se siguen pidiendo páginas hasta el límite.
+        fetch_page = Mock(side_effect=[
+            page(1, 2, total=3),
+            page(1, 2, total=0),
+        ])
+
+        with self.assertRaises(common.IncompleteListingError):
+            common.fetch_offset_pages(
+                fetch_page,
+                items_key="items",
+                total_key="total",
+                item_id=lambda item: item.get("id"),
+            )
+
+        self.assertEqual(fetch_page.call_count, 2)
+
+    def test_listing_that_never_ends_hits_the_page_limit(self):
+        fetch_page = Mock(
+            side_effect=lambda offset: page(offset + 1, total=10**6),
+        )
 
         with patch.object(common, "MAX_LISTING_PAGES", 5):
             with self.assertRaisesRegex(
@@ -164,6 +217,39 @@ class WorkdayCompletenessTests(unittest.TestCase):
 
         repository.get_source_snapshot_history.assert_not_called()
         save.assert_not_called()
+
+
+class EightfoldCompletenessTests(unittest.TestCase):
+    @patch.object(ats, "fetch_json")
+    def test_default_order_pass_completes_the_distance_pass(self, fetch):
+        def respond(url, **_kwargs):
+            if "position_details" in url:
+                return {"data": {}}
+
+            # Con distance se repite el 2 y falta el 3; el orden por
+            # defecto sirve el 3.
+            if "sort_by=distance" in url:
+                ids = {"start=0": [1, 2], "start=2": [2]}
+            else:
+                ids = {"start=0": [3, 1], "start=2": [2]}
+
+            start = url.split("&start=")[1].split("&")[0]
+            return {"data": {"count": 3, "positions": [
+                {"id": job_id, "name": "Sales"}
+                for job_id in ids.get(f"start={start}", [])
+            ]}}
+
+        fetch.side_effect = respond
+
+        with self.assertLogs(common.LOGGER, level="INFO") as logs:
+            jobs = ats.fetch_eightfold("PayPal", "paypal.example", "x.com")
+
+        self.assertEqual(
+            sorted(job.source_job_id for job in jobs),
+            ["1", "2", "3"],
+        )
+        self.assertIn("listing_pass_incomplete", "\n".join(logs.output))
+        self.assertNotIn("sort_by", fetch.call_args_list[-1].args[0])
 
 
 @patch.object(custom, "read_browser_json")
