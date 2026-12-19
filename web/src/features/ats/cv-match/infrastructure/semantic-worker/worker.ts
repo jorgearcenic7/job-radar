@@ -185,7 +185,12 @@ async function load(manifest: SemanticManifest): Promise<Embedder> {
 const codeOf = (error: unknown): WorkerErrorCode =>
   error instanceof WorkerError ? error.code : "unknown";
 
-self.onmessage = async ({ data: message }: MessageEvent<WorkerRequest>) => {
+self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
+  const trustedOrigin = self.location.origin;
+  // En workers dedicados, origin suele ser "". Aceptamos "" y mismo origen.
+  if (event.origin !== "" && event.origin !== trustedOrigin) return;
+
+  const message = event.data;
   if (message.type === "load") {
     const alreadyLoading = loading !== null;
     loading ??= load(message.manifest);
