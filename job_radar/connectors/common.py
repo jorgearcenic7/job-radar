@@ -330,6 +330,8 @@ def fetch_offset_pages(
     total_key,
     item_id,
     page_size=None,
+    extra_passes=(),
+    context="listing",
 ):
     """Recorre un listado paginado por offset y solo lo devuelve completo.
 
@@ -350,16 +352,24 @@ def fetch_offset_pages(
     listado supera el total o si llega una página vacía (o corta, con
     ``page_size``) antes del total.
 
+    Un recorrido termina con una página vacía o corta, o con una página
+    que, pasado el total, no aporta IDs nuevos. Si el portal no ordena de
+    forma estable (Eightfold), ``extra_passes`` son funciones de página
+    alternativas (otro orden) para recorridos adicionales cuyos IDs se unen:
+    el listado solo se acepta cuando la unión alcanza el total.
+
     Límite: una retirada a mitad de recorrido se detecta (faltará un ID),
     pero una alta en una posición aún no leída puede completar el total
     dejando fuera la última oferta; el siguiente upsert la reactiva.
     """
+    fetchers = (fetch_page, *extra_passes)
     items = {}
     position = 0
     expected_total = None
+    current_pass = 1
 
     for _ in range(MAX_LISTING_PAGES):
-        data = fetch_page(position)
+        data = fetchers[current_pass - 1](position)
         page = data.get(items_key) if isinstance(data, dict) else None
 
         if not isinstance(page, list):
@@ -382,6 +392,8 @@ def fetch_offset_pages(
                 f"{expected_total} -> {total}"
             )
 
+        known = len(items)
+
         for item in page:
             key = item_id(item) if isinstance(item, dict) else None
 
@@ -403,10 +415,31 @@ def fetch_offset_pages(
         if len(items) == expected_total:
             return list(items.values())
 
-        if not page or (page_size is not None and len(page) < page_size):
+        pass_ended = (
+            not page
+            or (page_size is not None and len(page) < page_size)
+            # Workday vuelve a servir la primera página pasado el total.
+            or (position >= expected_total and len(items) == known)
+        )
+
+        if not pass_ended:
+            continue
+
+        if current_pass >= len(fetchers):
             raise IncompleteListingError(
                 f"listado interrumpido: {len(items)} de {expected_total}"
+                f" tras {current_pass} recorrido(s)"
             )
+
+        LOGGER.warning(
+            "listing_pass_incomplete context=%r pass=%s unique=%s total=%s",
+            context,
+            current_pass,
+            len(items),
+            expected_total,
+        )
+        current_pass += 1
+        position = 0
 
     raise IncompleteListingError(
         f"límite de {MAX_LISTING_PAGES} páginas: {len(items)} de "
