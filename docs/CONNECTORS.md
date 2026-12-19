@@ -92,7 +92,7 @@ El registro actual contiene **104 fuentes**.
 | Tinybird | `lever` | required | no |
 | Klarna | `deel` | required | no |
 | Flutterwave | `bamboohr` | required | no |
-| PayPal | `eightfold` | required | no |
+| PayPal | `eightfold` | opcional | no |
 | SAP | `successfactors` | required | no |
 | SeQura | `recruitee` | required | no |
 | Holded | `recruitee` | required | no |
@@ -253,7 +253,8 @@ que `source_runs` registre el error y no se ejecuten cierres para esa fuente.
   bloqueante ni el aviso parcial del correo.
 - `OPTIONAL_COMPANIES` en `registry.py` declara las fuentes que siguen
   habilitadas pero cuyo fallo es externo y conocido (desafíos anti-bot de
-  Workday desde GitHub Actions, caídas de iCIMS). Su error se registra en
+  Workday desde GitHub Actions, caídas de iCIMS, paginación inestable de
+  Eightfold). Su error se registra en
   `source_runs` y en `scripts/source_health.py`, pero no en la alerta del
   correo, que solo cubre fuentes `required`. Revisa la lista si una fuente se
   recupera de forma estable.

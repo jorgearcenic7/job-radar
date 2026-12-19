@@ -83,13 +83,15 @@ PREVIOUS_COMPANY_NAMES = {"ShipStation Global": ("Auctane",)}
 # la salud de fuentes, pero no hace fallar la ingesta. Fallan por bloqueos o
 # caídas externos: Cloudflare desafía a Workday (cf-mitigated: challenge)
 # desde los runners de GitHub, y a Mastercard también desde otras redes; el
-# host iCIMS de Mambu devuelve 504. Amadeus usa otro clúster de Workday y
-# sigue siendo required.
+# host iCIMS de Mambu devuelve 504; Eightfold (PayPal) pagina de forma
+# inestable y, si ni uniendo dos órdenes alcanza su total, la fuente falla sin
+# cerrar nada. Amadeus usa otro clúster de Workday y sigue siendo required.
 OPTIONAL_COMPANIES = frozenset({
     "Mastercard",
     "BBVA",
     "Santander",
     "AVEVA",
+    "PayPal",
     "Mambu",
 })
 
