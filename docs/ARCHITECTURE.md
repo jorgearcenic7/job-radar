@@ -85,7 +85,8 @@ selección, versión, reason codes y motivo humano ya derivados.
 8. Tras procesar fuentes recuperables, se calcula la salud desde los últimos
    `source_runs` y se intenta notificar las coincidencias activas por correo.
    El mismo correo añade una alerta breve si hay fuentes requeridas
-   `unhealthy`.
+   `unhealthy` y, separado, un aviso de las fuentes opcionales cuya última
+   ejecución falló.
 9. El run se finaliza como `success`, `partial` o `failed`, incluso ante una
    excepción fatal.
 

@@ -202,7 +202,7 @@ class EmailNotificationTests(unittest.TestCase):
         self.assertNotIn("javascript:", text)
         self.assertIn("Enlace no disponible", html)
 
-    def test_email_alerts_only_for_required_unhealthy_sources(self):
+    def test_email_separates_required_alerts_from_optional_failures(self):
         failed_at = datetime(2026, 10, 8, tzinfo=timezone.utc)
         required = SourceHealth(
             company="Required & Co",
@@ -242,10 +242,26 @@ class EmailNotificationTests(unittest.TestCase):
         self.assertIn("Required &amp; Co", html)
         self.assertIn("upstream &lt;down&gt;", html)
         self.assertIn("Required & Co", text)
-        self.assertNotIn("Optional Co", html)
-        self.assertNotIn("Optional Co", text)
+        self.assertIn("Fuentes opcionales con fallos", html)
+        self.assertIn("No bloquean la ingesta", html)
+        # Cada fuente aparece solo en su bloque, el crítico primero.
+        critical, optional_block = html.split("Fuentes opcionales con fallos")
+        self.assertIn("Required &amp; Co", critical)
+        self.assertNotIn("Optional Co", critical)
+        self.assertIn("Optional Co", optional_block)
+        self.assertNotIn("Required &amp; Co", optional_block)
+        critical_text, optional_text = text.split(
+            "AVISO DE FUENTES OPCIONALES (no bloquean la ingesta)"
+        )
+        self.assertIn("ALERTA DE SALUD DE FUENTES REQUIRED", critical_text)
+        self.assertNotIn("Optional Co", critical_text)
+        self.assertIn(
+            "- Optional Co (portal propio): 0%, 10 fallos consecutivos. "
+            "Último error: ValueError: broken",
+            optional_text,
+        )
 
-    def test_email_without_required_unhealthy_source_is_unchanged(self):
+    def test_optional_failure_is_reported_without_a_critical_alert(self):
         optional = SourceHealth(
             company="Optional Co",
             source="portal propio",
@@ -268,6 +284,50 @@ class EmailNotificationTests(unittest.TestCase):
 
         self.assertNotIn("Fuentes required con problemas", html)
         self.assertNotIn("ALERTA DE SALUD", text)
+        self.assertIn("Fuentes opcionales con fallos", html)
+        self.assertIn("Optional Co", text)
+
+    def test_recovered_or_healthy_sources_add_no_health_block(self):
+        def source(company, *, required, failures, status):
+            return SourceHealth(
+                company=company,
+                source="workday",
+                required=required,
+                health_status=status,
+                recent_runs=10,
+                successful_runs=6,
+                success_rate=0.6,
+                consecutive_failures=failures,
+                last_success_at=None,
+                last_failure_at=None,
+                last_error_type="SourceBlockedError",
+                last_error_message="desafío anti-bot",
+            )
+
+        _subject, html, text = notifications.build_match_email(
+            [self.make_match()],
+            source_health=(
+                # Opcional recuperada: la tasa histórica es baja, pero su
+                # última ejecución fue correcta.
+                source(
+                    "Recovered",
+                    required=False,
+                    failures=0,
+                    status="unhealthy",
+                ),
+                source(
+                    "Degraded",
+                    required=True,
+                    failures=1,
+                    status="degraded",
+                ),
+            ),
+        )
+
+        self.assertNotIn("Fuentes opcionales con fallos", html)
+        self.assertNotIn("Fuentes required con problemas", html)
+        self.assertNotIn("Recovered", text)
+        self.assertNotIn("Degraded", text)
 
     def test_email_alerts_required_source_with_persistent_empty_snapshot(self):
         def healthy(company, *, required, empty_runs):
@@ -300,7 +360,14 @@ class EmailNotificationTests(unittest.TestCase):
         self.assertIn("Moved &amp; Co", html)
         self.assertIn("snapshot vacío en 3 ejecuciones seguidas", text)
         self.assertNotIn("Blip Co", text)
-        self.assertNotIn("Optional Co", text)
+        critical_text, optional_text = text.split(
+            "AVISO DE FUENTES OPCIONALES (no bloquean la ingesta)"
+        )
+        self.assertNotIn("Optional Co", critical_text)
+        self.assertIn(
+            "Optional Co (greenhouse): snapshot vacío en 10",
+            optional_text,
+        )
 
     @patch("job_radar.notifications.email.get_active_matches")
     @patch("job_radar.notifications.email.urlopen")

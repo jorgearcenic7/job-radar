@@ -262,10 +262,10 @@ que `source_runs` registre el error y no se ejecuten cierres para esa fuente.
 - `OPTIONAL_COMPANIES` en `registry.py` declara las fuentes que siguen
   habilitadas pero cuyo fallo es externo y conocido (desafíos anti-bot de
   Workday desde GitHub Actions, caídas de iCIMS, paginación inestable de
-  Eightfold). Su error se registra en
-  `source_runs` y en `scripts/source_health.py`, pero no en la alerta del
-  correo, que solo cubre fuentes `required`. Revisa la lista si una fuente se
-  recupera de forma estable.
+  Eightfold). Su error se registra en `source_runs`, en
+  `scripts/source_health.py` y en un aviso del correo separado de la alerta
+  crítica de fuentes `required`. Revisa la lista si una fuente se recupera de
+  forma estable.
 
 Consulta la tabla completa de resultados en
 [ARCHITECTURE.md](ARCHITECTURE.md#observabilidad-y-semántica-de-errores).
