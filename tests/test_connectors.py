@@ -444,7 +444,8 @@ class GreenhouseTests(unittest.TestCase):
                         "<p>2 years of experience.</p>"
                     ),
                 }
-            ]
+            ],
+            "meta": {"total": 1},
         }
 
         jobs = ats.fetch_greenhouse("Example", "example")
@@ -475,7 +476,8 @@ class GreenhouseTests(unittest.TestCase):
                     ),
                     "content": "",
                 }
-            ]
+            ],
+            "meta": {"total": 1},
         }
 
         jobs = ats.fetch_greenhouse("Block", "block")
@@ -484,6 +486,30 @@ class GreenhouseTests(unittest.TestCase):
             jobs[0].url,
             "https://block.xyz/careers/jobs/5108007008?gh_jid=5108007008",
         )
+
+    @patch("job_radar.connectors.ats.fetch_json")
+    def test_greenhouse_listing_must_match_its_announced_total(
+        self,
+        fetch_json,
+    ):
+        job = {
+            "id": 1,
+            "title": "Data Engineer",
+            "absolute_url": "https://example.com/jobs/1",
+        }
+        cases = {
+            "truncated": {"jobs": [job], "meta": {"total": 2}},
+            "missing total": {"jobs": [job]},
+            "repeated id": {"jobs": [job, job], "meta": {"total": 2}},
+        }
+
+        for name, payload in cases.items():
+            fetch_json.return_value = payload
+
+            with self.subTest(name), self.assertRaises(
+                common.IncompleteListingError,
+            ):
+                ats.fetch_greenhouse("Example", "example")
 
 
 class AshbyTests(unittest.TestCase):

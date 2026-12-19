@@ -169,6 +169,7 @@ class OrchestrationTests(unittest.TestCase):
             "Example",
             close_missing=True,
             keep_ids=frozenset(),
+            previous_companies=(),
         )
         send_match_notification.assert_called_once()
         notification = send_match_notification.call_args.kwargs
@@ -342,6 +343,7 @@ class OrchestrationTests(unittest.TestCase):
             "Example",
             close_missing=False,
             keep_ids=frozenset(),
+            previous_companies=(),
         )
         self.assertIn("snapshot_closure_suppressed", "\n".join(logs.output))
 
@@ -371,6 +373,7 @@ class OrchestrationTests(unittest.TestCase):
             "Example",
             close_missing=False,
             keep_ids=frozenset(),
+            previous_companies=(),
         )
 
     @patch("job_radar.orchestration.runner.send_match_notification")
@@ -399,6 +402,7 @@ class OrchestrationTests(unittest.TestCase):
             "Example",
             close_missing=True,
             keep_ids=frozenset(failed_ids),
+            previous_companies=(),
         )
         finish = repository.source_finishes[0]
         self.assertEqual(finish["jobs_seen"], 3)

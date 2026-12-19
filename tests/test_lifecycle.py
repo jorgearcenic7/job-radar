@@ -29,6 +29,7 @@ TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
 POSTGRES_LOGGER = "job_radar.storage.postgres"
 COMPANY = "Lifecycle Test Company"
 RETIRED_COMPANY = "Lifecycle Retired Company"
+PREVIOUS_COMPANY = "Lifecycle Previous Name"
 SOURCE = "test:connector"
 PREVIOUS_SOURCE = "test:previous-ats"
 
@@ -67,7 +68,7 @@ class LifecycleTests(unittest.TestCase):
             with connection.cursor() as cursor:
                 cursor.execute(
                     "DELETE FROM jobs WHERE company = ANY(%s)",
-                    ([COMPANY, RETIRED_COMPANY],),
+                    ([COMPANY, RETIRED_COMPANY, PREVIOUS_COMPANY],),
                 )
 
     def make_job(
@@ -312,6 +313,78 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(result, (1, 0))
         self.assertTrue(self.job_state("job-old", PREVIOUS_SOURCE)[0])
 
+    def job_company_and_first_seen(self, job_id):
+        with psycopg.connect(TEST_DATABASE_URL) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT company, first_seen_at
+                    FROM jobs
+                    WHERE source = %s
+                      AND source_job_id = %s
+                    """,
+                    (SOURCE, job_id),
+                )
+                return cursor.fetchone()
+
+    def save_previous_name_jobs(self, *job_ids):
+        save_jobs(
+            prepare_jobs(*(
+                self.make_job(
+                    job_id,
+                    "Data Engineer",
+                    company=PREVIOUS_COMPANY,
+                )
+                for job_id in job_ids
+            )),
+            PREVIOUS_COMPANY,
+        )
+
+    def test_renamed_company_inherits_jobs_of_its_previous_name(self):
+        # Caso Auctane: el tablón del grupo publica con el nombre nuevo las
+        # ofertas que siguen abiertas, con su mismo ID de Greenhouse.
+        self.save_previous_name_jobs("job-kept", "job-gone")
+        _, first_seen_at = self.job_company_and_first_seen("job-kept")
+
+        result = save_jobs(
+            prepare_jobs(self.make_job("job-kept", "Data Engineer")),
+            COMPANY,
+            previous_companies=(PREVIOUS_COMPANY,),
+        )
+
+        self.assertEqual(result, (0, 1))
+        self.assertEqual(
+            self.job_company_and_first_seen("job-kept"),
+            (COMPANY, first_seen_at),
+        )
+        self.assertTrue(self.job_state("job-kept")[0])
+        self.assertFalse(self.job_state("job-gone")[0])
+
+    def test_suppressed_closures_keep_jobs_of_previous_name(self):
+        self.save_previous_name_jobs("job-kept", "job-gone")
+
+        result = save_jobs(
+            prepare_jobs(self.make_job("job-kept", "Data Engineer")),
+            COMPANY,
+            close_missing=False,
+            previous_companies=(PREVIOUS_COMPANY,),
+        )
+
+        self.assertEqual(result, (0, 0))
+        self.assertTrue(self.job_state("job-gone")[0])
+
+    def test_retirement_skips_a_previous_name_that_is_still_inherited(self):
+        self.save_previous_name_jobs("job-gone")
+        configured = [
+            company
+            for company in self.other_active_companies()
+            if company != PREVIOUS_COMPANY
+        ]
+
+        close_retired_companies([*configured, PREVIOUS_COMPANY])
+
+        self.assertTrue(self.job_state("job-gone")[0])
+
     def test_retired_company_is_closed_and_reactivates_if_it_returns(self):
         retired = self.make_job(
             "job-retired",
@@ -554,7 +627,9 @@ class LifecycleWithoutDatabaseTests(unittest.TestCase):
             connect_timeout=10,
         )
         select, upsert, close = cursor.statements
-        self.assertEqual(select[1], (COMPANY, SOURCE))
+        # job-old ya no se consulta: solo importa si los IDs vistos existen.
+        self.assertEqual(select[1][0], SOURCE)
+        self.assertEqual(sorted(select[1][1]), ["job-1", "job-2"])
         self.assertTrue(upsert[0].startswith("INSERT INTO jobs"))
         self.assertEqual(
             [row[:2] for row in upsert[1]],
@@ -563,11 +638,11 @@ class LifecycleWithoutDatabaseTests(unittest.TestCase):
         self.assertTrue(close[0].startswith("UPDATE jobs SET active = FALSE"))
         # El cierre abarca la empresa entera, no solo la fuente actual.
         self.assertIn(
-            "WHERE company = %s AND active = TRUE "
+            "WHERE company = ANY(%s) AND active = TRUE "
             "AND NOT (source = %s AND source_job_id = ANY(%s))",
             close[0],
         )
-        self.assertEqual(close[1][:2], (COMPANY, SOURCE))
+        self.assertEqual(close[1][:2], ([COMPANY], SOURCE))
         self.assertEqual(
             sorted(close[1][2]),
             ["job-1", "job-2", "job-detail-failed"],

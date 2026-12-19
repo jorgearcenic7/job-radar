@@ -50,6 +50,15 @@ class ResponseTooLargeError(ValueError):
     pass
 
 
+class SourceBlockedError(HTTPError):
+    """La fuente respondió con un desafío anti-bot en lugar de datos.
+
+    Cloudflare lo marca con ``cf-mitigated: challenge``. No se resuelve en
+    segundos: reintentar solo refuerza el bloqueo. Hereda de ``HTTPError``
+    para que el runner lo registre como fallo recuperable de la fuente.
+    """
+
+
 class IncompleteSnapshot(list):
     """Jobs de un listado leído entero cuyo detalle falló para algunos IDs.
 
@@ -159,6 +168,29 @@ def _retry_after_seconds(error: Exception) -> float | None:
         return None
 
 
+def _is_bot_challenge(error: Exception) -> bool:
+    headers = getattr(error, "headers", None)
+    mitigation = headers.get("cf-mitigated") if headers else None
+    return isinstance(error, HTTPError) and mitigation == "challenge"
+
+
+def _blocked_error(error: HTTPError, context: str) -> SourceBlockedError:
+    LOGGER.warning(
+        "http_blocked context=%r status=%s mitigation=challenge",
+        context,
+        error.code,
+    )
+    blocked = SourceBlockedError(
+        error.url,
+        error.code,
+        "desafío anti-bot (cf-mitigated: challenge)",
+        error.headers,
+        None,
+    )
+    error.close()
+    return blocked
+
+
 def _is_transient_error(error: Exception, extra_transient_error=None) -> bool:
     status = _error_status(error)
 
@@ -181,6 +213,9 @@ def request_with_retry(
         try:
             return operation()
         except Exception as error:
+            if _is_bot_challenge(error):
+                raise _blocked_error(error, context) from None
+
             if (
                 attempt >= MAX_HTTP_ATTEMPTS
                 or not _is_transient_error(error, extra_transient_error)
@@ -192,18 +227,22 @@ def request_with_retry(
                 BASE_BACKOFF_SECONDS * (2 ** (attempt - 1)),
             )
             retry_after = _retry_after_seconds(error)
-            if retry_after is not None and retry_after > MAX_RETRY_DELAY_SECONDS:
-                # Si el servidor pide más espera que el presupuesto local,
-                # se conserva el fallo en lugar de reintentar prematuramente.
+
+            if (
+                retry_after is not None
+                and retry_after > MAX_RETRY_DELAY_SECONDS
+            ):
+                # El servidor pide más espera que el presupuesto local:
+                # reintentar antes de tiempo solo prolonga la limitación.
                 LOGGER.warning(
-                    "http_retry_deferred context=%r status=%s retry_after_seconds=%.3f",
+                    "http_retry_deferred context=%r status=%s "
+                    "retry_after_seconds=%.3f",
                     context,
                     _error_status(error),
                     retry_after,
                 )
-                if isinstance(error, HTTPError):
-                    error.close()
                 raise
+
             base_delay = max(
                 exponential_delay,
                 retry_after if retry_after is not None else 0.0,
@@ -441,15 +480,38 @@ def enrich_jobs(targets, fetch_detail, *, company, source, recoverable):
     )
     enriched = 0
     failures = 0
+    blocked = False
 
     with ThreadPoolExecutor(max_workers=ENRICHMENT_WORKERS) as executor:
         futures = [executor.submit(fetch_detail, target) for target in targets]
 
         for future in as_completed(futures):
+            if future.cancelled():
+                failures += 1
+                continue
+
             try:
                 job, values = future.result()
             except recoverable as error:
                 failures += 1
+
+                if isinstance(error, SourceBlockedError) and not blocked:
+                    # El resto de fichas recibiría el mismo desafío: se
+                    # cancelan para no insistir contra un host que bloquea.
+                    blocked = True
+
+                    for pending in futures:
+                        pending.cancel()
+
+                    LOGGER.warning(
+                        "enrichment_aborted company=%r source=%s "
+                        "reason=blocked status=%s",
+                        company,
+                        source,
+                        error.code,
+                    )
+                    continue
+
                 LOGGER.warning(
                     "enrichment_detail_failed company=%r source=%s "
                     "error_type=%s error_message=%r",

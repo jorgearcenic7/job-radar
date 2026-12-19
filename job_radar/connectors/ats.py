@@ -7,6 +7,7 @@ from xml.etree import ElementTree
 
 from .common import (
     RECOVERABLE_FETCH_ERRORS,
+    IncompleteListingError,
     as_jobs,
     enrich_jobs,
     fetch_json,
@@ -55,24 +56,27 @@ def _upgrade_to_https(url):
     return url
 
 
-def fetch_greenhouse(company, board, *, verify_total=False):
+def fetch_greenhouse(company, board):
     data = fetch_json(
         f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs"
         "?content=true",
         context=source_context(company, "greenhouse"),
     )
-
     jobs = data["jobs"]
-    if verify_total:
-        meta = data.get("meta") or {}
-        total = meta.get("total") if isinstance(meta, dict) else None
-        if (
-            not isinstance(jobs, list)
-            or type(total) is not int
-            or total != len(jobs)
-            or len({str(job["id"]) for job in jobs}) != total
-        ):
-            raise ValueError(f"{company}: listado Greenhouse incompleto o sin total válido")
+    total = (data.get("meta") or {}).get("total")
+
+    # El tablón devuelve todas sus ofertas en una respuesta y anuncia el
+    # total en meta.total: si no cuadra con los IDs únicos recibidos, la
+    # respuesta está truncada y no debe cerrar nada.
+    if (
+        type(total) is not int
+        or total != len(jobs)
+        or total != len({str(job["id"]) for job in jobs})
+    ):
+        raise IncompleteListingError(
+            f"{company}: Greenhouse anuncia {total!r} ofertas y devuelve "
+            f"{len(jobs)}"
+        )
 
     return as_jobs(
         {

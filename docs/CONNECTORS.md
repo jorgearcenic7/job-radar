@@ -10,7 +10,6 @@ El registro actual contiene **105 fuentes**.
 
 | Empresa | Tipo / `source` | Modo | `catch_all` |
 | --- | --- | --- | --- |
-| ShipStation Global | `greenhouse` | required | no |
 | Typeform | `greenhouse` | required | no |
 | N26 | `greenhouse` | required | no |
 | Stripe | `greenhouse` | required | no |
@@ -24,6 +23,7 @@ El registro actual contiene **105 fuentes**.
 | Fever | `greenhouse` | required | no |
 | Cabify | `greenhouse` | required | no |
 | Aircall | `greenhouse` | required | no |
+| ShipStation Global | `greenhouse` | required | no |
 | Celonis | `greenhouse` | required | no |
 | Taxbit | `greenhouse` | required | no |
 | Ebury | `greenhouse` | required | no |
@@ -183,8 +183,14 @@ modelo y la semántica existentes al corregir una fuente.
 - **Cambiar de ATS:** sustituye la entrada manteniendo exactamente el mismo
   nombre de empresa. El primer snapshot sano de la nueva fuente cierra las
   ofertas de la anterior; uno vacío o sospechoso no cierra nada.
-- **No registres dos conectores con el mismo nombre de empresa:** el cierre es
-  por empresa y cada uno cerraría las ofertas del otro. Un test lo impide.
+- **Cambiar de nombre:** registra el nombre nuevo y declara el anterior en
+  `PREVIOUS_COMPANY_NAMES` (Auctane, hoy ShipStation Global). Las ofertas que
+  reaparecen con la misma identidad pasan al nombre nuevo y conservan
+  `first_seen_at`; las ausentes se cierran con snapshot protection y el nombre
+  anterior no se trata como empresa retirada.
+- **No registres dos conectores con el mismo nombre de empresa** (actual o
+  anterior): el cierre es por empresa y cada uno cerraría las ofertas del
+  otro. Un test lo impide.
 
 ## HTTP y errores
 
@@ -194,6 +200,21 @@ conexión y HTTP 408/429/500/502/503/504. Un 400, 401, 403 o 404 se propaga sin
 reintento. Un 200 con cuerpo JSON vacío (visto en Workday) también se
 reintenta; un JSON malformado se propaga. Las respuestas mayores de
 `MAX_RESPONSE_BYTES` (50 MB) fallan para no agotar memoria.
+
+Dos respuestas no se reintentan aunque su estado sea transitorio:
+
+- Un `Retry-After` mayor que el presupuesto local (10 s): insistir antes de
+  tiempo solo prolonga la limitación (`http_retry_deferred`).
+- Un desafío anti-bot, marcado por Cloudflare con `cf-mitigated: challenge`:
+  lanza `SourceBlockedError` (subclase de `HTTPError`, así que el runner lo
+  registra como fallo de la fuente), deja log `http_blocked` y el
+  enriquecimiento cancela las fichas pendientes (`enrichment_aborted`). Es una
+  decisión del proveedor: no la eludas con User-Agent de navegador, proxies ni
+  otras técnicas de evasión.
+
+Greenhouse devuelve todas las ofertas de un tablón en una respuesta con
+`meta.total`; si no coincide con los IDs únicos recibidos, el conector lanza
+`IncompleteListingError` en lugar de cerrar con una respuesta truncada.
 
 Si el listado se leyó completo pero falla el detalle de algunos IDs (error de
 red o página sin datos), no los descartes en silencio: devuelve
