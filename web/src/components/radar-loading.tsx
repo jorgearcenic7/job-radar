@@ -1,6 +1,6 @@
 import { RadarLogo } from "@/components/radar-logo";
 
-export default function Loading() {
+export function RadarLoading() {
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl items-center justify-center px-5">
       <div

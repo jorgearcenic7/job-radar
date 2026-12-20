@@ -32,36 +32,16 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      /*
-      Modelo semántico local (scripts/prepare-semantic-model.mjs). El worker solo puede cargar
-      scripts y pedir archivos a su propio origen, y es el único sitio donde se permite compilar
-      WebAssembly ('wasm-unsafe-eval'), que ONNX Runtime necesita. Las páginas no lo permiten.
-      */
       {
-        source: "/semantic/:path*",
+        source: "/auth/:path*",
         headers: [
-          {
-            key: "Content-Security-Policy",
-            value:
-              "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
-          },
-          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+          { key: "Cache-Control", value: "no-store" },
+          { key: "Referrer-Policy", value: "no-referrer" },
         ],
       },
-      // Cada versión vive en su propia carpeta y nunca cambia: se guarda en caché un año.
       {
-        source: "/semantic/:version(e5-small-[0-9a-f]+)/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
-        ],
-      },
-      // El manifiesto indica la versión vigente: se revalida siempre.
-      {
-        source: "/semantic/manifest.json",
-        headers: [{ key: "Cache-Control", value: "no-cache" }],
+        source: "/api/:path*",
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
       },
     ];
   },

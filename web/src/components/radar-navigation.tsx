@@ -22,6 +22,13 @@ export function RadarNavigation({
         <Link href="/ats" aria-current={current === "ats" ? "page" : undefined} className="radar-nav-link">
           ATS
         </Link>
+        <span aria-hidden="true" className="mx-1 h-4 w-px bg-white/15" />
+        {/* POST sin JavaScript: un enlace GET podría cerrar la sesión desde otra web. */}
+        <form action="/auth/logout" method="post">
+          <button type="submit" className="radar-nav-link cursor-pointer">
+            Salir
+          </button>
+        </form>
       </div>
       {children && <div className="basis-full sm:basis-auto">{children}</div>}
     </nav>

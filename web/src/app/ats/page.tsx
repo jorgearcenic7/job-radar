@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { RadarLoading } from "@/components/radar-loading";
 import { RadarNavigation } from "@/components/radar-navigation";
 import { AtsWorkspace } from "@/features/ats/presentation/ats-workspace";
 import { readRadarOfferKey, type RadarOffer } from "@/features/ats/presentation/radar-offer";
+import { requireOwner } from "@/lib/auth/owner";
 import { getRadarOfferForAts } from "@/lib/jobs";
 
 export const metadata: Metadata = {
@@ -9,7 +12,18 @@ export const metadata: Metadata = {
   description: "Compara tu CV con una oferta y revisa sus requisitos de forma local.",
 };
 
-export default async function AtsPage({ searchParams }: PageProps<"/ats">) {
+export const dynamic = "force-dynamic";
+
+export default async function AtsPage(props: PageProps<"/ats">) {
+  await requireOwner();
+  return (
+    <Suspense fallback={<RadarLoading />}>
+      <AtsContent {...props} />
+    </Suspense>
+  );
+}
+
+async function AtsContent({ searchParams }: PageProps<"/ats">) {
   const params = await searchParams;
   const key = readRadarOfferKey(params);
   let offer: RadarOffer | null = null;

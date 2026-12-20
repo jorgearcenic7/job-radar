@@ -1,10 +1,13 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 import { FilterForm } from "@/components/filter-form";
 import { Hero } from "@/components/hero";
 import { JobList } from "@/components/job-list";
 import { Pagination } from "@/components/pagination";
+import { RadarLoading } from "@/components/radar-loading";
 import { StatsGrid } from "@/components/stats-grid";
+import { requireOwner } from "@/lib/auth/owner";
 import {
   PAGE_SIZE,
   jobSearchHref,
@@ -15,7 +18,16 @@ import { getJobBoard } from "@/lib/jobs";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home({ searchParams }: PageProps<"/">) {
+export default async function Home(props: PageProps<"/">) {
+  await requireOwner();
+  return (
+    <Suspense fallback={<RadarLoading />}>
+      <RadarPage {...props} />
+    </Suspense>
+  );
+}
+
+async function RadarPage({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
   const filters = parseFilters(params);
   const page = parsePage(params.page);

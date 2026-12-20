@@ -33,6 +33,7 @@ token del propio workflow. Si alguna vez aparece desactivado, reactívalo desde
 | --- | --- | --- |
 | `DATABASE_URL` | Pipeline, migrador, health, feedback; fallback web fuera de Vercel | Conexión PostgreSQL. |
 | `WEB_DATABASE_URL` | Web | Obligatoria cuando `VERCEL=1`; preferida siempre. |
+| `AUTH_SESSION_DATABASE_URL` | Autenticación web | Conexión con el rol dedicado a `web_sessions`. |
 | `RESEND_API_KEY` | Pipeline | Sin ella la notificación local se omite; el workflow la exige. |
 | `NOTIFICATION_EMAIL` | Pipeline | Requerida si hay API key y por el workflow. |
 | `NOTIFICATION_FROM` | Pipeline | Opcional; fallback a `Job Radar <onboarding@resend.dev>`. |
@@ -90,10 +91,12 @@ Para un servicio gestionado como Neon se necesitan, fuera del repo:
 
 - una credencial de escritura para la ingesta;
 - una credencial distinta con solo `SELECT` sobre `jobs` para la web;
+- una credencial para las sesiones privadas con `SELECT, INSERT, DELETE`
+  sobre `web_sessions`. [Configuración del rol](AUTH.md#activar-en-producción)
 - TLS, backups, rotación y límites configurados en el proveedor.
 
-El código web solo ejecuta `SELECT`, pero no puede demostrar ni imponer que la
-credencial recibida sea read-only.
+La web usa conexiones distintas para consultar ofertas y gestionar sesiones.
+Los permisos efectivos se conceden en PostgreSQL.
 
 ## Ejecución local
 
@@ -267,7 +270,8 @@ La aplicación es compatible con despliegue Next.js en Vercel, pero el repo no
 contiene `vercel.json` ni aprovisionamiento. Configura `WEB_DATABASE_URL` como
 secreto server-side y usa un rol de lectura. `web/src/lib/db.ts` rechaza el fallback a
 `DATABASE_URL` cuando detecta `VERCEL=1` para reducir el riesgo de usar por
-accidente la credencial de ingesta.
+accidente la credencial de ingesta. Configura OAuth y la conexión de sesiones
+antes de desplegar. [Acceso privado](AUTH.md)
 
 Antes de desplegar:
 

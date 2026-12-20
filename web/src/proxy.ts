@@ -1,8 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { ollamaOrigin } from "./features/ats/review/generative/ollama.ts";
+import { gate } from "./lib/auth/gate.ts";
+import { readSessionOwner, SESSION_COOKIE } from "./lib/auth/session";
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+  const decision = await gate(pathname, search, token, readSessionOwner);
+  if (decision.kind === "unauthorized") {
+    return new NextResponse(null, { status: 401, headers: { "Cache-Control": "no-store" } });
+  }
+  if (decision.kind === "login") {
+    const login = new URL("/login", request.url);
+    if (decision.next) login.searchParams.set("next", decision.next);
+    return NextResponse.redirect(login, { headers: { "Cache-Control": "no-store" } });
+  }
+  if (decision.kind === "semantic") {
+    const versioned = /^\/semantic\/e5-small-[0-9a-f]+\//.test(decision.pathname);
+    return NextResponse.next({
+      headers: {
+        "Content-Security-Policy":
+          "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "Cache-Control": versioned ? "private, max-age=31536000, immutable" : "private, no-cache",
+      },
+    });
+  }
+
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDevelopment = process.env.NODE_ENV === "development";
   const contentSecurityPolicy = `
@@ -37,14 +62,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    {
-      // `semantic/` son archivos estáticos con su propia CSP (ver next.config.ts).
-      source: "/((?!api|_next/static|_next/image|favicon.ico|semantic/).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
-    },
-  ],
+  matcher: ["/((?!_next/static/|_next/image(?:/|$)|favicon\\.ico$).*)"],
 };

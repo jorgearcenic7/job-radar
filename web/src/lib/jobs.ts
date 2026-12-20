@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { RadarOffer, RadarOfferKey } from "@/features/ats/presentation/radar-offer";
+import { requireOwner } from "@/lib/auth/owner";
 import { db } from "@/lib/db";
 import { PAGE_SIZE, type JobFilters } from "@/lib/job-search";
 
@@ -48,6 +49,8 @@ export type JobBoard = {
 
 /** Lee solo la oferta seleccionada y aplica el mismo límite de vigencia que el radar. */
 export async function getRadarOfferForAts({ source, job }: RadarOfferKey): Promise<RadarOffer | null> {
+  // Autorización junto a los datos: ningún llamador puede saltársela.
+  await requireOwner();
   const { rows } = await db.query<RadarOffer>(
     `SELECT title, company, description
      FROM jobs
@@ -65,6 +68,7 @@ export async function getJobBoard(
   filters: JobFilters,
   offset: number,
 ): Promise<JobBoard> {
+  await requireOwner();
   const freshness = await db.query<{
     cutoff: Date | null;
     seconds_since_update: number | null;

@@ -55,6 +55,8 @@ La revisión del repositorio permite afirmar que:
 - los enlaces externos de web y correo solo se activan para URLs HTTPS;
 - React renderiza texto externo sin `dangerouslySetInnerHTML`;
 - `web/src/proxy.ts` genera una CSP con nonce por petición;
+- el radar y el ATS requieren una sesión revocable de la única cuenta
+  de GitHub autorizada. [Acceso privado](docs/AUTH.md)
 - `web/next.config.ts` añade HSTS, anti-framing, MIME sniffing, referrer,
   permissions policy y COOP;
 - el pipeline escapa contenido del correo y admite idempotencia de Resend;
@@ -81,8 +83,9 @@ El código no puede verificar ni imponer:
 
 Son recomendaciones operativas:
 
-1. separar credenciales de ingesta y web;
-2. conceder a la web únicamente `SELECT` sobre los objetos necesarios;
+1. separar las credenciales de ingesta, lectura web y sesiones;
+2. conceder `SELECT` sobre `jobs` al rol de lectura y `SELECT, INSERT, DELETE`
+   sobre `web_sessions` al rol de sesiones;
 3. guardar secretos solo en el proveedor correspondiente;
 4. proteger `main` con PR, revisión y checks obligatorios;
 5. mantener activados los controles de seguridad disponibles en GitHub;

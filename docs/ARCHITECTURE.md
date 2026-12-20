@@ -261,9 +261,12 @@ acota filtros a 120 caracteres y la página solicitada a 500; una página fuera
 de rango redirige a la última. No existe una API intermedia en el repo. La web no lee ni escribe
 `job_feedback`; el feedback se gestiona con tooling operativo.
 
-En Vercel, `WEB_DATABASE_URL` es obligatoria. El código no emite escrituras,
-pero tampoco puede convertir una credencial PostgreSQL en read-only: los
-privilegios se conceden fuera del repositorio.
+En Vercel, `WEB_DATABASE_URL` usa el rol de solo lectura de ofertas. La
+autenticación de la única cuenta de GitHub usa una conexión distinta
+(`AUTH_SESSION_DATABASE_URL`). La migración `007` añade `web_sessions`
+para guardar el hash del token, el ID de GitHub y una expiración absoluta de
+siete días. La web valida la sesión antes de las lecturas privadas y
+elimina su fila al cerrar sesión. [Acceso privado](AUTH.md)
 
 `web/src/proxy.ts` crea un nonce por petición y envía CSP. `web/next.config.ts`
 añade el resto de cabeceras defensivas. Los enlaces de ofertas se renderizan
