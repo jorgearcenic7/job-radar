@@ -5,7 +5,7 @@ las normaliza, aplica reglas de matching explícitas y mantiene su ciclo de vida
 en PostgreSQL. El resultado se consulta en una aplicación web y puede enviarse
 por correo al terminar cada ingesta.
 
-### [Abrir la demo →](https://job-radar-snowy.vercel.app)
+### [Abrir Job Radar · acceso privado](https://job-radar-snowy.vercel.app)
 
 ![Dashboard de Job Radar](docs/assets/job-radar-dashboard.png)
 
@@ -120,10 +120,10 @@ PostgreSQL desde el servidor, muestra solo ofertas activas y ofrece búsqueda
 por título, empresa, país, coincidencias y paginación de 20 resultados. España
 es el filtro inicial.
 
-La web exige `WEB_DATABASE_URL` en Vercel; fuera de Vercel admite
-`DATABASE_URL` como alternativa. El código no puede garantizar los privilegios
-del rol: usar una credencial con solo `SELECT` para la web es una obligación
-operativa, no una propiedad impuesta por la aplicación.
+La web solo admite la cuenta de GitHub configurada por ID numérico. En Vercel
+usa `WEB_DATABASE_URL` para leer ofertas y `AUTH_SESSION_DATABASE_URL` con un
+rol independiente para las sesiones. La guía de activación incluye los
+permisos de PostgreSQL. [Acceso privado](docs/AUTH.md)
 
 Si `RESEND_API_KEY` está configurada, la ingesta envía un correo HTML y texto
 plano a `NOTIFICATION_EMAIL`. Incluye todas las coincidencias activas. Los
@@ -268,6 +268,7 @@ La separación se explica en [SECURITY.md](SECURITY.md).
 - [Arquitectura y modelo de ejecución](docs/ARCHITECTURE.md)
 - [Catálogo y guía de conectores](docs/CONNECTORS.md)
 - [Operación y diagnóstico](docs/OPERATIONS.md)
+- [Acceso privado con GitHub](docs/AUTH.md)
 - [Contribución](CONTRIBUTING.md)
 - [Política de seguridad](SECURITY.md)
 - [Auditoría histórica del 22-09-2026](docs/security-audit-2026-09-22.md)

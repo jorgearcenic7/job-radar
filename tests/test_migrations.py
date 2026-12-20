@@ -340,11 +340,14 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(result, 0)
 
     def test_feedback_migration_upgrades_existing_jobs_schema(self):
-        feedback_migration = (
-            self.migrations_directory / "006_add_matching_feedback.sql"
-        )
-        feedback_sql = feedback_migration.read_bytes()
-        feedback_migration.unlink()
+        # Simula una base que se quedó en 005: retira 006 y las posteriores.
+        later_migrations = {
+            path: path.read_bytes()
+            for path in sorted(self.migrations_directory.glob("*.sql"))
+            if path.name >= "006_add_matching_feedback.sql"
+        }
+        for path in later_migrations:
+            path.unlink()
         migrations.apply_pending(
             self.database_url,
             self.migrations_directory,
@@ -370,7 +373,8 @@ class MigrationTests(unittest.TestCase):
             RETURNING source_job_id
             """
         )
-        feedback_migration.write_bytes(feedback_sql)
+        for path, content in later_migrations.items():
+            path.write_bytes(content)
 
         applied = migrations.apply_pending(
             self.database_url,
@@ -379,7 +383,7 @@ class MigrationTests(unittest.TestCase):
 
         self.assertEqual(
             [migration.filename for migration in applied],
-            ["006_add_matching_feedback.sql"],
+            ["006_add_matching_feedback.sql", "007_create_web_sessions.sql"],
         )
         self.assertTrue(self.relation_exists("job_feedback"))
         self.assertEqual(
