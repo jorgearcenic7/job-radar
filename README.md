@@ -11,7 +11,7 @@ por correo al terminar cada ingesta.
 
 [![Automated Tests](https://github.com/jorgearcenic7/job-radar/actions/workflows/tests.yml/badge.svg)](https://github.com/jorgearcenic7/job-radar/actions/workflows/tests.yml)
 [![CodeQL](https://github.com/jorgearcenic7/job-radar/actions/workflows/codeql.yml/badge.svg)](https://github.com/jorgearcenic7/job-radar/actions/workflows/codeql.yml)
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Licencia: atribución](https://img.shields.io/badge/licencia-atribuci%C3%B3n-blue.svg)](LICENSE)
 
 [Arquitectura](docs/ARCHITECTURE.md) ·
 [Conectores](docs/CONNECTORS.md) ·
@@ -275,5 +275,6 @@ La separación se explica en [SECURITY.md](SECURITY.md).
 
 ## Licencia
 
-Distribuido bajo la [Apache License 2.0](LICENSE). Consulta [NOTICE](NOTICE)
-para la atribución del proyecto.
+La [licencia de atribución de Jorge Arce Nicolás](LICENSE) permite usar, modificar y comercializar su código. Si se usa con fines comerciales o se integra en una aplicación, web, producto o servicio, incluidos los servicios SaaS, debe mostrarse un crédito visible con su nombre y [perfil de GitHub](https://github.com/jorgearcenic7). Consulta la sección 4 para conocer los formatos admitidos.
+
+Consulta [NOTICE](NOTICE) para la atribución del proyecto.
