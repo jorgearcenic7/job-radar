@@ -37,7 +37,7 @@ abierta. Job Radar automatiza ese trabajo sin ocultar la decisión:
 - publica solo ofertas activas en una web con búsqueda y filtros;
 - compara tu CV con una oferta, requisito a requisito, y muestra las evidencias.
 
-## Análisis de tu CV
+## Análisis ATS de tu CV
 
 Cada oferta del radar tiene un botón «Analizar mi CV». También puedes abrir
 [`/ats`](https://job-radar-snowy.vercel.app/ats) y pegar cualquier descripción.
