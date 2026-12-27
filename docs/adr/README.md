@@ -17,6 +17,7 @@ erratas.
 | [0003](0003-hybrid-ats-review.md) | Revisión ATS híbrida con revisores locales intercambiables | Accepted |
 | [0004](0004-loopback-ollama-ats-review.md) | Revisión ATS con Ollama en loopback | Accepted |
 | [0005](0005-private-panel.md) | Panel privado con cuentas propias y schema separado | Accepted |
+| [0006](0006-mail-tracking.md) | Seguimiento de candidaturas con un script propio en Gmail | Accepted |
 
 ## Añadir un ADR
 

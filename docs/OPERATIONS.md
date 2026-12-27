@@ -325,6 +325,18 @@ Para borrar una cuenta con todos sus datos:
 `DELETE FROM personal.users WHERE username = '…';`. Si se olvida la contraseña,
 borra la cuenta y créala de nuevo, o sustituye `password_hash`.
 
+### Conectar el correo de una cuenta
+
+Cada persona lo hace desde su perfil, en «Seguimiento desde Gmail»: copia el
+código, lo pega en un proyecto de Apps Script y ejecuta `activar` una vez. La
+primera ejecución importa 120 días; después revisa los tres últimos cada hora.
+
+- **401 en el script:** el token ya no vale. Crea un código nuevo y sustitúyelo.
+- **Desconectar:** pulsa «Desconectar» y borra el proyecto de Apps Script; si no,
+  Google seguirá avisando de que falla.
+- **Un correo mal clasificado:** cambia el estado en el panel y añade la frase,
+  con una empresa inventada, a `web/src/features/panel/mail/classify.test.ts`.
+
 ### Rol de solo lectura de `WEB_DATABASE_URL`
 
 Conéctate **con la credencial de la web** (`psql "$WEB_DATABASE_URL"`) y

@@ -49,7 +49,7 @@ export function ApplicationBoard({ applications }: { applications: Application[]
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Tus candidaturas</h1>
           <p className="panel-note mt-1.5">
-            {current.length - finished.length} procesos en marcha y {finished.length} terminados.
+            {current.length - finished.length} en marcha · {finished.length} {finished.length === 1 ? "terminada" : "terminadas"}
           </p>
         </div>
         <NewApplicationForm />
