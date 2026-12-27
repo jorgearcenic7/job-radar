@@ -29,6 +29,8 @@ export type Application = {
   url: string;
   status: Status;
   nextStep: string;
+  /** Día en que toca, AAAA-MM-DD. */
+  nextStepOn: string | null;
   notes: string;
   updatedAt: string;
   events: ApplicationEvent[];
