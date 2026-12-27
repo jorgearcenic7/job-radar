@@ -16,6 +16,7 @@ enviar coincidencias por Resend.
 | Empresas y orden de ejecución | `job_radar/connectors/registry.py` |
 | Modelo `Job` | `job_radar/domain/models.py` |
 | Matching, salario, experiencia y países | `job_radar/matching/rules.py` |
+| Familia, zona, nivel y años de cada oferta | `job_radar/matching/facets.py` |
 | Persistencia y lifecycle | `job_radar/storage/` |
 | Snapshot protection | `job_radar/orchestration/snapshots.py` |
 | Ejecución, errores y estados | `job_radar/orchestration/runner.py` |
@@ -57,6 +58,9 @@ Next.js son específicas y no se duplican aquí.
 - El flujo es `Job` normalizado → `prepare_job()` → `PreparedJob` → storage.
   La preparación clasifica y deriva países; `job_radar/storage/` nunca debe
   importar ni ejecutar lógica de `job_radar/matching/`.
+- Las facetas describen la oferta sin depender de ningún perfil. Todo cambio
+  que altere sus valores incrementa `FACETS_VERSION`; sus valores se repiten en
+  `web/src/lib/job-facets.ts`.
 - `job_feedback` mide la precisión de recomendaciones mostradas, versionada por
   `MATCH_RULES_VERSION`; no mide recall. Se escribe solo con tooling operativo
   y `DATABASE_URL`, nunca desde la web. La ingesta no debe leerlo ni depender

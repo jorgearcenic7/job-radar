@@ -344,7 +344,11 @@ class MigrationTests(unittest.TestCase):
             self.migrations_directory / "006_add_matching_feedback.sql"
         )
         feedback_sql = feedback_migration.read_bytes()
-        feedback_migration.unlink()
+        # El migrador exige un historial sin huecos: se retira también lo
+        # posterior a la 006.
+        for path in self.migrations_directory.glob("*.sql"):
+            if path.name >= feedback_migration.name:
+                path.unlink()
         migrations.apply_pending(
             self.database_url,
             self.migrations_directory,

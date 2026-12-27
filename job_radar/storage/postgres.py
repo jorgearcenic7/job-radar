@@ -35,6 +35,11 @@ _UPSERT_JOB = """
         match_reason,
         match_rules_version,
         match_reason_codes,
+        role_family,
+        zones,
+        level,
+        min_years,
+        facets_version,
         active,
         closed_at
     )
@@ -42,6 +47,7 @@ _UPSERT_JOB = """
         %s, %s, %s, %s, %s, %s,
         %s, %s, %s, %s, %s, %s, %s,
         %s, %s,
+        %s, %s, %s, %s, %s,
         TRUE, NULL
     )
     ON CONFLICT (source, source_job_id) DO UPDATE SET
@@ -58,6 +64,11 @@ _UPSERT_JOB = """
         match_reason = EXCLUDED.match_reason,
         match_rules_version = EXCLUDED.match_rules_version,
         match_reason_codes = EXCLUDED.match_reason_codes,
+        role_family = EXCLUDED.role_family,
+        zones = EXCLUDED.zones,
+        level = EXCLUDED.level,
+        min_years = EXCLUDED.min_years,
+        facets_version = EXCLUDED.facets_version,
         active = TRUE,
         closed_at = NULL,
         last_seen_at = CURRENT_TIMESTAMP
@@ -113,6 +124,7 @@ def get_active_matches() -> list[dict[str, Any]]:
 def _job_row(prepared: PreparedJob) -> tuple[Any, ...]:
     job = prepared.job
     reason_codes = prepared.match_reason_codes
+    facets = prepared.facets
 
     return (
         job.source,
@@ -130,6 +142,11 @@ def _job_row(prepared: PreparedJob) -> tuple[Any, ...]:
         prepared.match_reason,
         prepared.match_rules_version,
         list(reason_codes) if reason_codes is not None else None,
+        facets.role_family if facets else None,
+        list(facets.zones) if facets else [],
+        facets.level if facets else None,
+        facets.min_years if facets else None,
+        facets.version if facets else None,
     )
 
 

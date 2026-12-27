@@ -62,6 +62,14 @@ migradores simultáneos; si ya está ocupado, el segundo falla sin esperar.
 Si no existe tracking pero el schema ya contiene tablas, el modo normal se
 niega a ejecutar SQL y exige revisar si corresponde hacer baseline.
 
+También puedes aplicarlas desde GitHub: **Actions → Apply database migrations →
+Run workflow**, sobre `main`. Usa el secreto `DATABASE_URL`, aplica solo las
+pendientes y se puede repetir.
+
+La web detecta si la `007` está aplicada: hasta entonces oculta los filtros de
+zona, puesto y experiencia. El pipeline sí la necesita: aplícala antes de su
+siguiente ejecución. Los datos nuevos aparecen tras esa ingesta.
+
 ### Base existente sin tracking
 
 La base de producción ya tiene `001`–`004` aplicadas manualmente. Tras revisar

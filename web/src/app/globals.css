@@ -203,8 +203,12 @@ textarea {
 
 @media (min-width: 850px) {
   .filter-panel {
-    flex-direction: row;
+    flex-flow: row wrap;
     align-items: center;
+  }
+
+  .filter-panel .search-field {
+    flex: 1 1 100%;
   }
 }
 
@@ -411,6 +415,15 @@ textarea {
   font-size: 10px;
   font-weight: 700;
   color: #2f4fb8;
+}
+
+.openings-badge {
+  border-radius: 9999px;
+  background: #f3f5f7;
+  padding: 4px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #475467;
 }
 
 .job-title {

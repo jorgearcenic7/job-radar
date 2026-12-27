@@ -2,7 +2,11 @@ import "server-only";
 
 import type { RadarOffer, RadarOfferKey } from "@/features/ats/presentation/radar-offer";
 import { db } from "@/lib/db";
-import { PAGE_SIZE, type JobFilters } from "@/lib/job-search";
+import {
+  jobFilterCondition,
+  PAGE_SIZE,
+  type JobFilters,
+} from "@/lib/job-search";
 
 // Ofertas sin ver en este tiempo respecto a la última ingesta pertenecen a
 // fuentes que fallan: su enlace ya no está verificado. Mantener sincronizado
@@ -10,16 +14,25 @@ import { PAGE_SIZE, type JobFilters } from "@/lib/job-search";
 const STALE_AFTER_DAYS = 7;
 const NEW_JOB_DAYS = 3;
 
-// Condiciones de los filtros del usuario. Ocupan siempre $1-$4 en el orden de
-// filterParams(); cada consulta numera a partir de $5 sus propios parámetros.
-const USER_FILTERS_SQL = `
-  ($1 = '' OR strpos(lower(title), lower($1)) > 0)
-  AND ($2 = '' OR company = $2)
-  AND ($3 = '' OR $3 = ANY(COALESCE(countries, ARRAY[]::text[])))
-  AND ($4::boolean = false OR selected = true)`;
+let facetColumnsExist = false;
 
-function filterParams(filters: JobFilters): [string, string, string, boolean] {
-  return [filters.q, filters.company, filters.country, filters.selected];
+/**
+ * Indica si la migración 007 ya está aplicada. La web se publica al fusionar y
+ * la migración es manual: hasta entonces se ocultan los filtros nuevos.
+ */
+async function hasFacetColumns(): Promise<boolean> {
+  if (!facetColumnsExist) {
+    const { rows } = await db.query<{ exists: boolean }>(
+      `SELECT EXISTS (
+        SELECT 1 FROM pg_attribute
+        WHERE attrelid = to_regclass('jobs')
+          AND attname = 'facets_version'
+          AND NOT attisdropped
+      ) AS exists`,
+    );
+    facetColumnsExist = rows[0].exists;
+  }
+  return facetColumnsExist;
 }
 
 export type Job = {
@@ -34,6 +47,10 @@ export type Job = {
   selected: boolean;
   match_status: string | null;
   is_new: boolean;
+  /** Vacantes de la misma empresa y título agrupadas en esta ficha. */
+  openings: number;
+  /** Ubicaciones distintas del grupo, sin repetir. */
+  locations: string[];
 };
 
 export type JobBoard = {
@@ -42,7 +59,9 @@ export type JobBoard = {
   selectedJobs: number;
   companies: string[];
   countries: string[];
+  /** Fichas, con las vacantes repetidas ya agrupadas. */
   totalResults: number;
+  hasFacets: boolean;
   jobs: Job[];
 };
 
@@ -77,8 +96,18 @@ export async function getJobBoard(
     WHERE active = true`,
     [STALE_AFTER_DAYS],
   );
+  const hasFacets = await hasFacetColumns();
   const { cutoff, seconds_since_update: secondsSinceUpdate } =
     freshness.rows[0];
+
+  const countCondition = jobFilterCondition(filters, {
+    firstParam: 2,
+    withFacets: hasFacets,
+  });
+  const listCondition = jobFilterCondition(filters, {
+    firstParam: 5,
+    withFacets: hasFacets,
+  });
 
   const [summary, companies, countries, resultCount, results] =
     await Promise.all([
@@ -114,14 +143,16 @@ export async function getJobBoard(
       ),
 
       db.query<{ total: number }>(
-        `SELECT COUNT(*)::int AS total
+        `SELECT COUNT(DISTINCT (company, lower(title)))::int AS total
         FROM jobs
         WHERE active = true
-          AND last_seen_at >= $5
-          AND ${USER_FILTERS_SQL}`,
-        [...filterParams(filters), cutoff],
+          AND last_seen_at >= $1
+          AND ${countCondition.sql}`,
+        [cutoff, ...countCondition.params],
       ),
 
+      // Una empresa publica el mismo puesto una vez por ciudad o por vacante:
+      // se muestra la más reciente con el resto agrupado.
       db.query<Job>(
         `SELECT
           source,
@@ -134,16 +165,31 @@ export async function getJobBoard(
           experience_text,
           selected,
           match_status,
-          first_seen_at >= CURRENT_TIMESTAMP - make_interval(days => $8)
-            AS is_new
-        FROM jobs
-        WHERE active = true
-          AND last_seen_at >= $7
-          AND ${USER_FILTERS_SQL}
+          first_seen_at >= CURRENT_TIMESTAMP - make_interval(days => $4)
+            AS is_new,
+          openings,
+          locations
+        FROM (
+          SELECT
+            *,
+            (COUNT(*) OVER same_role)::int AS openings,
+            ARRAY_REMOVE(ARRAY_AGG(location) OVER same_role, NULL)
+              AS locations,
+            ROW_NUMBER() OVER (
+              PARTITION BY company, lower(title)
+              ORDER BY selected DESC, first_seen_at DESC, source_job_id
+            ) AS position
+          FROM jobs
+          WHERE active = true
+            AND last_seen_at >= $1
+            AND ${listCondition.sql}
+          WINDOW same_role AS (PARTITION BY company, lower(title))
+        ) AS grouped
+        WHERE position = 1
         ORDER BY selected DESC, company, title, source_job_id
-        LIMIT $5
-        OFFSET $6`,
-        [...filterParams(filters), PAGE_SIZE, offset, cutoff, NEW_JOB_DAYS],
+        LIMIT $2
+        OFFSET $3`,
+        [cutoff, PAGE_SIZE, offset, NEW_JOB_DAYS, ...listCondition.params],
       ),
     ]);
 
@@ -154,6 +200,10 @@ export async function getJobBoard(
     companies: companies.rows.map((row) => row.company),
     countries: countries.rows.map((row) => row.country),
     totalResults: resultCount.rows[0].total,
-    jobs: results.rows,
+    hasFacets,
+    jobs: results.rows.map((job) => ({
+      ...job,
+      locations: [...new Set(job.locations)],
+    })),
   };
 }

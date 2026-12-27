@@ -41,6 +41,15 @@ function MatchBadge({ status }: { status: string | null }) {
   );
 }
 
+const MAX_LOCATIONS = 3;
+
+function describeLocations({ locations }: Job): string {
+  if (locations.length === 0) return "Ubicación no indicada";
+  const shown = locations.slice(0, MAX_LOCATIONS).join(" · ");
+  const hidden = locations.length - MAX_LOCATIONS;
+  return hidden > 0 ? `${shown} y ${hidden} más` : shown;
+}
+
 function JobCard({ job }: { job: Job }) {
   return (
     <article className={`job-card ${job.selected ? "job-card-selected" : ""}`}>
@@ -49,13 +58,16 @@ function JobCard({ job }: { job: Job }) {
           <span className="company-name">{job.company}</span>
           {job.selected && <MatchBadge status={job.match_status} />}
           {job.is_new && <span className="new-badge">Nueva</span>}
+          {job.openings > 1 && (
+            <span className="openings-badge">{job.openings} vacantes</span>
+          )}
         </div>
 
         <h3 className="job-title">{job.title}</h3>
 
         <div className="job-meta">
           <LocationIcon />
-          <span>{job.location || "Ubicación no indicada"}</span>
+          <span>{describeLocations(job)}</span>
         </div>
 
         {(job.salary_text || job.experience_text) && (

@@ -9,7 +9,7 @@ try:
 except ModuleNotFoundError:
     psycopg = None
 
-from job_radar.domain import Job, PreparedJob
+from job_radar.domain import Job, JobFacets, PreparedJob
 from job_radar.matching import (
     MATCH_RULES_VERSION,
     MatchReasonCode,
@@ -670,6 +670,7 @@ class LifecycleWithoutDatabaseTests(unittest.TestCase):
             match_reason="human reason",
             match_rules_version=7,
             match_reason_codes=("CODE",),
+            facets=JobFacets("software", ("madrid", "remote"), "mid", 2, 1),
         )
         rejected = PreparedJob(
             job=self.make_job("job-2"),
@@ -693,12 +694,13 @@ class LifecycleWithoutDatabaseTests(unittest.TestCase):
                     SOURCE, "job-1", COMPANY, job.title, job.location,
                     ["Spain"], job.url, job.description, None,
                     job.experience_text, True, "Stretch", "human reason",
-                    7, ["CODE"],
+                    7, ["CODE"], "software", ["madrid", "remote"], "mid", 2, 1,
                 ),
                 (
                     SOURCE, "job-2", COMPANY, job.title, job.location,
                     [], rejected.job.url, job.description, None,
                     job.experience_text, False, None, None, None, None,
+                    None, [], None, None, None,
                 ),
             ],
         )

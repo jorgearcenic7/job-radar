@@ -61,6 +61,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             filters={filters}
             companies={board.companies}
             countries={board.countries}
+            hasFacets={board.hasFacets}
           />
 
           <div className="mt-5 flex items-center gap-2 text-xs text-slate-500">

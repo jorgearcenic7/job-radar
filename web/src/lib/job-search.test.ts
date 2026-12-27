@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   DEFAULT_COUNTRY,
   hasActiveFilters,
+  jobFilterCondition,
   jobSearchHref,
   parseFilters,
   parsePage,
@@ -14,6 +15,9 @@ const DEFAULT_FILTERS: JobFilters = {
   q: "",
   company: "",
   country: DEFAULT_COUNTRY,
+  zone: "",
+  family: "",
+  reachable: false,
   selected: false,
 };
 
@@ -104,6 +108,9 @@ test("jobSearchHref omite la página 1 y conserva el orden de parámetros", () =
     q: "data engineer",
     company: "Perk (TravelPerk)",
     country: "Spain",
+    zone: "",
+    family: "",
+    reachable: false,
     selected: true,
   };
 
@@ -131,6 +138,9 @@ test("parseFilters y jobSearchHref son simétricos", () => {
     q: "analytics",
     company: "Ebury",
     country: "",
+    zone: "asturias",
+    family: "ai_ml",
+    reachable: true,
     selected: true,
   };
   const params = Object.fromEntries(
@@ -139,4 +149,39 @@ test("parseFilters y jobSearchHref son simétricos", () => {
 
   assert.deepEqual(parseFilters(params), filters);
   assert.equal(parsePage(params.page), 3);
+});
+
+test("parseFilters distingue zonas de países y descarta valores ajenos", () => {
+  const madrid = parseFilters({ country: "zone:madrid", family: "software" });
+  assert.equal(madrid.zone, "madrid");
+  assert.equal(madrid.country, "");
+  assert.equal(madrid.family, "software");
+
+  const unknown = parseFilters({ country: "zone:toString", family: "ventas" });
+  assert.equal(unknown.zone, "");
+  assert.equal(unknown.family, "");
+});
+
+test("jobFilterCondition numera solo los filtros activos", () => {
+  const none = jobFilterCondition(
+    { ...DEFAULT_FILTERS, country: "" },
+    { firstParam: 2, withFacets: true },
+  );
+  assert.deepEqual(none, { sql: "TRUE", params: [] });
+
+  const { sql, params } = jobFilterCondition(
+    { ...DEFAULT_FILTERS, q: "data", country: "", zone: "remote", reachable: true },
+    { firstParam: 5, withFacets: true },
+  );
+  assert.deepEqual(params, ["data", "remote", 3]);
+  assert.match(sql, /\$5::text[\s\S]*\$6 = ANY\(zones\)[\s\S]*<= \$7/);
+});
+
+test("jobFilterCondition no usa columnas que aún no existen", () => {
+  const { sql, params } = jobFilterCondition(
+    { ...DEFAULT_FILTERS, zone: "madrid", family: "ai_ml", reachable: true },
+    { firstParam: 1, withFacets: false },
+  );
+  assert.deepEqual(params, ["Spain"]);
+  assert.doesNotMatch(sql, /zones|role_family|min_years/);
 });
