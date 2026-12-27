@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RadarLogo } from "@/components/radar-logo";
+import { isPanelConfigured } from "@/features/panel/db";
 
 export function RadarNavigation({
   current,
   children,
 }: {
-  current: "radar" | "ats";
+  current: "radar" | "ats" | "panel";
   children?: ReactNode;
 }) {
   return (
@@ -22,6 +23,11 @@ export function RadarNavigation({
         <Link href="/ats" aria-current={current === "ats" ? "page" : undefined} className="radar-nav-link">
           ATS
         </Link>
+        {isPanelConfigured && (
+          <Link href="/panel" prefetch={false} aria-current={current === "panel" ? "page" : undefined} className="radar-nav-link">
+            Mi panel
+          </Link>
+        )}
       </div>
       {children && <div className="basis-full sm:basis-auto">{children}</div>}
     </nav>

@@ -25,6 +25,7 @@ enviar coincidencias por Resend.
 | Correo | `job_radar/notifications/` |
 | Schema y migraciones | `sql/` |
 | Aplicación web | `web/` |
+| Panel privado (ADR 0005) | `web/src/features/panel/` |
 | CI y ejecución programada | `.github/workflows/` |
 
 Para cualquier cambio bajo `web/`, lee además `web/AGENTS.md`. Sus reglas de
@@ -43,6 +44,8 @@ Next.js son específicas y no se duplican aquí.
 - Mantén SQL parametrizado. Todo cambio de schema requiere una migración nueva,
   incremental y posterior al último número en `sql/`; nunca edites una
   migración histórica aplicada, porque su checksum es inmutable.
+- El panel es privado: cada página, acción y ruta empieza por `requireUser()` y
+  toda consulta filtra por su `user_id`. El CV no se envía al servidor.
 - No añadas secretos, `.env`, datos personales ni credenciales. La web debe
   seguir usando variables server-side sin prefijo `NEXT_PUBLIC_`.
 - Conserva la semántica de fuentes `required`, opcionales y `catch_all`; revisa

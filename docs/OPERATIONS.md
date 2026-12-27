@@ -33,6 +33,8 @@ token del propio workflow. Si alguna vez aparece desactivado, reactívalo desde
 | --- | --- | --- |
 | `DATABASE_URL` | Pipeline, migrador, health, feedback; fallback web fuera de Vercel | Conexión PostgreSQL. |
 | `WEB_DATABASE_URL` | Web | Obligatoria cuando `VERCEL=1`; preferida siempre. |
+| `APP_DATABASE_URL` | Panel privado | Rol con escritura solo en el schema `personal`. Sin ella no hay panel. |
+| `PANEL_SETUP_CODE` | Panel privado | Código para crear cuentas. Retirarlo cierra el alta. |
 | `RESEND_API_KEY` | Pipeline | Sin ella la notificación local se omite; el workflow la exige. |
 | `NOTIFICATION_EMAIL` | Pipeline | Requerida si hay API key y por el workflow. |
 | `NOTIFICATION_FROM` | Pipeline | Opcional; fallback a `Job Radar <onboarding@resend.dev>`. |
@@ -297,6 +299,31 @@ se pueden confirmar desde este código.
 Esta sección explica cómo comprobar lo que el repositorio no puede garantizar.
 No afirma que nada de esto esté configurado: hazlo con acceso a Neon, Vercel y
 GitHub, y anota la fecha de la última verificación.
+
+### Activar el panel privado
+
+1. Aplica las migraciones pendientes.
+2. En el editor SQL de Neon, con el rol propietario, crea el rol del panel.
+   Sustituye la contraseña por una generada y no la guardes en el repo:
+
+   ```sql
+   CREATE ROLE job_radar_app LOGIN PASSWORD 'CAMBIAR';
+   GRANT USAGE ON SCHEMA personal TO job_radar_app;
+   GRANT SELECT, INSERT, UPDATE, DELETE
+     ON ALL TABLES IN SCHEMA personal TO job_radar_app;
+   ALTER DEFAULT PRIVILEGES IN SCHEMA personal
+     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO job_radar_app;
+   ```
+
+3. En Vercel, añade `APP_DATABASE_URL` (la conexión con ese rol) y
+   `PANEL_SETUP_CODE` (un código largo inventado por ti), como sensibles y solo
+   en **Production**. Vuelve a desplegar.
+4. Abre `/panel/alta` y crea las cuentas, dos como máximo.
+5. Retira `PANEL_SETUP_CODE` y vuelve a desplegar.
+
+Para borrar una cuenta con todos sus datos:
+`DELETE FROM personal.users WHERE username = '…';`. Si se olvida la contraseña,
+borra la cuenta y créala de nuevo, o sustituye `password_hash`.
 
 ### Rol de solo lectura de `WEB_DATABASE_URL`
 
