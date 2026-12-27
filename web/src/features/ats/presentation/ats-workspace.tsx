@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { loadCv } from "@/features/panel/cv/cv-store";
 import {
   acceptAttribute, extractionCaution, formatMegabytes, importLimits, issueMessage,
 } from "../cv-import/index.ts";
@@ -17,9 +18,23 @@ const progressLabels = {
   advanced: "Revisando evidencias con Qwen…",
 };
 
-export function AtsWorkspace({ offer, offerNotice }: { offer: RadarOffer | null; offerNotice?: string }) {
+export function AtsWorkspace({ offer, offerNotice, cvOwner }: {
+  offer: RadarOffer | null;
+  offerNotice?: string;
+  /** Cuenta con la sesión abierta: su CV guardado en este navegador se propone al entrar. */
+  cvOwner?: string;
+}) {
   const ats = useAtsReview();
   const cv = useCvInput(ats.reset);
+  const { restore } = cv;
+  useEffect(() => {
+    if (!cvOwner) return;
+    let active = true;
+    void loadCv(cvOwner).then((stored) => {
+      if (active && stored) restore(stored.text, stored.fileName);
+    });
+    return () => { active = false; };
+  }, [cvOwner, restore]);
   const [offerText, setOfferText] = useState(offer?.description ?? "");
   const [submitted, setSubmitted] = useState(false);
   const cvField = useRef<HTMLTextAreaElement>(null);

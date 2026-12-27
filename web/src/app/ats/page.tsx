@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { RadarNavigation } from "@/components/radar-navigation";
 import { AtsWorkspace } from "@/features/ats/presentation/ats-workspace";
 import { readRadarOfferKey, type RadarOffer } from "@/features/ats/presentation/radar-offer";
+import { currentUser } from "@/features/panel/auth/session";
 import { getRadarOfferForAts } from "@/lib/jobs";
 
 export const metadata: Metadata = {
@@ -44,7 +45,7 @@ export default async function AtsPage({ searchParams }: PageProps<"/ats">) {
         </div>
       </div>
       <div className="relative z-10 mx-auto -mt-7 max-w-6xl px-5 pb-16 sm:-mt-8 sm:px-8">
-        <AtsWorkspace key={key ? JSON.stringify(key) : "manual"} offer={offer} offerNotice={offerNotice} />
+        <AtsWorkspace key={key ? JSON.stringify(key) : "manual"} offer={offer} offerNotice={offerNotice} cvOwner={(await currentUser())?.id} />
       </div>
     </main>
   );
