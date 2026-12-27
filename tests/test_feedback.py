@@ -80,6 +80,8 @@ class FeedbackRepositoryTests(unittest.TestCase):
 
         with psycopg.connect(TEST_DATABASE_URL) as connection:
             with connection.cursor() as cursor:
+                # `personal` tiene nombre fijo: el search_path no lo aísla.
+                cursor.execute("DROP SCHEMA IF EXISTS personal CASCADE")
                 cursor.execute(
                     sql.SQL("CREATE SCHEMA {}").format(
                         sql.Identifier(cls.schema)
@@ -104,6 +106,8 @@ class FeedbackRepositoryTests(unittest.TestCase):
 
         with psycopg.connect(TEST_DATABASE_URL) as connection:
             with connection.cursor() as cursor:
+                # `personal` tiene nombre fijo: el search_path no lo aísla.
+                cursor.execute("DROP SCHEMA IF EXISTS personal CASCADE")
                 cursor.execute(
                     sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(
                         sql.Identifier(cls.schema)
