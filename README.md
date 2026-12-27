@@ -1,13 +1,14 @@
 # Job Radar
 
-Job Radar agrega ofertas de Data Engineering directamente desde career sites,
-las normaliza, aplica reglas de matching explícitas y mantiene su ciclo de vida
-en PostgreSQL. El resultado se consulta en una aplicación web y puede enviarse
-por correo al terminar cada ingesta.
+Job Radar reúne ofertas de Data Engineering directamente desde las webs de las
+empresas y analiza cómo encaja tu CV con cada una. Un pipeline en Python las
+normaliza, las clasifica con reglas explícitas y mantiene su ciclo de vida en
+PostgreSQL. La web permite consultarlas y comparar tu CV sin subirlo a ningún
+servidor.
 
-### [Abrir la demo →](https://job-radar-snowy.vercel.app)
+### [Abrir la demo →](https://job-radar-snowy.vercel.app) · [Analizar un CV →](https://job-radar-snowy.vercel.app/ats)
 
-![Dashboard de Job Radar](docs/assets/job-radar-dashboard.png)
+![Resultado del análisis de un CV ficticio en Job Radar, con requisitos y evidencias](web/src/app/opengraph-image.png)
 
 [![Automated Tests](https://github.com/jorgearcenic7/job-radar/actions/workflows/tests.yml/badge.svg)](https://github.com/jorgearcenic7/job-radar/actions/workflows/tests.yml)
 [![CodeQL](https://github.com/jorgearcenic7/job-radar/actions/workflows/codeql.yml/badge.svg)](https://github.com/jorgearcenic7/job-radar/actions/workflows/codeql.yml)
@@ -33,9 +34,36 @@ abierta. Job Radar automatiza ese trabajo sin ocultar la decisión:
 - conserva ofertas nuevas, actualizadas, cerradas y reactivadas;
 - evita cierres masivos cuando un ATS devuelve un snapshot vacío o anómalo;
 - registra métricas por ingesta y por fuente;
-- publica solo ofertas activas en una web con búsqueda y filtros.
+- publica solo ofertas activas en una web con búsqueda y filtros;
+- compara tu CV con una oferta, requisito a requisito, y muestra las evidencias.
+
+## Análisis de tu CV
+
+Cada oferta del radar tiene un botón «Analizar mi CV». También puedes abrir
+[`/ats`](https://job-radar-snowy.vercel.app/ats) y pegar cualquier descripción.
+
+- **Entrada:** texto, PDF, DOCX o TXT. El archivo se lee en el navegador.
+- **Resultado:** un porcentaje de compatibilidad, el estado de cada requisito,
+  las frases del CV que lo respaldan y recomendaciones de mejora.
+- **Reglas primero:** un motor determinista en TypeScript calcula estados y
+  puntos. La IA nunca los cambia.
+- **IA local:** `multilingual-e5-small` se ejecuta en un Web Worker y propone
+  frases relacionadas para los requisitos sin acreditar. De forma opcional,
+  Qwen3 4B puede hacer una segunda revisión mediante Ollama en tu equipo.
+- **Citas literales:** una propuesta solo se acepta si la frase aparece tal cual
+  en el CV.
+
+El CV no se envía al servidor de Job Radar ni se guarda. Si activas Qwen, el
+navegador envía fragmentos a Ollama en `127.0.0.1`. El diseño está en el
+[ADR 0003](docs/adr/0003-hybrid-ats-review.md) y la instalación en la
+[guía de Ollama](docs/ATS-OLLAMA.md).
+
+El porcentaje es orientativo: no reproduce el algoritmo de ningún ATS comercial
+ni predice una decisión de selección.
 
 ## Arquitectura y flujo
+
+![Dashboard de Job Radar](docs/assets/job-radar-dashboard.png)
 
 ```mermaid
 flowchart LR
@@ -44,6 +72,7 @@ flowchart LR
     C --> D[Matching y países]
     D --> E[(PostgreSQL)]
     E --> F[Next.js]
+    F --> I[Análisis del CV en el navegador]
     E --> G[Correo Resend]
     H[GitHub Actions] --> B
 ```
@@ -118,7 +147,8 @@ matches, salud del snapshot y errores. Los logs replican esas métricas con
 La aplicación `web/` es un Server Component dinámico de Next.js. Consulta
 PostgreSQL desde el servidor, muestra solo ofertas activas y ofrece búsqueda
 por título, empresa, país, coincidencias y paginación de 20 resultados. España
-es el filtro inicial.
+es el filtro inicial. La página `/ats` lee en el servidor solo la oferta elegida;
+el análisis del CV ocurre en el navegador.
 
 La web exige `WEB_DATABASE_URL` en Vercel; fuera de Vercel admite
 `DATABASE_URL` como alternativa. El código no puede garantizar los privilegios
@@ -148,6 +178,7 @@ Consulta estados, diagnóstico y configuración operativa en
 | Pipeline | Python 3.12, Psycopg 3.3.6, geonamescache 3.0.2 |
 | Datos | PostgreSQL 17 en Compose y CI; SQL versionado en `sql/` |
 | Web | Next.js 16.5.3, React 19.3.0, TypeScript 5.9.3, Tailwind CSS 4.3.3, node-postgres 8.23.1 |
+| Análisis de CV | PDF.js, mammoth, ONNX Runtime Web, `multilingual-e5-small`; Qwen3 4B con Ollama, opcional |
 | Automatización | Docker, GitHub Actions, Dependabot, CodeQL y Dependency Review |
 | Despliegue web | Vercel-compatible; la demo enlazada usa un dominio `vercel.app` |
 
