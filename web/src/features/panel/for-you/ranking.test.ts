@@ -30,6 +30,7 @@ const fit = (percentage: number | null, representative = true): Fit => ({
   representative,
   supported: [],
   missing: [],
+  gaps: [],
 });
 
 test("compara puestos por palabras completas, sin acentos ni orden", () => {

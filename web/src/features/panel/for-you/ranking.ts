@@ -26,6 +26,8 @@ export type Fit = {
   /** Requisitos con respaldo en el CV y sin él, para explicar el porcentaje. */
   supported: string[];
   missing: string[];
+  /** Conocimientos e idiomas sin respaldo en el CV, completos y sin repetir. */
+  gaps: string[];
 };
 
 export type Targets = { titles: string[]; families: string[] };

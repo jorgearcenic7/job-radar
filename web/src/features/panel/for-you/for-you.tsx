@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { panelOfferHref } from "../apply/application-form";
 
 import { setOfferHidden } from "./actions";
+import { commonGaps } from "./gaps";
 import { candidateKey, offerIdentity, type Candidate, type Fit, type Targets } from "./ranking";
 import { useRanking } from "./use-ranking";
 
@@ -55,6 +56,32 @@ function CandidateRow({ candidate, fit, onHide }: { candidate: Candidate; fit?: 
         </button>
       </div>
     </li>
+  );
+}
+
+function CommonGaps({ candidates, fits }: { candidates: Candidate[]; fits: ReadonlyMap<string, Fit> }) {
+  const { compared, gaps } = commonGaps(candidates, fits);
+  if (gaps.length === 0) return null;
+
+  return (
+    <section aria-labelledby="gaps-heading" className="panel-card">
+      <h2 id="gaps-heading" className="panel-heading">Lo que más te piden y no está en tu CV</h2>
+      <p className="panel-note mt-1">
+        De las {compared} ofertas comparadas. Si lo sabes, añádelo a tu CV; si no, ya sabes qué
+        aprender antes.
+      </p>
+      <ul className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+        {gaps.map(({ label, offers }) => (
+          <li key={label} className="text-sm">
+            <span className="flex justify-between gap-3">
+              <strong className="break-words">{label}</strong>
+              <span className="shrink-0 text-slate-600">{offers} ofertas</span>
+            </span>
+            <progress aria-hidden="true" className="panel-bar mt-1.5" value={offers} max={compared} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -129,6 +156,8 @@ export function ForYou({ userId, candidates, targets }: { userId: string; candid
           </button>
         )}
       </section>
+
+      <CommonGaps candidates={ranked} fits={fits} />
 
       {canSuggest && (
         <section aria-labelledby="ai-heading" className="panel-card">
