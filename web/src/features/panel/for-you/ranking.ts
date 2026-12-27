@@ -33,6 +33,10 @@ export type Targets = { titles: string[]; families: string[] };
 export const candidateKey = ({ source, job }: Pick<Candidate, "source" | "job">) =>
   JSON.stringify([source, job]);
 
+/** La misma vacante publicada en varias ciudades cuenta como una. */
+export const offerIdentity = ({ company, title }: Pick<Candidate, "company" | "title">) =>
+  JSON.stringify([company, title].map((text) => text.trim().toLowerCase()));
+
 const words = (text: string) =>
   text
     .toLowerCase()

@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { requireUser } from "@/features/panel/auth/session";
 import { ForYou } from "@/features/panel/for-you/for-you";
+import { showHiddenOffers } from "@/features/panel/for-you/actions";
+import { countHidden, withoutSeen } from "@/features/panel/for-you/hidden-offers";
 import { getCandidates } from "@/features/panel/for-you/repository";
 import { canSearch } from "@/features/panel/profile/profile";
 import { getProfile } from "@/features/panel/profile/repository";
@@ -22,13 +24,26 @@ export default async function PanelPage() {
     );
   }
 
+  const [candidates, hidden] = await Promise.all([
+    getCandidates(profile).then((found) => withoutSeen(user.id, found)),
+    countHidden(user.id),
+  ]);
+
   return (
     <main>
       <ForYou
+        // Al recuperarlas, la lista empieza de cero y olvida las recién ocultas.
+        key={hidden}
         userId={user.id}
-        candidates={await getCandidates(profile)}
+        candidates={candidates}
         targets={{ titles: profile.targetTitles, families: profile.targetFamilies }}
       />
+      {hidden > 0 && (
+        <form action={showHiddenOffers} className="panel-note mt-8 flex flex-wrap items-center gap-x-2">
+          {hidden === 1 ? "Has ocultado 1 oferta." : `Has ocultado ${hidden} ofertas.`}
+          <button className="panel-quiet">Volver a mostrarlas</button>
+        </form>
+      )}
     </main>
   );
 }

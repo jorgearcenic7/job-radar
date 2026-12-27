@@ -5,6 +5,7 @@ import {
   candidateKey,
   closest,
   matchesTargets,
+  offerIdentity,
   orderByFit,
   splitByTargets,
   type Candidate,
@@ -75,4 +76,10 @@ test("a igualdad, primero las nuevas", () => {
   const old = candidate("a");
   const recent = candidate("b", { isNew: true });
   assert.deepEqual(orderByFit([old, recent], new Map()), [recent, old]);
+});
+
+test("la misma vacante en otra ciudad se reconoce por empresa y puesto", () => {
+  const madrid = { company: "Faro Labs", title: "Data Engineer" };
+  assert.equal(offerIdentity(madrid), offerIdentity({ company: "faro labs ", title: "DATA ENGINEER" }));
+  assert.notEqual(offerIdentity(madrid), offerIdentity({ ...madrid, title: "AI Engineer" }));
 });

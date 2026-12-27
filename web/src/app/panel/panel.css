@@ -110,3 +110,16 @@
 .panel-message-error {
   color: #b42318;
 }
+
+.panel-toast {
+  display: flex;
+  max-width: calc(100vw - 40px);
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  border-radius: 10px;
+  background: #101828;
+  padding: 2px 8px 2px 16px;
+  font-size: 13px;
+  color: white;
+}

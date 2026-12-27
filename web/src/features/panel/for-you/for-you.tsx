@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
 import { panelOfferHref } from "../apply/application-form";
 
-import { candidateKey, type Candidate, type Fit, type Targets } from "./ranking";
+import { setOfferHidden } from "./actions";
+import { candidateKey, offerIdentity, type Candidate, type Fit, type Targets } from "./ranking";
 import { useRanking } from "./use-ranking";
 
 const PAGE = 15;
@@ -25,7 +26,7 @@ function FitSummary({ fit }: { fit: Fit }) {
   );
 }
 
-function CandidateRow({ candidate, fit }: { candidate: Candidate; fit?: Fit }) {
+function CandidateRow({ candidate, fit, onHide }: { candidate: Candidate; fit?: Fit; onHide: () => void }) {
   const { company, title, locations, minYears, salary, isNew, source, job } = candidate;
   const details = [
     locations.slice(0, 3).join(" · ") || "Ubicación no indicada",
@@ -45,15 +46,56 @@ function CandidateRow({ candidate, fit }: { candidate: Candidate; fit?: Fit }) {
         <p className="mt-1.5 text-[13px] text-slate-500">{details.join(" · ")}</p>
         {fit && <FitSummary fit={fit} />}
       </div>
-      <Link href={panelOfferHref(source, job)} prefetch={false} className="ats-quiet-button shrink-0 self-start sm:self-center" aria-label={`Preparar la solicitud de ${title} en ${company}`}>
-        Preparar solicitud
-      </Link>
+      <div className="flex shrink-0 items-center gap-2 self-start sm:flex-col sm:self-center">
+        <Link href={panelOfferHref(source, job)} prefetch={false} className="ats-quiet-button" aria-label={`Preparar la solicitud de ${title} en ${company}`}>
+          Preparar solicitud
+        </Link>
+        <button type="button" className="panel-quiet px-2" aria-label={`No me interesa ${title} en ${company}`} onClick={onHide}>
+          No me interesa
+        </button>
+      </div>
     </li>
   );
 }
 
+/** Ofertas descartadas en esta visita. Se quitan al momento y se puede deshacer. */
+function useHidden() {
+  const [hidden, setHidden] = useState<Candidate[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [, startTransition] = useTransition();
+  const last = hidden.at(-1);
+
+  const change = (candidate: Candidate, hide: boolean) => {
+    const without = (list: Candidate[]) => list.filter((item) => item !== candidate);
+    const next = (list: Candidate[]) => (hide ? [...list, candidate] : without(list));
+    const undo = (list: Candidate[]) => (hide ? without(list) : [...list, candidate]);
+    setHidden(next);
+    setFailed(false);
+    startTransition(async () => {
+      try {
+        await setOfferHidden({ company: candidate.company, title: candidate.title }, hide);
+      } catch {
+        setHidden(undo);
+        setFailed(true);
+      }
+    });
+  };
+
+  return {
+    last,
+    failed,
+    isHidden: (candidate: Candidate) =>
+      hidden.some((item) => offerIdentity(item) === offerIdentity(candidate)),
+    hide: (candidate: Candidate) => change(candidate, true),
+    restore: (candidate: Candidate) => change(candidate, false),
+  };
+}
+
 export function ForYou({ userId, candidates, targets }: { userId: string; candidates: Candidate[]; targets: Targets }) {
-  const { cv, comparing, failed, fits, ranked, suggested, canSuggest, ai, suggest } = useRanking(userId, candidates, targets);
+  const { cv, comparing, failed, fits, canSuggest, ai, suggest, ...ranking } = useRanking(userId, candidates, targets);
+  const { last, isHidden, hide, restore, failed: hideFailed } = useHidden();
+  const ranked = ranking.ranked.filter((candidate) => !isHidden(candidate));
+  const suggested = ranking.suggested.filter((candidate) => !isHidden(candidate));
   const [visible, setVisible] = useState(PAGE);
 
   return (
@@ -77,7 +119,7 @@ export function ForYou({ userId, candidates, targets }: { userId: string; candid
         {ranked.length > 0 && (
           <ul className="job-list">
             {ranked.slice(0, visible).map((candidate) => (
-              <CandidateRow key={candidateKey(candidate)} candidate={candidate} fit={fits.get(candidateKey(candidate))} />
+              <CandidateRow key={candidateKey(candidate)} candidate={candidate} fit={fits.get(candidateKey(candidate))} onHide={() => hide(candidate)} />
             ))}
           </ul>
         )}
@@ -103,11 +145,24 @@ export function ForYou({ userId, candidates, targets }: { userId: string; candid
           {ai === "unavailable" && <p role="alert" className="ats-error mt-5">La IA no está disponible en este navegador. El resto de ofertas no cambia.</p>}
           {ai === "ready" && (
             <ul className="mt-5 divide-y divide-slate-200">
-              {suggested.map((candidate) => <CandidateRow key={candidateKey(candidate)} candidate={candidate} />)}
+              {suggested.map((candidate) => <CandidateRow key={candidateKey(candidate)} candidate={candidate} onHide={() => hide(candidate)} />)}
             </ul>
           )}
         </section>
       )}
+
+      <div role="status" className="sticky bottom-4 justify-self-center">
+        {hideFailed ? (
+          <p className="panel-toast">No se pudo guardar. Vuelve a intentarlo.</p>
+        ) : last && (
+          <p className="panel-toast">
+            <span className="truncate">Oculta: {last.title}</span>
+            <button type="button" className="min-h-10 shrink-0 cursor-pointer px-2 font-semibold underline underline-offset-2" onClick={() => restore(last)}>
+              Deshacer
+            </button>
+          </p>
+        )}
+      </div>
     </div>
   );
 }
