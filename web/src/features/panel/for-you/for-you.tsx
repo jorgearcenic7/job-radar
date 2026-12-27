@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { radarOfferHref } from "@/features/ats/presentation/radar-offer";
+import { panelOfferHref } from "../apply/application-form";
 
 import { candidateKey, type Candidate, type Fit, type Targets } from "./ranking";
 import { useRanking } from "./use-ranking";
@@ -45,8 +45,8 @@ function CandidateRow({ candidate, fit }: { candidate: Candidate; fit?: Fit }) {
         <p className="mt-1.5 text-[13px] text-slate-500">{details.join(" · ")}</p>
         {fit && <FitSummary fit={fit} />}
       </div>
-      <Link href={radarOfferHref(source, job)} prefetch={false} className="ats-quiet-button shrink-0 self-start sm:self-center" aria-label={`Ver el análisis de ${title} en ${company}`}>
-        Ver análisis
+      <Link href={panelOfferHref(source, job)} prefetch={false} className="ats-quiet-button shrink-0 self-start sm:self-center" aria-label={`Preparar la solicitud de ${title} en ${company}`}>
+        Preparar solicitud
       </Link>
     </li>
   );

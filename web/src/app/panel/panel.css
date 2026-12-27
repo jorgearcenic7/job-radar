@@ -77,7 +77,8 @@
   font-weight: 500;
 }
 
-.panel-choice:has(:checked) {
+.panel-choice:has(:checked),
+.panel-choice[aria-pressed="true"] {
   border-color: var(--emerald-dark);
   background: var(--emerald-soft);
   color: var(--emerald-dark);

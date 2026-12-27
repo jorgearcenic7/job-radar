@@ -3,6 +3,8 @@ import type { LocalChatModel } from "./chat-model.ts";
 export const ollamaOrigin = "http://127.0.0.1:11434";
 export const ollamaModelName = "qwen3:4b-instruct";
 
+const reviewLimits = { context: 3072, output: 192 };
+
 class OllamaReviewError extends Error {
   readonly code: string;
 
@@ -85,7 +87,7 @@ export function createOllamaModel(fetcher: typeof fetch = fetch): LocalChatModel
   let verified = false;
   return {
     id: `ollama:${ollamaModelName}`,
-    async complete({ instructions, data, format, signal }) {
+    async complete({ instructions, data, format, signal, limits = reviewLimits }) {
       if (!verified) {
         await checkModel(AbortSignal.any([signal, AbortSignal.timeout(10_000)]), fetcher);
         verified = true;
@@ -102,7 +104,7 @@ export function createOllamaModel(fetcher: typeof fetch = fetch): LocalChatModel
           think: false,
           format,
           keep_alive: "1m",
-          options: { temperature: 0, num_ctx: 3072, num_batch: 128, num_predict: 192 },
+          options: { temperature: 0, num_ctx: limits.context, num_batch: 128, num_predict: limits.output },
         },
         signal,
         fetcher,
