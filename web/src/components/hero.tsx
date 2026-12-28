@@ -62,8 +62,8 @@ export function Hero({ secondsSinceUpdate }: HeroProps) {
           </h1>
 
           <p className="mt-5 max-w-xl text-sm leading-6 text-slate-400 sm:text-base">
-            Job Radar reúne y filtra automáticamente oportunidades de
-            ingeniería de datos en empresas de producto, software y FinTechs.
+            Job Radar reúne ofertas de datos, IA y software de las webs de
+            empleo de empresas de producto y fintech.
           </p>
         </div>
       </div>

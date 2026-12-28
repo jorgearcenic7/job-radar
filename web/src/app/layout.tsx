@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
 
@@ -8,10 +8,13 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "Job Radar · Data Engineering Opportunities",
+  title: "Job Radar · Ofertas de datos, IA y software",
   description:
-    "Monitor personal de oportunidades de Data Engineering en empresas de producto y software.",
+    "Ofertas de datos, IA y software publicadas en las webs de empleo de empresas de producto.",
+  appleWebApp: { capable: true, title: "Job Radar", statusBarStyle: "default" },
 };
+
+export const viewport: Viewport = { themeColor: "#080d1c" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

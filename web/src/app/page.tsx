@@ -76,7 +76,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
 
         <footer className="mt-14 flex flex-col justify-between gap-2 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row">
-          <p>Job Radar · Personal Data Engineering Job Monitor</p>
+          <p>Job Radar · Ofertas de datos, IA y software</p>
           <p>{PAGE_SIZE} ofertas por página</p>
         </footer>
       </div>
