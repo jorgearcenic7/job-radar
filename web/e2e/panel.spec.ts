@@ -140,6 +140,34 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
     expect((await (await news(hasta, `Bearer ${token}`)).json()).correo).toBeNull();
   });
 
+  await test.step("traer las ofertas de las alertas de LinkedIn", async () => {
+    const send = (authorization: string) =>
+      request.post("/panel/correo/alertas", {
+        headers: { authorization },
+        data: {
+          offers: [
+            { id: "101", date: new Date().toISOString(), text: "Data Analyst\nPuerto Claro\nMadrid\n" },
+            { id: "102", date: new Date().toISOString(), text: "AI Engineer\nLince\nEspaña\n" },
+            // Ya está en el radar, con descripción.
+            { id: "103", date: new Date().toISOString(), text: "Software Engineer\nCosta Norte\nGijón\n" },
+          ],
+        },
+      });
+    expect((await send("Bearer otro")).status()).toBe(401);
+    expect(await (await send(`Bearer ${token}`)).json()).toEqual({ recorded: 3 });
+
+    await page.goto("/panel");
+    const alerts = section(page, "De tus alertas de LinkedIn");
+    await expect(alerts.getByRole("listitem")).toHaveCount(2);
+    await expect(alerts.getByRole("link", { name: /Data Analyst/ })).toHaveAttribute(
+      "href", "https://www.linkedin.com/jobs/view/101/");
+    await alerts.getByRole("button", { name: "Guardar Data Analyst en Puerto Claro" }).click();
+    await expect(alerts.getByRole("listitem")).toHaveCount(1);
+
+    await page.goto("/panel/candidaturas");
+    await expect(page.getByLabel("Estado de Data Analyst en Puerto Claro")).toHaveValue("saved");
+  });
+
   await test.step("recordar el siguiente paso", async () => {
     await page.getByRole("button", { name: /En marcha/ }).click();
     const card = page.locator("li[id^=candidatura]").filter({ hasText: "Faro Pagos" });
@@ -183,7 +211,7 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
     await expect(page.getByText("Contraseña cambiada.")).toBeVisible();
 
     const data = await (await page.request.get("/panel/datos")).json();
-    expect(data.applications).toHaveLength(2);
+    expect(data.applications).toHaveLength(3);
     expect(JSON.stringify(data)).not.toMatch(/password|token|scrypt/i);
 
     await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
