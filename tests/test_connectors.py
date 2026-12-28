@@ -1035,7 +1035,7 @@ class NewCompanyConfigurationTests(unittest.TestCase):
                 self.assertEqual(registry.ASHBY_COMPANIES[company], slug)
 
         self.assertEqual(
-            len(registry.CONNECTORS),
+            len(registry.COMPANY_CONNECTORS),
             98 + len(greenhouse_companies) + len(ashby_companies),
         )
 
@@ -1146,7 +1146,7 @@ class NewCompanyConfigurationTests(unittest.TestCase):
         self.assertEqual(
             [
                 connector.company
-                for connector in registry.CONNECTORS
+                for connector in registry.COMPANY_CONNECTORS
                 if not connector.required
             ],
             [

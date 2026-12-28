@@ -617,7 +617,7 @@ class RetiredCompaniesTests(unittest.TestCase):
             calls.append("save_jobs") or (1, 0)
         )
 
-        def close_retired(companies):
+        def close_retired(companies, *, board_sources):
             calls.append(("close_retired", sorted(companies)))
             return 4
 
@@ -637,6 +637,32 @@ class RetiredCompaniesTests(unittest.TestCase):
         )
         self.assertEqual(exit_code, 1)
         send_match_notification.assert_called_once()
+
+    @patch.object(runner, "send_match_notification")
+    @patch.object(runner, "close_retired_companies")
+    @patch.object(runner, "save_board_jobs", return_value=(1, 0))
+    @patch.object(runner, "save_jobs")
+    def test_job_board_never_closes_by_absence(
+        self,
+        save_jobs,
+        save_board_jobs,
+        close_retired_companies,
+        _send_match_notification,
+    ):
+        repository = RecordingRunRepository()
+        board = StubConnector(company="Board", source="board", required=False)
+        board.job_board = True
+
+        with patch.object(runner, "CONNECTORS", (board,)):
+            exit_code = runner.run(repository)
+
+        self.assertEqual(exit_code, 0)
+        save_jobs.assert_not_called()
+        self.assertEqual(save_board_jobs.call_args.args[1], "board")
+        close_retired_companies.assert_called_once_with(
+            ["Board"],
+            board_sources=["board"],
+        )
 
     @patch("job_radar.orchestration.runner.send_match_notification")
     @patch("job_radar.orchestration.runner.save_jobs", return_value=(1, 0))

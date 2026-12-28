@@ -19,6 +19,7 @@ from .ats import (
     fetch_workable,
     fetch_workday,
 )
+from .boards import company_keys, fetch_himalayas, fetch_jobicy
 from .custom import (
     fetch_ant_group,
     fetch_caixabank_tech,
@@ -201,6 +202,8 @@ class FunctionConnector:
     required: bool = True
     catch_all: bool = False
     previous_companies: tuple[str, ...] = ()
+    # Bolsa con ofertas de muchas empresas: `company` es el nombre de la bolsa.
+    job_board: bool = False
 
     def fetch(self) -> list[Job]:
         return self.fetcher()
@@ -307,7 +310,7 @@ CATCH_ALL_CONNECTORS = (
     ),
 )
 
-CONNECTORS = (
+COMPANY_CONNECTORS = (
     *(
         connector
         for source, companies, fetcher in CONFIGURED_SOURCES
@@ -315,3 +318,27 @@ CONNECTORS = (
     ),
     *CATCH_ALL_CONNECTORS,
 )
+
+FOLLOWED_COMPANIES = frozenset(
+    key
+    for connector in COMPANY_CONNECTORS
+    for name in (connector.company, *connector.previous_companies)
+    for key in company_keys(name)
+)
+
+JOB_BOARDS = tuple(
+    FunctionConnector(
+        company=name,
+        source=source,
+        fetcher=partial(fetcher, FOLLOWED_COMPANIES),
+        required=False,
+        catch_all=True,
+        job_board=True,
+    )
+    for name, source, fetcher in (
+        ("Himalayas", "himalayas", fetch_himalayas),
+        ("Jobicy", "jobicy", fetch_jobicy),
+    )
+)
+
+CONNECTORS = (*COMPANY_CONNECTORS, *JOB_BOARDS)
