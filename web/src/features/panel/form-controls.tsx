@@ -17,12 +17,15 @@ export function Field({
   );
 }
 
-export function SubmitButton({ children }: { children: ReactNode }) {
+export function SubmitButton({
+  children,
+  pendingLabel = "Guardando…",
+}: { children: ReactNode; pendingLabel?: string }) {
   const { pending } = useFormStatus();
 
   return (
     <button className="btn btn-primary" disabled={pending} aria-busy={pending}>
-      {pending ? "Guardando…" : children}
+      {pending ? pendingLabel : children}
     </button>
   );
 }

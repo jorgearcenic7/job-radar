@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { Offer } from "@/features/offers/repository";
 
 import type { Profile, SavedAnswer } from "../profile/profile";
-import { AnswerDraft } from "./answer-draft";
+import { Assistant } from "../assistant/assistant";
 import { CopyButton } from "./copy-button";
 
 type ApplicationKitProps = {
@@ -77,7 +77,7 @@ export function ApplicationKit({ userId, offer, profile, answers }: ApplicationK
         </section>
       )}
 
-      <AnswerDraft userId={userId} offer={offer} />
+      <Assistant userId={userId} offer={offer} />
     </div>
   );
 }

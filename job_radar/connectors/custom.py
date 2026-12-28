@@ -26,6 +26,7 @@ from .common import (
     plain_text,
     read_browser_json,
     read_url,
+    rich_text,
     source_context,
     text_fields,
 )
@@ -137,7 +138,7 @@ def schema_salary(jobposting):
 
 
 def _jsonld_fields(schema, fallback_location=None):
-    description = plain_text(schema.get("description") or "")
+    description = rich_text(schema.get("description"))
 
     return {
         "location": schema_location(schema) or fallback_location,
@@ -195,7 +196,7 @@ def fetch_dassault_systemes():
             "title": metadata.get("content_title") or "",
             "location": metadata.get("content_info_2_value"),
             "url": job_url,
-            **text_fields(plain_text(metadata.get("content_summary") or "")),
+            **text_fields(rich_text(metadata.get("content_summary"))),
         })
 
     return as_jobs(jobs)
@@ -456,10 +457,8 @@ def fetch_teamtailor_company(company, base_url, source):
 
     for item in data.get("items", []):
         schema = item.get("_jobposting") or {}
-        description = plain_text(
-            item.get("content_html")
-            or schema.get("description")
-            or ""
+        description = rich_text(
+            item.get("content_html") or schema.get("description")
         )
 
         jobs.append({
@@ -494,10 +493,11 @@ def fetch_thetaray():
             continue
 
         location = item.get("location") or {}
-        description = plain_text(" ".join(
-            detail["value"]
+        description = rich_text(*(
+            fragment
             for detail in item.get("details") or []
             if detail.get("value")
+            for fragment in (detail.get("name"), detail["value"])
         ))
 
         jobs.append({
@@ -681,14 +681,10 @@ def fetch_ant_group():
         if not job_id or not title:
             continue
 
-        description = plain_text(" ".join(
-            value
-            for value in (
-                posting.get("description"),
-                posting.get("requirement"),
-            )
-            if value
-        ))
+        description = rich_text(
+            posting.get("description"),
+            posting.get("requirement"),
+        )
         query = urlencode({"positionId": job_id, "locale": "US"})
 
         jobs.append({
@@ -786,7 +782,7 @@ def fetch_taxdown():
             page,
             re.DOTALL,
         )
-        description = plain_text(" ".join(sections))
+        description = rich_text(*sections)
 
         if (
             not canonical
@@ -927,7 +923,7 @@ def fetch_caixabank_tech():
         })
 
     def fetch_detail(job):
-        page_text = plain_text(fetch_text(job["url"], context=context))
+        page_text = rich_text(fetch_text(job["url"], context=context))
         # La descripción empieza en "Buscamos personas"; sin ese marcador se
         # conserva el texto completo de la página.
         description_match = re.search(

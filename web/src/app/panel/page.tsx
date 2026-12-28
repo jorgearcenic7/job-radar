@@ -1,9 +1,12 @@
 import Link from "next/link";
 
+import { chooseAlerts } from "@/features/panel/alerts/alert-offer";
+import { AlertList } from "@/features/panel/alerts/alert-list";
+import { getAlerts } from "@/features/panel/alerts/repository";
 import { requireUser } from "@/features/panel/auth/session";
 import { ForYou } from "@/features/panel/for-you/for-you";
 import { showHiddenOffers } from "@/features/panel/for-you/actions";
-import { countHidden, withoutSeen } from "@/features/panel/for-you/hidden-offers";
+import { countHidden, getSeen, withoutSeen } from "@/features/panel/for-you/hidden-offers";
 import { getCandidates } from "@/features/panel/for-you/repository";
 import { canSearch } from "@/features/panel/profile/profile";
 import { getProfile } from "@/features/panel/profile/repository";
@@ -26,20 +29,29 @@ export default async function PanelPage() {
     );
   }
 
-  const [candidates, hidden] = await Promise.all([
-    getCandidates(profile).then((found) => withoutSeen(user.id, found)),
+  const [found, seen, hidden, alerts] = await Promise.all([
+    getCandidates(profile),
+    getSeen(user.id),
     countHidden(user.id),
+    getAlerts(user.id),
   ]);
+  const targets = { titles: profile.targetTitles, families: profile.targetFamilies };
 
   return (
     <main className="page">
       <ForYou
-        // Al recuperarlas, la lista empieza de cero y olvida las recién ocultas.
-        key={hidden}
         userId={user.id}
-        candidates={candidates}
-        targets={{ titles: profile.targetTitles, families: profile.targetFamilies }}
-      />
+        candidates={withoutSeen(found, seen)}
+        targets={targets}
+      >
+        <AlertList
+          offers={chooseAlerts(alerts, {
+            seen: [...seen, ...found],
+            excludedTerms: profile.excludedTerms,
+            targets,
+          })}
+        />
+      </ForYou>
       {hidden > 0 && (
         <form action={showHiddenOffers} className="note mt-8 flex flex-wrap items-center gap-x-2">
           {hidden === 1 ? "Has ocultado 1 oferta." : `Has ocultado ${hidden} ofertas.`}

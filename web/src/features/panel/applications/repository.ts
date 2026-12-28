@@ -17,7 +17,11 @@ export type RadarJob = NewApplication & {
 export async function getApplications(userId: string): Promise<Application[]> {
   const { rows } = await panelDb().query<Application>(
     `SELECT
-      a.id, a.company, a.title, a.location, a.url, a.status, a.notes,
+      a.id, a.company, a.title,
+      CASE WHEN a.source IS NOT NULL THEN
+        json_build_object('source', a.source, 'job', a.source_job_id)
+      END AS offer,
+      a.location, a.url, a.status, a.notes,
       a.next_step AS "nextStep",
       a.next_step_on::text AS "nextStepOn",
       a.updated_at AS "updatedAt",
@@ -126,6 +130,20 @@ export async function changeStatus(
     );
     if (rowCount) await recordEvent(client, id, status);
   });
+}
+
+export async function markSilent(userId: string, ids: string[]): Promise<void> {
+  await panelDb().query(
+    `WITH changed AS (
+      UPDATE personal.applications
+      SET status = 'silent', updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = $1 AND id = ANY($2::uuid[]) AND status = 'applied'
+      RETURNING id
+    )
+    INSERT INTO personal.application_events (application_id, status, origin)
+    SELECT id, 'silent', 'manual' FROM changed`,
+    [userId, ids],
+  );
 }
 
 export async function saveNotes(

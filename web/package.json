@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test \"src/**/*.test.ts\"",
+    "test:e2e": "playwright test",
     "prebuild": "npm run semantic:prepare",
     "semantic:prepare": "node --disable-warning=ExperimentalWarning scripts/prepare-semantic-model.mjs",
     "semantic:benchmark": "node scripts/semantic-benchmark.mjs",
@@ -26,11 +27,13 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "axe-core": "4.14.1",
     "eslint": "^9",
     "eslint-config-next": "^16.4.0",
     "tailwindcss": "^4",

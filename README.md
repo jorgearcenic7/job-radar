@@ -1,10 +1,8 @@
 # Job Radar
 
-Job Radar reúne ofertas de Data Engineering directamente desde las webs de las
-empresas y analiza cómo encaja tu CV con cada una. Un pipeline en Python las
-normaliza, las clasifica con reglas explícitas y mantiene su ciclo de vida en
-PostgreSQL. La web permite consultarlas y comparar tu CV sin subirlo a ningún
-servidor.
+Job Radar ayuda a encontrar trabajo en datos, IA y software: reúne las ofertas
+directamente de las webs de las empresas, dice qué piden y cuánto encajan con tu
+CV, y sigue cada candidatura hasta la respuesta. El CV no sale de tu navegador.
 
 ### [Abrir la demo →](https://job-radar-snowy.vercel.app) · [Analizar un CV →](https://job-radar-snowy.vercel.app/ats)
 
@@ -20,59 +18,57 @@ servidor.
 [Contribuir](CONTRIBUTING.md) ·
 [Seguridad](SECURITY.md)
 
-## Qué problema resuelve
+![Ofertas en Job Radar, con filtros por puesto, zona y años](docs/assets/job-radar-dashboard.png)
 
-Buscar oportunidades junior o intermedias exige revisar portales con formatos
-distintos, detectar duplicados y volver a comprobar si una oferta continúa
-abierta. Job Radar automatiza ese trabajo sin ocultar la decisión:
+## Qué hace
 
-- consulta las fuentes empresa/ATS configuradas en código;
-- convierte cada publicación a un modelo `Job` común;
-- extrae únicamente salario y experiencia realmente publicados;
-- clasifica oportunidades como `Buena coincidencia`, `Stretch` o fuera de
-  objetivo mediante reglas auditables;
-- conserva ofertas nuevas, actualizadas, cerradas y reactivadas;
-- evita cierres masivos cuando un ATS devuelve un snapshot vacío o anómalo;
-- registra métricas por ingesta y por fuente;
-- publica solo ofertas activas en una web con búsqueda y filtros;
-- compara tu CV con una oferta, requisito a requisito, y muestra las evidencias.
+**Radar público**
 
-## Análisis ATS de tu CV
+- Consulta empresas y bolsas de empleo remoto cada dos días y retira las ofertas
+  que ya no están publicadas.
+- Filtra por tipo de puesto, zona, empresa y años pedidos. Una vacante repetida en
+  varias ciudades aparece una sola vez.
+- Solo muestra el salario y la experiencia que la oferta publica.
+- Cada empresa tiene su ficha: qué es, empleados, sueldos y beneficios publicados y
+  dónde leer opiniones.
 
-Cada oferta del radar tiene un botón «Analizar mi CV». También puedes abrir
-[`/ats`](https://job-radar-snowy.vercel.app/ats) y pegar cualquier descripción.
+**Análisis de tu CV** ([`/ats`](https://job-radar-snowy.vercel.app/ats))
 
-- **Entrada:** texto, PDF, DOCX o TXT. El archivo se lee en el navegador.
-- **Resultado:** un porcentaje de compatibilidad, el estado de cada requisito,
-  las frases del CV que lo respaldan y recomendaciones de mejora.
-- **Reglas primero:** un motor determinista en TypeScript calcula estados y
-  puntos. La IA nunca los cambia.
-- **IA local:** `multilingual-e5-small` se ejecuta en un Web Worker y propone
-  frases relacionadas para los requisitos sin acreditar. De forma opcional,
-  Qwen3 4B puede hacer una segunda revisión mediante Ollama en tu equipo.
-- **Citas literales:** una propuesta solo se acepta si la frase aparece tal cual
-  en el CV.
+- Lee un PDF, DOCX o texto en el navegador y lo compara con una oferta, requisito
+  a requisito, citando las frases que lo respaldan.
+- Un motor determinista calcula el resultado. La IA local
+  (`multilingual-e5-small`) propone frases relacionadas y nunca cambia los puntos.
+- El porcentaje es orientativo: no reproduce ningún ATS comercial ni predice una
+  decisión.
 
-El CV no se envía al servidor de Job Radar ni se guarda. Si activas Qwen, el
-navegador envía fragmentos a Ollama en `127.0.0.1`. El diseño está en el
-[ADR 0003](docs/adr/0003-hybrid-ats-review.md) y la instalación en la
-[guía de Ollama](docs/ATS-OLLAMA.md).
+**Panel privado**, opcional y para dos personas
 
-El porcentaje es orientativo: no reproduce el algoritmo de ningún ATS comercial
-ni predice una decisión de selección.
+- **Para ti:** ofertas ordenadas según tu perfil y tu CV, y lo que más te piden y
+  te falta.
+- **Solicitud:** tus datos y respuestas a mano junto a la oferta. Una IA en tu
+  equipo, mediante Ollama, resume, redacta y prepara la entrevista.
+- **Candidaturas:** estado, notas, recordatorios y resultados. Un script en tu
+  Gmail actualiza el estado, trae las ofertas de tus alertas de LinkedIn y te avisa de
+  las nuevas.
+- Se puede instalar en el móvil como una aplicación.
+
+Cada decisión está razonada en los [ADR](docs/adr/README.md): por ejemplo, por qué
+[el CV no sale del navegador](docs/adr/0003-hybrid-ats-review.md),
+[el panel tiene cuentas propias](docs/adr/0005-private-panel.md) o
+[el correo se sigue con un script](docs/adr/0006-mail-tracking.md).
 
 ## Arquitectura y flujo
 
-![Dashboard de Job Radar](docs/assets/job-radar-dashboard.png)
-
 ```mermaid
 flowchart LR
-    A[ATS y career sites] --> B[Conectores Python]
+    A[Webs de empresas y bolsas remotas] --> B[Conectores Python]
     B --> C[Job normalizado]
-    C --> D[Matching y países]
+    C --> D[Matching, zona, familia y años]
     D --> E[(PostgreSQL)]
     E --> F[Next.js]
-    F --> I[Análisis del CV en el navegador]
+    F --> I[CV e IA local en el navegador]
+    F <--> J[(Schema personal)]
+    K[Script en tu Gmail] <--> F
     E --> G[Correo Resend]
     H[GitHub Actions] --> B
 ```
@@ -144,11 +140,12 @@ matches, salud del snapshot y errores. Los logs replican esas métricas con
 
 ## Web y notificaciones
 
-La aplicación `web/` es un Server Component dinámico de Next.js. Consulta
-PostgreSQL desde el servidor, muestra solo ofertas activas y ofrece búsqueda
-por título, empresa, país, coincidencias y paginación de 20 resultados. España
-es el filtro inicial. La página `/ats` lee en el servidor solo la oferta elegida;
-el análisis del CV ocurre en el navegador.
+La aplicación `web/` consulta PostgreSQL desde el servidor y muestra solo ofertas
+activas. El radar y `/ats` son públicos y de solo lectura.
+
+El panel existe solo si se define `APP_DATABASE_URL`. Usa otro rol y otro schema,
+`personal`, y toda consulta filtra por la cuenta. La puesta en marcha está en
+[docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 La web exige `WEB_DATABASE_URL` en Vercel; fuera de Vercel admite
 `DATABASE_URL` como alternativa. El código no puede garantizar los privilegios
@@ -162,9 +159,8 @@ fallos de fuentes requeridas marcan el resumen como parcial y
 
 ## Ejecución automática
 
-`.github/workflows/job-radar.yml` permite ejecución manual y programa el cron
-`23 4 */2 * *` con timezone `Europe/Madrid`: se ejecuta a las 04:23 en los días
-del mes seleccionados por `*/2`. El workflow construye la imagen Docker,
+`.github/workflows/job-radar.yml` permite ejecución manual y programa la ingesta
+cada dos días, a las 04:23 de Madrid. El workflow construye la imagen Docker,
 comprueba los secretos obligatorios y ejecuta el contenedor sin privilegios,
 con filesystem de solo lectura y `/tmp` temporal.
 
@@ -178,7 +174,7 @@ Consulta estados, diagnóstico y configuración operativa en
 | Pipeline | Python 3.12, Psycopg 3.3.6, geonamescache 3.0.2 |
 | Datos | PostgreSQL 17 en Compose y CI; SQL versionado en `sql/` |
 | Web | Next.js 16.5.3, React 19.3.0, TypeScript 5.9.3, Tailwind CSS 4.3.3, node-postgres 8.23.1 |
-| Análisis de CV | PDF.js, mammoth, ONNX Runtime Web, `multilingual-e5-small`; Qwen3 4B con Ollama, opcional |
+| Análisis de CV | PDF.js, mammoth, ONNX Runtime Web, `multilingual-e5-small`; Ollama opcional |
 | Automatización | Docker, GitHub Actions, Dependabot, CodeQL y Dependency Review |
 | Despliegue web | Vercel-compatible; la demo enlazada usa un dominio `vercel.app` |
 
@@ -263,9 +259,11 @@ npm audit --audit-level=high || true
 npm run lint
 npm test
 npm run build
+npm run test:e2e
 ```
 
-El audit npm completo es informativo en CI; el audit de dependencias de
+Los recorridos completos abren el build con una base desechable y comprueban
+también la accesibilidad. El audit npm completo es informativo en CI; el audit de dependencias de
 producción es el que bloquea. CI también ejecuta CodeQL para Python y
 JavaScript/TypeScript y Dependency Review en pull requests.
 
@@ -297,6 +295,8 @@ La separación se explica en [SECURITY.md](SECURITY.md).
 ## Documentación
 
 - [Arquitectura y modelo de ejecución](docs/ARCHITECTURE.md)
+- [Decisiones de arquitectura](docs/adr/README.md)
+- [Diseño de la interfaz](DESIGN.md)
 - [Catálogo y guía de conectores](docs/CONNECTORS.md)
 - [Operación y diagnóstico](docs/OPERATIONS.md)
 - [Contribución](CONTRIBUTING.md)

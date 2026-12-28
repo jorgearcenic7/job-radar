@@ -13,26 +13,16 @@ import { cvReaders } from "./infrastructure/cv-readers.ts";
 export { importLimits, type ImportOutcome } from "./application/import-cv.ts";
 export {
   analysisInput,
-  discardCorrection,
   reviseText,
 } from "./domain/imported-cv.ts";
 export type { BrowserFile } from "./domain/readers.ts";
-export type {
-  AnalysisInput,
-  CvSource,
-  DetectedFormat,
-  ExtractionFailure,
-  ExtractionIssue,
-  ImportedCv,
-} from "./domain/types.ts";
+export type { ImportedCv } from "./domain/types.ts";
 export { acceptAttribute } from "./infrastructure/browser-file.ts";
 export {
   extractionCaution,
   failureMessage,
   formatMegabytes,
   issueMessage,
-  issueTones,
-  type NoticeTone,
 } from "./presentation/messages.ts";
 
 /** Reads a CV chosen with the file input or dropped on the page, inside the browser. */

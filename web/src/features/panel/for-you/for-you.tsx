@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 
+import { CompanyLink } from "@/components/company-link";
+import { IntentLink } from "@/components/intent-link";
+import { OfferListSkeleton } from "@/components/offer-list-skeleton";
 import { JobBoardCredit } from "@/components/job-board-credit";
 import { describeYears, OfferFacts } from "@/components/offer-facts";
 import { offerHref } from "@/lib/offer-link";
 
 import { panelOfferHref } from "../apply/application-form";
 
-import { setOfferHidden } from "./actions";
+import { excludeCompany, setOfferHidden } from "./actions";
 import { commonGaps } from "./gaps";
 import { candidateKey, offerIdentity, type Candidate, type Fit, type Targets } from "./ranking";
 import { useRanking } from "./use-ranking";
@@ -33,7 +36,7 @@ function FitSummary({ fit }: { fit: Fit }) {
 
 function CandidateRow({ candidate, fit, heading: Heading = "h2", onHide }: {
   candidate: Candidate;
-  fit?: Fit;
+  fit?: Fit | null;
   heading?: "h2" | "h3";
   onHide: () => void;
 }) {
@@ -43,10 +46,10 @@ function CandidateRow({ candidate, fit, heading: Heading = "h2", onHide }: {
     <li className="offer-row">
       <div className="grid min-w-0 gap-1.5">
         <Heading className="offer-title">
-          <Link href={offerHref({ source, job })} prefetch={false} className="offer-link">{title}</Link>
+          <IntentLink href={offerHref({ source, job })} className="offer-link">{title}</IntentLink>
         </Heading>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
-          {company}
+          <CompanyLink name={company} />
           <JobBoardCredit source={source} />
           {isNew && <span className="tag tag-good">Nueva</span>}
           {candidate.zones.includes("remote_unconfirmed") && <span className="tag">España por confirmar</span>}
@@ -55,9 +58,9 @@ function CandidateRow({ candidate, fit, heading: Heading = "h2", onHide }: {
         {fit && <FitSummary fit={fit} />}
       </div>
       <div className="flex items-center gap-4 sm:flex-col sm:gap-0">
-        <Link href={panelOfferHref(source, job)} prefetch={false} className="btn" aria-label={`Preparar la solicitud de ${title} en ${company}`}>
+        <IntentLink href={panelOfferHref(source, job)} className="btn" aria-label={`Preparar la solicitud de ${title} en ${company}`}>
           Preparar solicitud
-        </Link>
+        </IntentLink>
         <button type="button" className="btn-quiet" aria-label={`No me interesa ${title} en ${company}`} onClick={onHide}>
           No me interesa
         </button>
@@ -66,7 +69,7 @@ function CandidateRow({ candidate, fit, heading: Heading = "h2", onHide }: {
   );
 }
 
-function CommonGaps({ candidates, fits }: { candidates: Candidate[]; fits: ReadonlyMap<string, Fit> }) {
+function CommonGaps({ candidates, fits }: { candidates: Candidate[]; fits: ReadonlyMap<string, Fit | null> }) {
   const { compared, gaps } = commonGaps(candidates, fits);
   if (gaps.length === 0) return null;
 
@@ -92,42 +95,56 @@ function CommonGaps({ candidates, fits }: { candidates: Candidate[]; fits: Reado
   );
 }
 
-/** Ofertas descartadas en esta visita. Se quitan al momento y se puede deshacer. */
+/** Quita la oferta al momento; si el servidor falla, vuelve a la lista. */
 function useHidden() {
-  const [hidden, setHidden] = useState<Candidate[]>([]);
+  const [hiding, addHiding] = useOptimistic<string[], string>([], (list, name) => [...list, name]);
+  const [last, setLast] = useState<Candidate>();
   const [failed, setFailed] = useState(false);
   const [, startTransition] = useTransition();
-  const last = hidden.at(-1);
 
-  const change = (candidate: Candidate, hide: boolean) => {
-    const without = (list: Candidate[]) => list.filter((item) => item !== candidate);
-    const next = (list: Candidate[]) => (hide ? [...list, candidate] : without(list));
-    const undo = (list: Candidate[]) => (hide ? without(list) : [...list, candidate]);
-    setHidden(next);
-    setFailed(false);
+  const change = (candidate: Candidate, hide: boolean) =>
     startTransition(async () => {
+      if (hide) addHiding(offerIdentity(candidate));
+      setLast(hide ? candidate : undefined);
+      setFailed(false);
       try {
         await setOfferHidden({ company: candidate.company, title: candidate.title }, hide);
       } catch {
-        setHidden(undo);
+        setLast(undefined);
         setFailed(true);
       }
     });
-  };
+
+  const hideCompany = (company: string) =>
+    startTransition(async () => {
+      setLast(undefined);
+      setFailed(false);
+      try {
+        await excludeCompany(company);
+      } catch {
+        setFailed(true);
+      }
+    });
 
   return {
     last,
     failed,
-    isHidden: (candidate: Candidate) =>
-      hidden.some((item) => offerIdentity(item) === offerIdentity(candidate)),
+    hideCompany,
+    isHidden: (candidate: Candidate) => hiding.includes(offerIdentity(candidate)),
     hide: (candidate: Candidate) => change(candidate, true),
     restore: (candidate: Candidate) => change(candidate, false),
   };
 }
 
-export function ForYou({ userId, candidates, targets }: { userId: string; candidates: Candidate[]; targets: Targets }) {
-  const { cv, comparing, failed, fits, canSuggest, ai, suggest, ...ranking } = useRanking(userId, candidates, targets);
-  const { last, isHidden, hide, restore, failed: hideFailed } = useHidden();
+export function ForYou({ userId, candidates, targets, children }: {
+  userId: string;
+  candidates: Candidate[];
+  targets: Targets;
+  /** Otras ofertas, después de la lista principal. */
+  children?: ReactNode;
+}) {
+  const { cv, settling, failed, fits, canSuggest, ai, suggest, ...ranking } = useRanking(userId, candidates, targets);
+  const { last, isHidden, hide, restore, hideCompany, failed: hideFailed } = useHidden();
   const ranked = ranking.ranked.filter((candidate) => !isHidden(candidate));
   const suggested = ranking.suggested.filter((candidate) => !isHidden(candidate));
   const [visible, setVisible] = useState(PAGE);
@@ -139,9 +156,7 @@ export function ForYou({ userId, candidates, targets }: { userId: string; candid
         <p className="note mt-1.5 mb-5" role="status">
           {ranked.length === 0
             ? "Ahora mismo no hay ofertas con tu perfil."
-            : comparing
-              ? "Comparando tu CV con las ofertas…"
-              : `${ranked.length} ofertas de los puestos que buscas, desde tus zonas y sin pedir más años de los que indicas.`}
+            : `${ranked.length} ofertas de los puestos que buscas, desde tus zonas y sin pedir más años de los que indicas.`}
         </p>
         {cv === null && ranked.length > 0 && (
           <p className="notice-warn mb-5">
@@ -150,23 +165,26 @@ export function ForYou({ userId, candidates, targets }: { userId: string; candid
           </p>
         )}
         {failed && <p role="alert" className="notice-error mb-5">No se pudo comparar tu CV. Recarga la página para volver a intentarlo.</p>}
-        {ranked.length > 0 && (
+        {settling && ranked.length > 0 && <OfferListSkeleton rows={Math.min(ranked.length, PAGE)} />}
+        {!settling && ranked.length > 0 && (
           <ul className="offer-list">
             {ranked.slice(0, visible).map((candidate) => (
               <CandidateRow key={candidateKey(candidate)} candidate={candidate} fit={fits.get(candidateKey(candidate))} onHide={() => hide(candidate)} />
             ))}
           </ul>
         )}
-        {ranked.length > visible && (
+        {!settling && ranked.length > visible && (
           <button type="button" className="btn mt-5" onClick={() => setVisible(visible + PAGE)}>
             Ver más ofertas
           </button>
         )}
       </section>
 
-      <CommonGaps candidates={ranked} fits={fits} />
+      {children}
 
-      {canSuggest && (
+      {!settling && <CommonGaps candidates={ranked} fits={fits} />}
+
+      {!settling && canSuggest && (
         <section aria-labelledby="ai-heading" className="card">
           <h2 id="ai-heading" className="heading">Otras que podrían encajarte</h2>
           <p className="note mt-1">
@@ -192,9 +210,12 @@ export function ForYou({ userId, candidates, targets }: { userId: string; candid
           <p className="toast">No se pudo guardar. Vuelve a intentarlo.</p>
         ) : last && (
           <p className="toast">
-            <span className="truncate">Oculta: {last.title}</span>
+            <span className="truncate">Oculta<span className="max-sm:sr-only">: {last.title}</span></span>
             <button type="button" className="min-h-10 shrink-0 cursor-pointer px-2 font-semibold underline underline-offset-2" onClick={() => restore(last)}>
               Deshacer
+            </button>
+            <button type="button" className="min-h-10 shrink-0 cursor-pointer px-2 font-semibold underline underline-offset-2" aria-label={`No ver más ofertas de ${last.company}`} onClick={() => hideCompany(last.company)}>
+              Ocultar la empresa
             </button>
           </p>
         )}

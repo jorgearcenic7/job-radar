@@ -11,6 +11,7 @@ import {
   verifyPassword,
 } from "./password";
 import { allowAttempt } from "./rate-limit";
+import { returnPath } from "./return-path";
 import { createSession, destroySession } from "./session";
 
 /** El panel es personal: Jorge y una segunda persona (ADR 0005). */
@@ -46,7 +47,7 @@ export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {
   }
 
   await createSession(user.id);
-  redirect("/panel");
+  redirect(returnPath(form.get("returnTo")));
 }
 
 export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
