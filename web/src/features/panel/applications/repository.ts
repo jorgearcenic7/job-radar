@@ -17,7 +17,11 @@ export type RadarJob = NewApplication & {
 export async function getApplications(userId: string): Promise<Application[]> {
   const { rows } = await panelDb().query<Application>(
     `SELECT
-      a.id, a.company, a.title, a.location, a.url, a.status, a.notes,
+      a.id, a.company, a.title,
+      CASE WHEN a.source IS NOT NULL THEN
+        json_build_object('source', a.source, 'job', a.source_job_id)
+      END AS offer,
+      a.location, a.url, a.status, a.notes,
       a.next_step AS "nextStep",
       a.next_step_on::text AS "nextStepOn",
       a.updated_at AS "updatedAt",

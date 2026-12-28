@@ -17,6 +17,7 @@ function application(
     id,
     company: "Faro Labs",
     title: "Data Engineer",
+    offer: null,
     location: "",
     url: "",
     status,

@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 
 import { safeExternalUrl } from "@/lib/urls";
 
+import { panelOfferHref } from "../apply/application-form";
 import { Field, FormMessage, SubmitButton } from "../form-controls";
 import { updateNotes } from "./actions";
-import { STATUSES, type Application, type Status } from "./application";
+import { isActive, STATUSES, type Application, type Status } from "./application";
 
 // Es un día, sin hora ni zona: en otra zona se vería el anterior.
 const dayFormat = new Intl.DateTimeFormat("es", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -24,7 +26,7 @@ export function ApplicationCard({
   /** null borra la candidatura. */
   onChange: (status: Status | null) => void;
 }) {
-  const { id, company, title, location, status, nextStep, nextStepOn, notes, events } = application;
+  const { id, company, title, offer, location, status, nextStep, nextStepOn, notes, events } = application;
   const [state, action] = useActionState(updateNotes, null);
   const url = safeExternalUrl(application.url);
 
@@ -57,6 +59,12 @@ export function ApplicationCard({
           <option key={value} value={value}>{label}</option>
         ))}
       </select>
+
+      {offer && isActive(status) && (
+        <Link href={panelOfferHref(offer.source, offer.job)} prefetch={false} className="link mt-3 inline-block text-sm">
+          {status === "interview" ? "Preparar la entrevista" : "Preparar la solicitud"}
+        </Link>
+      )}
 
       <details className="mt-2">
         <summary className="flex min-h-10 cursor-pointer items-center text-[13px] font-semibold text-slate-600">

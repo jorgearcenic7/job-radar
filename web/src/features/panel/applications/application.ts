@@ -25,6 +25,8 @@ export type Application = {
   id: string;
   company: string;
   title: string;
+  /** Oferta del radar; null si se añadió a mano o llegó por correo. */
+  offer: { source: string; job: string } | null;
   location: string;
   url: string;
   status: Status;
