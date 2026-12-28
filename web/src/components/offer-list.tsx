@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { IntentLink } from "@/components/intent-link";
 import { JobBoardCredit } from "@/components/job-board-credit";
 import { describeYears, OfferFacts } from "@/components/offer-facts";
 import { describeDate } from "@/lib/dates";
@@ -21,9 +22,9 @@ function OfferRow({ job, now }: { job: Job; now: Date }) {
     <li className="offer-row">
       <div className="grid min-w-0 gap-1.5">
         <h3 className="offer-title">
-          <Link href={offerHref({ source: job.source, job: job.source_job_id })} prefetch={false} className="offer-link">
+          <IntentLink href={offerHref({ source: job.source, job: job.source_job_id })} className="offer-link">
             {job.title}
-          </Link>
+          </IntentLink>
         </h3>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
           {job.company}

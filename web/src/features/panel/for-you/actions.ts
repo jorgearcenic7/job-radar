@@ -8,7 +8,6 @@ import { hideOffer, restoreAllOffers, restoreOffer, type OfferName } from "./hid
 const isName = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= 500;
 
-/** No revalida la página: la lista ya la quita y así no se reordena al leerla. */
 export async function setOfferHidden(
   { company, title }: OfferName,
   hidden: boolean,
@@ -16,6 +15,7 @@ export async function setOfferHidden(
   const user = await requireUser();
   if (!isName(company) || !isName(title)) return;
   await (hidden ? hideOffer : restoreOffer)(user.id, { company, title });
+  revalidatePath("/panel");
 }
 
 export async function showHiddenOffers(): Promise<void> {

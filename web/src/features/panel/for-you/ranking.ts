@@ -91,7 +91,7 @@ export function closest(
  */
 export function orderByFit(
   candidates: Candidate[],
-  fits: ReadonlyMap<string, Fit>,
+  fits: ReadonlyMap<string, Fit | null>,
 ): Candidate[] {
   const score = (candidate: Candidate) => {
     const fit = fits.get(candidateKey(candidate));

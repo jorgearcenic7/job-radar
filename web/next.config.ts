@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Volver a una sección en menos de medio minuto no repite la consulta. Las
+    // acciones del panel la descartan antes con revalidatePath.
+    staleTimes: { dynamic: 30 },
+  },
   async headers() {
     return [
       {

@@ -34,8 +34,6 @@ export default async function PanelPage() {
   return (
     <main className="page">
       <ForYou
-        // Al recuperarlas, la lista empieza de cero y olvida las recién ocultas.
-        key={hidden}
         userId={user.id}
         candidates={candidates}
         targets={{ titles: profile.targetTitles, families: profile.targetFamilies }}
