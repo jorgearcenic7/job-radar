@@ -95,7 +95,7 @@ La explicación completa está en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Fuentes configuradas
 
 <!-- BEGIN GENERATED SOURCE CATALOG -->
-Job Radar consulta **112 fuentes empresa/ATS** configuradas en código.
+Job Radar consulta **111 fuentes empresa/ATS** configuradas en código.
 <!-- END GENERATED SOURCE CATALOG -->
 
 `job_radar/connectors/registry.py` es la fuente de verdad. El catálogo detallado
@@ -163,7 +163,7 @@ fallos de fuentes requeridas marcan el resumen como parcial y
 ## Ejecución automática
 
 `.github/workflows/job-radar.yml` permite ejecución manual y programa el cron
-`0 6 */2 * *` con timezone `Europe/Madrid`: se ejecuta a las 06:00 en los días
+`23 4 */2 * *` con timezone `Europe/Madrid`: se ejecuta a las 04:23 en los días
 del mes seleccionados por `*/2`. El workflow construye la imagen Docker,
 comprueba los secretos obligatorios y ejecuta el contenedor sin privilegios,
 con filesystem de solo lectura y `/tmp` temporal.

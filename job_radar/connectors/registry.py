@@ -25,7 +25,6 @@ from .custom import (
     fetch_dassault_systemes,
     fetch_deel,
     fetch_deel_company,
-    fetch_mambu,
     fetch_okticket,
     fetch_sage,
     fetch_taxdown,
@@ -84,18 +83,18 @@ PREVIOUS_COMPANY_NAMES = {"ShipStation Global": ("Auctane",)}
 
 # Fuentes opcionales: se ejecutan y su fallo se registra en source_runs y en
 # la salud de fuentes, pero no hace fallar la ingesta. Fallan por bloqueos o
-# caídas externos: Cloudflare desafía a Workday (cf-mitigated: challenge)
-# desde los runners de GitHub, y a Mastercard también desde otras redes; el
-# host iCIMS de Mambu devuelve 504; Eightfold (PayPal) pagina de forma
-# inestable y, si ni uniendo dos órdenes alcanza su total, la fuente falla sin
-# cerrar nada. Amadeus usa otro clúster de Workday y sigue siendo required.
+# límites externos: Cloudflare desafía a Workday (cf-mitigated: challenge)
+# desde los runners de GitHub, y a Mastercard también desde otras redes.
+# Amadeus, en otro clúster, se libró hasta dic-2026 y ahora falla en tres de
+# cada cuatro ingestas. Eightfold (PayPal) limita peticiones y pagina de forma
+# inestable: si ni uniendo dos órdenes alcanza su total, falla sin cerrar nada.
 OPTIONAL_COMPANIES = frozenset({
     "Mastercard",
     "BBVA",
     "Santander",
+    "Amadeus",
     "AVEVA",
     "PayPal",
-    "Mambu",
 })
 
 ASHBY_COMPANIES = {
@@ -282,7 +281,6 @@ CATCH_ALL_CONNECTORS = (
     ),
     _catch_all("ThetaRay", "comeet", fetch_thetaray),
     _catch_all("Deel", "portal propio", fetch_deel),
-    _catch_all("Mambu", "icims", fetch_mambu),
     _teamtailor("Seedtag", "https://jobs.seedtag.com", "teamtailor:seedtag"),
     _teamtailor(
         "Lingokids",

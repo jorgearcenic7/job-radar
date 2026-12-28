@@ -6,9 +6,9 @@ El workflow `.github/workflows/job-radar.yml`, llamado **Daily Job Radar**,
 ofrece:
 
 - `workflow_dispatch` para ejecución manual;
-- cron `0 6 */2 * *` con timezone `Europe/Madrid`.
+- cron `23 4 */2 * *` con timezone `Europe/Madrid`.
 
-Ese cron se evalúa a las 06:00 en los días del mes seleccionados por `*/2`; no
+Ese cron se evalúa a las 04:23 en los días del mes seleccionados por `*/2`; no
 debe describirse como una garantía exacta de 48 horas entre ejecuciones. La
 concurrencia usa un único grupo y no cancela una ingesta ya iniciada. El job
 tiene timeout de 30 minutos.

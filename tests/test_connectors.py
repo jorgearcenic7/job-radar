@@ -1036,7 +1036,7 @@ class NewCompanyConfigurationTests(unittest.TestCase):
 
         self.assertEqual(
             len(registry.CONNECTORS),
-            99 + len(greenhouse_companies) + len(ashby_companies),
+            98 + len(greenhouse_companies) + len(ashby_companies),
         )
 
     def test_verified_public_career_boards_are_registered_once(self):
@@ -1134,17 +1134,35 @@ class NewCompanyConfigurationTests(unittest.TestCase):
 
         self.assertEqual(
             registry.OPTIONAL_COMPANIES,
-            {"Mastercard", "BBVA", "Santander", "AVEVA", "PayPal", "Mambu"},
+            {
+                "Mastercard",
+                "BBVA",
+                "Santander",
+                "Amadeus",
+                "AVEVA",
+                "PayPal",
+            },
         )
-        self.assertTrue(connectors["Amadeus"].required)
-        self.assertTrue(connectors["Mambu"].catch_all)
         self.assertEqual(
             [
                 connector.company
                 for connector in registry.CONNECTORS
                 if not connector.required
             ],
-            ["Mastercard", "BBVA", "Santander", "AVEVA", "PayPal", "Mambu"],
+            [
+                "Mastercard",
+                "BBVA",
+                "Santander",
+                "Amadeus",
+                "AVEVA",
+                "PayPal",
+            ],
+        )
+
+    def test_mambu_is_retired_after_its_portal_disappeared(self):
+        self.assertNotIn(
+            "Mambu",
+            {connector.company for connector in registry.CONNECTORS},
         )
 
     def test_requested_companies_are_configured(self):
@@ -2004,41 +2022,6 @@ class ThetaRayTests(unittest.TestCase):
                 url="https://comeet.example/4",
             ),
         ])
-
-
-class MambuTests(unittest.TestCase):
-    @patch("job_radar.connectors.custom.fetch_text")
-    def test_listing_and_detail_pages(self, fetch_text):
-        pages = {
-            "search": (
-                '<a href="/jobs/12/data-engineer/job">x</a>'
-                '<a href="/jobs/12/data-engineer/job?x">x</a>'
-                "<a href='/jobs/7/ops/job'>y</a>"
-            ),
-            "/jobs/12/": (
-                "<h1>Data <b>Engineer</b></h1>"
-                "<div>Job Locations ES-Madrid Posted Date 1 day ago</div>"
-            ),
-            "/jobs/7/": "<html>no title</html>",
-        }
-        fetch_text.side_effect = lambda url, **_kwargs: next(
-            body for key, body in pages.items() if key in url
-        )
-
-        jobs = custom.fetch_mambu()
-
-        url = "https://careers-mambu.icims.com/jobs/12/job?in_iframe=1"
-        self.assertEqual(jobs, [make_job(
-            source="icims:mambu",
-            source_job_id="12",
-            company="Mambu",
-            title="Data Engineer",
-            location="ES-Madrid",
-            url=url,
-            description=(
-                "Data Engineer Job Locations ES-Madrid Posted Date 1 day ago"
-            ),
-        )])
 
 
 if __name__ == "__main__":
