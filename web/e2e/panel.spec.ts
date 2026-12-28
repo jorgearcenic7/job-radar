@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { Client } from "pg";
 
-import { setupCode } from "./environment.ts";
+import { databaseUrl, setupCode } from "./environment.ts";
 
 const CV = `EXPERIENCIA
 Data Engineer en Empresa Ficticia (2023 – actualidad)
@@ -9,7 +10,14 @@ Data Engineer en Empresa Ficticia (2023 – actualidad)
 
 const section = (page: Page, name: string) => page.locator("section", { has: page.getByRole("heading", { name }) });
 
-/** Hay sitio para dos cuentas: una por tamaño de pantalla. */
+/** El panel admite dos cuentas: sin esto, un reintento no podría crear la suya. */
+test.beforeEach(async () => {
+  const client = new Client({ connectionString: databaseUrl });
+  await client.connect();
+  await client.query("DELETE FROM personal.users");
+  await client.end();
+});
+
 async function signUp(page: Page, username: string, password: string) {
   await page.goto("/panel/alta");
   await page.getByLabel("Código de alta").fill(setupCode);
@@ -27,7 +35,7 @@ test("sin sesión no se entra en el panel", async ({ page, request }) => {
 });
 
 test("del perfil a la candidatura, y del correo al tablero", async ({ page, request }, info) => {
-  const username = `prueba-${info.project.name === "móvil" ? "movil" : "ordenador"}${info.retry || ""}`;
+  const username = `prueba-${info.project.name === "móvil" ? "movil" : "ordenador"}`;
   const password = `${crypto.randomUUID()}-prueba`;
   await signUp(page, username, password);
 
@@ -138,6 +146,8 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
   });
 
   await page.getByRole("button", { name: "Salir" }).click();
+  // Navegar antes de que responda cancelaría la salida.
+  await expect(page.getByRole("button", { name: "Salir" })).toBeHidden();
   await page.goto("/panel/oferta?source=prueba&job=3");
   await expect(page).toHaveURL(/\/panel\/acceso/);
   // El enlace de un aviso lleva a su oferta después de entrar.
