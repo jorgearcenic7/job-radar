@@ -75,10 +75,13 @@ export async function visitor(): Promise<PanelUser | null> {
 
 /**
  * Toda página, acción o ruta del panel empieza aquí. Las consultas reciben
- * después `user.id`: nunca un identificador que llegue del navegador.
+ * después `user.id`: nunca un identificador que llegue del navegador. Con
+ * `returnTo`, al entrar se vuelve a esa página.
  */
-export async function requireUser(): Promise<PanelUser> {
+export async function requireUser(returnTo?: string): Promise<PanelUser> {
   const user = await currentUser();
-  if (!user) redirect("/panel/acceso");
+  if (!user) {
+    redirect(returnTo ? `/panel/acceso?${new URLSearchParams({ volver: returnTo })}` : "/panel/acceso");
+  }
   return user;
 }

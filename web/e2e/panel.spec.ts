@@ -10,11 +10,11 @@ Data Engineer en Empresa Ficticia (2023 – actualidad)
 const section = (page: Page, name: string) => page.locator("section", { has: page.getByRole("heading", { name }) });
 
 /** Hay sitio para dos cuentas: una por tamaño de pantalla. */
-async function signUp(page: Page, username: string) {
+async function signUp(page: Page, username: string, password: string) {
   await page.goto("/panel/alta");
   await page.getByLabel("Código de alta").fill(setupCode);
   await page.getByLabel("Usuario").fill(username);
-  await page.getByLabel("Contraseña").fill(`${crypto.randomUUID()}-prueba`);
+  await page.getByLabel("Contraseña").fill(password);
   await page.getByRole("button", { name: "Crear cuenta" }).click();
   await expect(page.getByRole("heading", { name: "Tu perfil" })).toBeVisible();
 }
@@ -27,7 +27,9 @@ test("sin sesión no se entra en el panel", async ({ page, request }) => {
 });
 
 test("del perfil a la candidatura, y del correo al tablero", async ({ page, request }, info) => {
-  await signUp(page, `prueba-${info.project.name === "móvil" ? "movil" : "ordenador"}${info.retry || ""}`);
+  const username = `prueba-${info.project.name === "móvil" ? "movil" : "ordenador"}${info.retry || ""}`;
+  const password = `${crypto.randomUUID()}-prueba`;
+  await signUp(page, username, password);
 
   await test.step("perfil y CV", async () => {
     await page.getByLabel("Puestos, uno por línea").fill("Data Engineer\nSoftware Engineer");
@@ -128,6 +130,11 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
   });
 
   await page.getByRole("button", { name: "Salir" }).click();
-  await page.goto("/panel");
+  await page.goto("/panel/oferta?source=prueba&job=3");
   await expect(page).toHaveURL(/\/panel\/acceso/);
+  // El enlace de un aviso lleva a su oferta después de entrar.
+  await page.getByLabel("Usuario").fill(username);
+  await page.getByLabel("Contraseña").fill(password);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/panel\/oferta\?source=prueba&job=3/);
 });

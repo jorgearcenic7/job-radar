@@ -6,7 +6,7 @@ import { describeYears, OfferFacts } from "@/components/offer-facts";
 import { readRadarOfferKey } from "@/features/ats/presentation/radar-offer";
 import { getOffer } from "@/features/offers/repository";
 import { findStatus } from "@/features/panel/applications/repository";
-import { embeddedFormUrl } from "@/features/panel/apply/application-form";
+import { embeddedFormUrl, panelOfferHref } from "@/features/panel/apply/application-form";
 import { ApplyWorkspace } from "@/features/panel/apply/apply-workspace";
 import { TrackButtons } from "@/features/panel/apply/track-buttons";
 import { requireUser } from "@/features/panel/auth/session";
@@ -15,8 +15,8 @@ import { offerHref } from "@/lib/offer-link";
 import { safeExternalUrl } from "@/lib/urls";
 
 export default async function OfferPage({ searchParams }: PageProps<"/panel/oferta">) {
-  const user = await requireUser();
   const key = readRadarOfferKey(await searchParams);
+  const user = await requireUser(key ? panelOfferHref(key.source, key.job) : undefined);
   const offer = key && (await getOffer(key));
   if (!offer) notFound();
 

@@ -5,12 +5,13 @@ import { useActionState } from "react";
 import { Field, FormMessage, SubmitButton } from "../form-controls";
 import { signIn, signUp } from "./actions";
 
-export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
+export function AuthForm({ mode, returnTo }: { mode: "sign-in" | "sign-up"; returnTo?: string }) {
   const isSignUp = mode === "sign-up";
   const [state, action] = useActionState(isSignUp ? signUp : signIn, null);
 
   return (
     <form action={action} className="grid gap-5">
+      {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
       {isSignUp && (
         <Field label="Código de alta" name="code" type="password" autoComplete="off" required />
       )}
