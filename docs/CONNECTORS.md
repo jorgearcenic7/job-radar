@@ -6,7 +6,7 @@ parámetros, orden y flags.
 ## Catálogo
 
 <!-- BEGIN GENERATED SOURCE CATALOG -->
-El registro actual contiene **111 fuentes**.
+El registro actual contiene **113 fuentes**.
 
 | Empresa | Tipo / `source` | Modo | `catch_all` |
 | --- | --- | --- | --- |
@@ -121,6 +121,8 @@ El registro actual contiene **111 fuentes**.
 | Sage | `sagepeople` | required | sí |
 | Tucuvi | `factorial` | required | sí |
 | Embat | `factorial` | required | sí |
+| Himalayas | `himalayas` | opcional | sí |
+| Jobicy | `jobicy` | opcional | sí |
 <!-- END GENERATED SOURCE CATALOG -->
 
 Las fuentes configuradas mediante diccionarios y `_configured` reutilizan los
@@ -145,6 +147,22 @@ de la página de empleo y cada empresa se registra con `catch_all=True`.
 Un conector custom solo se justifica cuando ningún conector reutilizable puede
 obtener el listado y los detalles necesarios. Antes de crearlo, documenta por
 qué el ATS no encaja. No uses scraping HTML si existe una API pública estable.
+
+## Bolsas de empleo remoto
+
+Himalayas y Jobicy publican una API gratuita, sin clave, que permite mostrar sus
+ofertas en una aplicación propia. Viven en `job_radar/connectors/boards.py` y se
+diferencian de una empresa en tres cosas ([ADR 0007](adr/0007-remote-job-boards.md)):
+
+- `job_board=True`: `company` es el nombre de la bolsa en `source_runs`, pero
+  cada oferta lleva el de su empresa.
+- Solo se guardan ofertas de las familias del radar, sin sénior y que se puedan
+  hacer desde España. Las de una empresa que ya se sigue se descartan.
+- Faltar en una lectura no cierra una oferta: se cierra tras siete días sin verse.
+
+Al mostrarlas hay que citar la bolsa con un enlace y no cambiar la URL de
+solicitud. No las envíes a otros servicios ni las publiques como datos
+estructurados `JobPosting`.
 
 ## Contrato de mapping
 

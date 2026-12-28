@@ -18,6 +18,7 @@ erratas.
 | [0004](0004-loopback-ollama-ats-review.md) | Revisión ATS con Ollama en loopback | Accepted |
 | [0005](0005-private-panel.md) | Panel privado con cuentas propias y schema separado | Accepted |
 | [0006](0006-mail-tracking.md) | Seguimiento de candidaturas con un script propio en Gmail | Accepted |
+| [0007](0007-remote-job-boards.md) | Bolsas de empleo remoto con lectura parcial | Accepted |
 
 ## Añadir un ADR
 

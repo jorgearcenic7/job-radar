@@ -13,6 +13,7 @@ enviar coincidencias por Resend.
 | --- | --- |
 | Punto de entrada | `main.py` |
 | Conectores y utilidades HTTP | `job_radar/connectors/` |
+| Bolsas de empleo remoto (ADR 0007) | `job_radar/connectors/boards.py` |
 | Empresas y orden de ejecución | `job_radar/connectors/registry.py` |
 | Modelo `Job` | `job_radar/domain/models.py` |
 | Matching, salario, experiencia y países | `job_radar/matching/rules.py` |
