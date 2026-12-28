@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 
 import { requireUser } from "../auth/session";
 import { excludeTerm } from "../profile/repository";
-import { hideOffer, restoreAllOffers, restoreOffer, type OfferName } from "./hidden-offers";
+import { hideOffer, restoreAllOffers, restoreOffer } from "./hidden-offers";
+import type { OfferName } from "./ranking";
 
 const isName = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= 500;

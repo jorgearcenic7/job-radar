@@ -21,11 +21,12 @@ erratas.
 | [0007](0007-remote-job-boards.md) | Bolsas de empleo remoto con lectura parcial | Accepted |
 | [0008](0008-local-assistant.md) | Asistente local con el modelo que elija la persona | Accepted |
 | [0009](0009-new-offer-alerts.md) | Aviso de ofertas nuevas desde el script de Gmail | Accepted |
+| [0010](0010-linkedin-alerts.md) | Ofertas de LinkedIn desde sus alertas por correo | Accepted |
 
 ## Añadir un ADR
 
 1. Crea `NNNN-titulo-en-kebab-case.md` con el siguiente número libre; el
-   próximo es `0010-...md`.
+   próximo es `0011-...md`.
 2. Usa las secciones `Status`, `Context`, `Decision` y `Consequences`.
 3. Describe el estado real del repositorio y separa consecuencias positivas y
    trade-offs.

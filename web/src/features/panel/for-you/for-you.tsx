@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 
 import { IntentLink } from "@/components/intent-link";
 import { OfferListSkeleton } from "@/components/offer-list-skeleton";
@@ -135,7 +135,13 @@ function useHidden() {
   };
 }
 
-export function ForYou({ userId, candidates, targets }: { userId: string; candidates: Candidate[]; targets: Targets }) {
+export function ForYou({ userId, candidates, targets, children }: {
+  userId: string;
+  candidates: Candidate[];
+  targets: Targets;
+  /** Otras ofertas, después de la lista principal. */
+  children?: ReactNode;
+}) {
   const { cv, settling, failed, fits, canSuggest, ai, suggest, ...ranking } = useRanking(userId, candidates, targets);
   const { last, isHidden, hide, restore, hideCompany, failed: hideFailed } = useHidden();
   const ranked = ranking.ranked.filter((candidate) => !isHidden(candidate));
@@ -172,6 +178,8 @@ export function ForYou({ userId, candidates, targets }: { userId: string; candid
           </button>
         )}
       </section>
+
+      {children}
 
       {!settling && <CommonGaps candidates={ranked} fits={fits} />}
 

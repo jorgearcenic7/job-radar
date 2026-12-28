@@ -287,7 +287,9 @@ Solo existe si se define `APP_DATABASE_URL` ([ADR 0005](adr/0005-private-panel.m
 - **Correo:** un script en el Gmail de cada persona envía avisos a
   `/panel/correo` y recoge las ofertas nuevas en `/panel/correo/novedades`
   ([ADR 0006](adr/0006-mail-tracking.md), [ADR 0009](adr/0009-new-offer-alerts.md)).
-  Ambas rutas validan un token propio, no la sesión.
+  A `/panel/correo/alertas` llegan las ofertas de sus alertas de LinkedIn
+  ([ADR 0010](adr/0010-linkedin-alerts.md)). Las tres rutas validan un token
+  propio, no la sesión.
 
 ## Schema
 

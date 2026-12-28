@@ -11,9 +11,9 @@ const MAX_CANDIDATES = 600;
 
 /**
  * Ofertas activas que se pueden hacer desde las zonas del perfil, sin puestos
- * sénior, sin las que piden más años y sin lo que la persona descartó. No filtra por puesto: eso lo decide el
- * navegador, que puede usar el modelo local. Si hay demasiadas, conserva antes
- * las del tipo o título buscado. Con `period`, solo los puestos cuya primera
+ * sénior, sin las que piden más años y sin lo que la persona descartó. No
+ * filtra por puesto: eso lo decide el navegador, que puede usar el modelo local.
+ * Si hay demasiadas, conserva antes las del tipo o título buscado. Con `period`, solo los puestos cuya primera
  * publicación cae en él: una sede más de un puesto conocido no es una novedad.
  */
 export async function getCandidates(

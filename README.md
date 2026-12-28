@@ -46,7 +46,8 @@ CV, y sigue cada candidatura hasta la respuesta. El CV no sale de tu navegador.
 - **Solicitud:** tus datos y respuestas a mano junto a la oferta. Una IA en tu
   equipo, mediante Ollama, resume, redacta y prepara la entrevista.
 - **Candidaturas:** estado, notas, recordatorios y resultados. Un script en tu
-  Gmail actualiza el estado y te avisa de ofertas nuevas.
+  Gmail actualiza el estado, trae las ofertas de tus alertas de LinkedIn y te avisa de
+  las nuevas.
 - Se puede instalar en el móvil como una aplicación.
 
 Cada decisión está razonada en los [ADR](docs/adr/README.md): por ejemplo, por qué

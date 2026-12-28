@@ -21,6 +21,8 @@ export type Candidate = {
   isNew: boolean;
 };
 
+export type OfferName = { company: string; title: string };
+
 export type Fit = {
   /** Porcentaje del motor ATS; null si la oferta no permite calcularlo. */
   percentage: number | null;
@@ -38,7 +40,7 @@ export const candidateKey = ({ source, job }: Pick<Candidate, "source" | "job">)
   JSON.stringify([source, job]);
 
 /** La misma vacante publicada en varias ciudades cuenta como una. */
-export const offerIdentity = ({ company, title }: Pick<Candidate, "company" | "title">) =>
+export const offerIdentity = ({ company, title }: OfferName) =>
   JSON.stringify([company, title].map((text) => text.trim().toLowerCase()));
 
 /** El título contiene todas las palabras de algún puesto buscado. */
@@ -55,14 +57,14 @@ export function matchesTargets(
 }
 
 /**
- * La empresa o el título contienen alguna expresión descartada. Compara palabras
- * completas y seguidas: «BI» no descarta «Mobile».
+ * La empresa, el título o la ubicación contienen alguna expresión descartada.
+ * Compara palabras completas y seguidas: «BI» no descarta «Mobile».
  */
 export function isExcluded(
-  { company, title }: Pick<Candidate, "company" | "title">,
+  { company, title, location = "" }: OfferName & { location?: string },
   terms: string[],
 ): boolean {
-  const texts = [words(company), words(title)];
+  const texts = [words(company), words(title), words(location)];
   return terms.some((term) => texts.some((text) => mentions(text, term)));
 }
 

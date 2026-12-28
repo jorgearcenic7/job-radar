@@ -78,7 +78,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
             placeholder={"Nombre de una empresa\nPower BI"}
           />
           <span className="font-normal text-slate-500">
-            Empresas o palabras del título. No saldrán en «Para ti» ni en los avisos.
+            Empresas o palabras del título. En las ofertas de LinkedIn también vale una ciudad.
           </span>
         </label>
       </section>
