@@ -119,6 +119,7 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
   });
 
   await test.step("recordar el siguiente paso", async () => {
+    await page.getByRole("button", { name: /En marcha/ }).click();
     const card = page.locator("li[id^=candidatura]").filter({ hasText: "Faro Pagos" });
     await card.getByText("Notas e historial").click();
     await card.getByLabel("Siguiente paso").fill("Entrevista técnica");
