@@ -7,6 +7,7 @@ import { ApplicationCard } from "./application-card";
 import {
   ACTIVE_STATUSES,
   isActive,
+  matchesSearch,
   STATUSES,
   type Application,
   type Status,
@@ -14,10 +15,15 @@ import {
 import { describeOutcomes, outcomes } from "./outcomes";
 import { NewApplicationForm } from "./new-application-form";
 
+/** Con menos, se encuentran a simple vista. */
+const SEARCHABLE_FROM = 8;
+const GRID = "grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3";
+
 type Change = { id: string; status: Status | null };
 
-export function ApplicationBoard({ applications }: { applications: Application[] }) {
+export function ApplicationBoard({ applications, now }: { applications: Application[]; now: string }) {
   const [view, setView] = useState<Status | "active" | "finished">("active");
+  const [query, setQuery] = useState("");
   const [, startTransition] = useTransition();
   // La ficha cambia de columna al momento; si el servidor falla, vuelve.
   const [current, apply] = useOptimistic(applications, (list, { id, status }: Change) =>
@@ -37,10 +43,13 @@ export function ApplicationBoard({ applications }: { applications: Application[]
   const byStatus = (status: Status) => current.filter((application) => application.status === status);
   const columns = view === "active" ? ACTIVE_STATUSES : view === "finished" ? [] : [view];
 
-  const list = (items: Application[]) => (
-    <ul className="grid gap-3">
+  const found = query.trim() ? current.filter((application) => matchesSearch(application, query.trim())) : null;
+  const date = new Date(now);
+
+  const list = (items: Application[], layout = "grid gap-3") => (
+    <ul className={layout}>
       {items.map((application) => (
-        <ApplicationCard key={application.id} application={application} onChange={(status) => change(application.id, status)} />
+        <ApplicationCard key={application.id} application={application} now={date} onChange={(status) => change(application.id, status)} />
       ))}
     </ul>
   );
@@ -58,31 +67,53 @@ export function ApplicationBoard({ applications }: { applications: Application[]
         <NewApplicationForm />
       </header>
 
-      <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filtrar candidaturas">
-        {([["active", "En marcha"], ...ACTIVE_STATUSES.map((status) => [status, STATUSES[status]] as const), ["finished", "Terminadas"]] as const).map(([value, label]) => (
-          <button key={value} type="button" className="chip shrink-0" aria-pressed={view === value} onClick={() => setView(value)}>
-            {label}
-            <span className="tabular-nums text-slate-500">
-              {value === "active" ? current.length - finished.length : value === "finished" ? finished.length : byStatus(value).length}
-            </span>
-          </button>
-        ))}
-      </div>
+      {current.length >= SEARCHABLE_FROM && (
+        <input
+          type="search"
+          className="input w-full"
+          placeholder="Buscar por empresa, puesto o notas"
+          aria-label="Buscar en tus candidaturas"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      )}
 
-      {view === "finished" ? (
-        finished.length > 0 ? list(finished) : <p className="note">Todavía no hay procesos terminados.</p>
+      {found ? (
+        <section aria-label="Resultados de la búsqueda" className="grid gap-3">
+          <p className="note" role="status">
+            {found.length === 0 ? "Ninguna candidatura coincide." : found.length === 1 ? "1 candidatura" : `${found.length} candidaturas`}
+          </p>
+          {list(found, GRID)}
+        </section>
       ) : (
-        <div className={view === "active" ? "grid items-start gap-5 md:grid-cols-2 xl:grid-cols-4" : ""}>
-          {columns.map((status) => {
-            const items = byStatus(status);
-            return (
-              <section key={status} aria-label={STATUSES[status]} className={view === "active" && items.length === 0 ? "hidden md:block" : ""}>
-                {view === "active" && <h2 className="mb-3 text-sm font-semibold">{STATUSES[status]}</h2>}
-                {items.length > 0 ? list(items) : <p className="note">Ninguna por ahora.</p>}
-              </section>
-            );
-          })}
-        </div>
+        <>
+          <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filtrar candidaturas">
+            {([["active", "En marcha"], ...ACTIVE_STATUSES.map((status) => [status, STATUSES[status]] as const), ["finished", "Terminadas"]] as const).map(([value, label]) => (
+              <button key={value} type="button" className="chip shrink-0" aria-pressed={view === value} onClick={() => setView(value)}>
+                {label}
+                <span className="tabular-nums text-slate-500">
+                  {value === "active" ? current.length - finished.length : value === "finished" ? finished.length : byStatus(value).length}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {view === "finished" ? (
+            finished.length > 0 ? list(finished, GRID) : <p className="note">Todavía no hay procesos terminados.</p>
+          ) : (
+            <div className={view === "active" ? "grid items-start gap-5 md:grid-cols-2 xl:grid-cols-4" : ""}>
+              {columns.map((status) => {
+                const items = byStatus(status);
+                return (
+                  <section key={status} aria-label={STATUSES[status]} className={view === "active" && items.length === 0 ? "hidden md:block" : ""}>
+                    {view === "active" && <h2 className="mb-3 text-sm font-semibold">{STATUSES[status]}</h2>}
+                    {items.length > 0 ? list(items, view === "active" ? undefined : GRID) : <p className="note">Ninguna por ahora.</p>}
+                  </section>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
       {current.length === 0 && (
         <p className="card note">

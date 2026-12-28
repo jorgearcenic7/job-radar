@@ -22,6 +22,8 @@ export type Profile = {
   /** Puestos en palabras propias: sirven para cualquier profesión. */
   targetTitles: string[];
   targetFamilies: RoleFamily[];
+  /** Empresas o palabras del título que no interesan. */
+  excludedTerms: string[];
   zones: Zone[];
   maxYears: number;
 };
@@ -42,12 +44,14 @@ export const emptyProfile: Profile = {
   workPermit: "",
   targetTitles: [],
   targetFamilies: [],
+  excludedTerms: [],
   zones: [],
   maxYears: REACHABLE_YEARS,
 };
 
 const MAX_TEXT = 200;
 const MAX_TITLES = 15;
+export const MAX_EXCLUDED = 40;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type ProfileResult =
@@ -59,6 +63,14 @@ export function parseProfile(form: FormData): ProfileResult {
   const text = (name: string) => {
     const value = form.get(name);
     return typeof value === "string" ? value.trim().slice(0, MAX_TEXT) : "";
+  };
+  const lines = (name: string, limit: number) => {
+    const value = form.get(name);
+    const found = (typeof value === "string" ? value : "")
+      .split(/[\n,;]/)
+      .map((line) => line.trim().slice(0, 80))
+      .filter(Boolean);
+    return [...new Set(found)].slice(0, limit);
   };
   const list = (name: string) =>
     form.getAll(name).filter((value) => typeof value === "string");
@@ -81,16 +93,6 @@ export function parseProfile(form: FormData): ProfileResult {
     urls[name] = url;
   }
 
-  const titles = form.get("targetTitles");
-  const targetTitles = [
-    ...new Set(
-      (typeof titles === "string" ? titles : "")
-        .split(/[\n,;]/)
-        .map((title) => title.trim().slice(0, 80))
-        .filter(Boolean),
-    ),
-  ].slice(0, MAX_TITLES);
-
   const maxYears = Number(text("maxYears") || REACHABLE_YEARS);
   if (!Number.isInteger(maxYears) || maxYears < 0 || maxYears > 20) {
     return { ok: false, error: "Los años de experiencia van de 0 a 20." };
@@ -108,8 +110,9 @@ export function parseProfile(form: FormData): ProfileResult {
       salaryExpectation: text("salaryExpectation"),
       noticePeriod: text("noticePeriod"),
       workPermit: text("workPermit"),
-      targetTitles,
+      targetTitles: lines("targetTitles", MAX_TITLES),
       targetFamilies: list("targetFamilies").filter(isRoleFamily),
+      excludedTerms: lines("excludedTerms", MAX_EXCLUDED),
       zones: list("zones").filter(isZone),
       maxYears,
     },
