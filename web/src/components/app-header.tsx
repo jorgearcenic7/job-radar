@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 
 import { AppNavigation } from "@/components/app-navigation";
 import { RadarLogo } from "@/components/radar-logo";
@@ -7,6 +8,9 @@ import { visitor } from "@/features/panel/auth/session";
 import { isPanelConfigured } from "@/features/panel/db";
 
 export async function AppHeader() {
+  // La CSP lleva un nonce por petición: ninguna página puede generarse al
+  // compilar, tampoco cuando aún no hay panel ni sesión que leer.
+  await connection();
   const user = await visitor();
 
   return (
