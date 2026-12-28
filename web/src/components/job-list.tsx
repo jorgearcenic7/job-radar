@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { JobBoardCredit } from "@/components/job-board-credit";
 import { LocationIcon, SearchIcon } from "@/components/icons";
 import { radarOfferHref } from "@/features/ats/presentation/radar-offer";
 import type { Job } from "@/lib/jobs";
@@ -61,6 +62,7 @@ function JobCard({ job }: { job: Job }) {
           {job.openings > 1 && (
             <span className="openings-badge">{job.openings} vacantes</span>
           )}
+          <JobBoardCredit source={job.source} />
         </div>
 
         <h3 className="job-title">{job.title}</h3>

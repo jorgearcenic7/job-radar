@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { JobBoardCredit } from "@/components/job-board-credit";
 import { radarOfferHref, readRadarOfferKey } from "@/features/ats/presentation/radar-offer";
 import { findStatus } from "@/features/panel/applications/repository";
 import { embeddedFormUrl } from "@/features/panel/apply/application-form";
@@ -32,7 +33,10 @@ export default async function OfferPage({ searchParams }: PageProps<"/panel/ofer
     <main className="grid gap-6">
       <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <p className="company-name">{offer.company}</p>
+          <p className="flex items-center gap-2">
+            <span className="company-name">{offer.company}</span>
+            <JobBoardCredit source={key.source} />
+          </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">{offer.title}</h1>
           <p className="mt-2 text-sm text-slate-500">{details.join(" · ")}</p>
           <Link

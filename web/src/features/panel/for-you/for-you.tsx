@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
+import { JobBoardCredit } from "@/components/job-board-credit";
+
 import { panelOfferHref } from "../apply/application-form";
 
 import { setOfferHidden } from "./actions";
@@ -42,6 +44,7 @@ function CandidateRow({ candidate, fit, onHide }: { candidate: Candidate; fit?: 
           <span className="company-name">{company}</span>
           {isNew && <span className="new-badge">Nueva</span>}
           {candidate.zones.includes("remote_unconfirmed") && <span className="openings-badge">España por confirmar</span>}
+          <JobBoardCredit source={source} />
         </div>
         <h3 className="job-title">{title}</h3>
         <p className="mt-1.5 text-[13px] text-slate-500">{details.join(" · ")}</p>
