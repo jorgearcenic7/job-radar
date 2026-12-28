@@ -150,6 +150,21 @@ export async function postpone(userId: string, id: string, day: string): Promise
   );
 }
 
+export async function getNextStep(
+  userId: string,
+  id: string,
+): Promise<(Pick<Application, "id" | "company" | "title" | "nextStep"> & { nextStepOn: string }) | null> {
+  const { rows } = await panelDb().query(
+    `SELECT id, company, title,
+      next_step AS "nextStep",
+      next_step_on::text AS "nextStepOn"
+    FROM personal.applications
+    WHERE user_id = $1 AND id = $2 AND next_step_on IS NOT NULL`,
+    [userId, id],
+  );
+  return rows[0] ?? null;
+}
+
 export async function clearNextStep(userId: string, id: string): Promise<void> {
   await panelDb().query(
     `UPDATE personal.applications

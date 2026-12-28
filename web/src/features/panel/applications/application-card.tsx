@@ -36,7 +36,14 @@ export function ApplicationCard({
       {(nextStep || nextStepOn) && (
         <p className="mt-2 text-[13px] text-slate-700">
           <strong>Siguiente:</strong> {nextStep || "revisar"}
-          {nextStepOn && ` · ${dayFormat.format(new Date(nextStepOn))}`}
+          {nextStepOn && (
+            <>
+              {` · ${dayFormat.format(new Date(nextStepOn))}. `}
+              <a href={`/panel/calendario?id=${id}`} className="font-semibold text-emerald-800 underline underline-offset-2">
+                Añadir al calendario
+              </a>
+            </>
+          )}
         </p>
       )}
 

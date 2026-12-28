@@ -11,6 +11,7 @@ import {
   type Application,
   type Status,
 } from "./application";
+import { describeOutcomes, outcomes } from "./outcomes";
 import { NewApplicationForm } from "./new-application-form";
 
 type Change = { id: string; status: Status | null };
@@ -31,6 +32,7 @@ export function ApplicationBoard({ applications }: { applications: Application[]
       await (status === null ? removeApplication(id) : updateStatus(id, status));
     });
 
+  const summary = outcomes(current);
   const finished = current.filter(({ status }) => !isActive(status));
   const byStatus = (status: Status) => current.filter((application) => application.status === status);
   const columns = view === "active" ? ACTIVE_STATUSES : view === "finished" ? [] : [view];
@@ -51,6 +53,7 @@ export function ApplicationBoard({ applications }: { applications: Application[]
           <p className="panel-note mt-1.5">
             {current.length - finished.length} en marcha · {finished.length} {finished.length === 1 ? "terminada" : "terminadas"}
           </p>
+          {summary && <p className="panel-note mt-1">{describeOutcomes(summary)}</p>}
         </div>
         <NewApplicationForm />
       </header>
