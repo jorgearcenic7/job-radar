@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 
+import { CompanyLink } from "@/components/company-link";
 import { IntentLink } from "@/components/intent-link";
 import { OfferListSkeleton } from "@/components/offer-list-skeleton";
 import { JobBoardCredit } from "@/components/job-board-credit";
@@ -48,7 +49,7 @@ function CandidateRow({ candidate, fit, heading: Heading = "h2", onHide }: {
           <IntentLink href={offerHref({ source, job })} className="offer-link">{title}</IntentLink>
         </Heading>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
-          {company}
+          <CompanyLink name={company} />
           <JobBoardCredit source={source} />
           {isNew && <span className="tag tag-good">Nueva</span>}
           {candidate.zones.includes("remote_unconfirmed") && <span className="tag">España por confirmar</span>}

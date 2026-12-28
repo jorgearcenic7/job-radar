@@ -49,6 +49,7 @@ web/
 | `notifications/email.py` | Render HTML/texto y llamada a Resend. |
 | `web/src/app/page.tsx`, `web/src/lib/jobs.ts` | Render server-side del dashboard y sus consultas. |
 | `web/src/features/offers/` | Ficha pública de una oferta. |
+| `web/src/features/company/` | Ficha de empresa: sus ofertas y datos de Wikidata ([ADR 0011](adr/0011-company-pages.md)). |
 | `web/src/features/ats/` | Lectura del CV y análisis en el navegador. |
 | `web/src/features/panel/` | Cuentas, perfil, solicitudes, candidaturas, correo y asistente. |
 | `sql/` | Schema y migraciones ordenadas, aplicadas por el migrador. |

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
+import { CompanyLink } from "@/components/company-link";
 import { describeDate } from "@/lib/dates";
 import { safeExternalUrl } from "@/lib/urls";
 
@@ -38,7 +39,7 @@ export function ApplicationCard({
   return (
     <li id={`candidatura-${id}`} className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 target:border-emerald-700">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="min-w-0 text-sm font-semibold break-words text-muted">{company}</p>
+        <p className="min-w-0 text-sm font-semibold break-words text-muted"><CompanyLink name={company} /></p>
         <p className="shrink-0 text-xs text-slate-500">{changed}</p>
       </div>
       <h3 className="mt-0.5 text-[15px] leading-snug font-semibold break-words">{title}</h3>
