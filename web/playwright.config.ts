@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { databaseUrl, setupCode } from "./e2e/environment.ts";
 
 const port = 3100;
+const wikidataPort = 3101;
 
 /*
 Recorridos completos contra el build de producción y un PostgreSQL desechable.
@@ -27,14 +28,22 @@ export default defineConfig({
     { name: "ordenador", use: { ...devices["Desktop Chrome"], channel: "chrome" } },
     { name: "móvil", use: { ...devices["Pixel 7"], channel: "chrome" } },
   ],
-  webServer: {
-    command: `npx next start -p ${port}`,
-    url: `http://localhost:${port}/ats`,
-    reuseExistingServer: false,
-    env: {
-      WEB_DATABASE_URL: databaseUrl,
-      APP_DATABASE_URL: databaseUrl,
-      PANEL_SETUP_CODE: setupCode,
+  webServer: [
+    {
+      command: "node e2e/fake-wikidata.ts",
+      port: wikidataPort,
+      env: { PORT: String(wikidataPort) },
     },
-  },
+    {
+      command: `npx next start -p ${port}`,
+      url: `http://localhost:${port}/ats`,
+      reuseExistingServer: false,
+      env: {
+        WEB_DATABASE_URL: databaseUrl,
+        APP_DATABASE_URL: databaseUrl,
+        PANEL_SETUP_CODE: setupCode,
+        WIKIDATA_API_URL: `http://localhost:${wikidataPort}`,
+      },
+    },
+  ],
 });

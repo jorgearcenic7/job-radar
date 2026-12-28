@@ -176,6 +176,7 @@ la capa components para que una utilidad de Tailwind pueda ajustarlas.
 
   /* Campos. 16 px: Safari en iOS amplía la página al enfocar textos menores. */
   .field {
+    align-content: start;
     display: grid;
     gap: 6px;
     font-size: 14px;
