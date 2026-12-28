@@ -73,9 +73,9 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
     await page.getByRole("button", { name: "Conectar Gmail" }).click();
     const script = await page.getByLabel("Código del script").inputValue();
     token = /TOKEN = "(.+)"/.exec(script)?.[1];
-    const message = (id: string, company: string, body: string) => ({
+    const message = (id: string, company: string, body: string, daysAgo = 0) => ({
       id,
-      date: new Date().toISOString(),
+      date: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString(),
       fromName: `${company} Hiring Team`,
       subject: `Your application to ${company}`,
       body,
@@ -86,15 +86,22 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
         messages: [
           message("a", "Faro Pagos", "We would like to invite you to an interview for the Data Engineer position."),
           message("b", "Otra Empresa", "Unfortunately we will not be moving forward with your application."),
+          message("c", "Silencio", "Thank you for applying for the Data Analyst position.", 60),
         ],
       },
     });
-    expect(await response.json()).toEqual({ recorded: 2 });
+    expect(await response.json()).toEqual({ recorded: 3 });
 
     await page.goto("/panel/candidaturas");
     await expect(page.getByLabel("Estado de Data Engineer en Faro Pagos")).toHaveValue("interview");
     // Un rechazo de una candidatura desconocida no se atribuye a ninguna.
     await expect(section(page, "Correos por revisar")).toContainText("Your application to Otra Empresa");
+  });
+
+  await test.step("dar por no respondida una candidatura antigua", async () => {
+    await section(page, "Qué toca").getByRole("button", { name: "Pasar a «Sin respuesta»" }).click();
+    await page.getByRole("button", { name: /Terminadas/ }).click();
+    await expect(page.getByLabel(/^Estado de .+ en Silencio$/)).toHaveValue("silent");
   });
 
   await test.step("avisar de las ofertas nuevas", async () => {

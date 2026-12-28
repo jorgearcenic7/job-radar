@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
+import { describeDate } from "@/lib/dates";
 import { safeExternalUrl } from "@/lib/urls";
 
 import { panelOfferHref } from "../apply/application-form";
@@ -20,19 +21,26 @@ const dateFormat = new Intl.DateTimeFormat("es", {
 
 export function ApplicationCard({
   application,
+  now,
   onChange,
 }: {
   application: Application;
+  /** Momento del servidor: así el texto coincide al hidratar. */
+  now: Date;
   /** null borra la candidatura. */
   onChange: (status: Status | null) => void;
 }) {
-  const { id, company, title, offer, location, status, nextStep, nextStepOn, notes, events } = application;
+  const { id, company, title, offer, location, status, nextStep, nextStepOn, notes, events, updatedAt } = application;
+  const changed = describeDate(new Date(events[0]?.occurredAt ?? updatedAt), now);
   const [state, action] = useActionState(updateNotes, null);
   const url = safeExternalUrl(application.url);
 
   return (
-    <li id={`candidatura-${id}`} className="scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4 target:border-emerald-700">
-      <p className="text-sm font-semibold text-muted">{company}</p>
+    <li id={`candidatura-${id}`} className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 target:border-emerald-700">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 text-sm font-semibold break-words text-muted">{company}</p>
+        <p className="shrink-0 text-xs text-slate-500">{changed}</p>
+      </div>
       <h3 className="mt-0.5 text-[15px] leading-snug font-semibold break-words">{title}</h3>
       {location && <p className="mt-1 text-xs text-slate-500">{location}</p>}
       {(nextStep || nextStepOn) && (
