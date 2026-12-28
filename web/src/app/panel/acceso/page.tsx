@@ -2,10 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AuthForm } from "@/features/panel/auth/auth-form";
+import { returnPath } from "@/features/panel/auth/return-path";
 import { currentUser } from "@/features/panel/auth/session";
 
-export default async function SignInPage() {
-  if (await currentUser()) redirect("/panel");
+export default async function SignInPage({ searchParams }: PageProps<"/panel/acceso">) {
+  const returnTo = returnPath((await searchParams).volver);
+  if (await currentUser()) redirect(returnTo);
 
   return (
     <main className="page max-w-md">
@@ -14,7 +16,7 @@ export default async function SignInPage() {
         Es una zona privada con cuentas creadas por invitación.
       </p>
       <div className="card">
-        <AuthForm mode="sign-in" />
+        <AuthForm mode="sign-in" returnTo={returnTo} />
       </div>
       {process.env.PANEL_SETUP_CODE && (
         <p className="note mt-5">

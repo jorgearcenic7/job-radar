@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { CompanyLink } from "@/components/company-link";
 import { JobBoardCredit } from "@/components/job-board-credit";
 import { describeYears, OfferFacts } from "@/components/offer-facts";
 import { radarOfferHref, readRadarOfferKey } from "@/features/ats/presentation/radar-offer";
@@ -58,7 +59,7 @@ export default async function OfferPage({ searchParams }: Params) {
 
       <header className="mt-3 grid gap-3">
         <p className="flex items-center gap-2 text-sm font-semibold text-muted">
-          {offer.company}
+          <CompanyLink name={offer.company} />
           <JobBoardCredit source={key.source} />
         </p>
         <h1 className="page-title">{offer.title}</h1>

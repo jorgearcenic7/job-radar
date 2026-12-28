@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { addDays, agenda, isDay, localDay } from "./agenda.ts";
+import { addDays, agenda, forgotten, isDay, localDay } from "./agenda.ts";
 import type { Application, Status } from "./application.ts";
 
 const TODAY = "2026-12-28";
@@ -87,4 +87,15 @@ test("el día se calcula en España y admite solo fechas reales", () => {
   for (const value of ["2026-02-31", "2026-13-01", "28/12/2026", "", null]) {
     assert.ok(!isDay(value), String(value));
   }
+});
+
+test("tras mucho silencio deja de insistir y ofrece cerrarlas juntas", () => {
+  const applications = [
+    application("a", "applied", 45),
+    application("b", "applied", 44),
+    application("c", "applied", 90, { nextStepOn: "2027-01-15" }),
+    application("d", "interview", 90),
+  ];
+  assert.deepEqual(forgotten(applications, TODAY).map(({ id }) => id), ["a"]);
+  assert.deepEqual(agenda(applications, TODAY).map(({ id }) => id), ["d", "b"]);
 });

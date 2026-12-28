@@ -2,10 +2,10 @@
 
 ## Propósito
 
-Job Radar ingiere ofertas de career sites, las normaliza, aplica reglas
-explícitas para un perfil de Data Engineering y conserva su lifecycle en
-PostgreSQL. Una web Next.js consulta las ofertas activas y el pipeline puede
-enviar coincidencias por Resend.
+Job Radar ingiere ofertas de career sites y bolsas remotas, las normaliza, las
+clasifica con reglas explícitas y conserva su lifecycle en PostgreSQL. Una web
+Next.js publica las ofertas activas, analiza el CV en el navegador y ofrece un
+panel privado para presentar y seguir candidaturas.
 
 ## Mapa del repositorio
 
@@ -45,9 +45,9 @@ Next.js son específicas y no se duplican aquí.
 - Mantén SQL parametrizado. Todo cambio de schema requiere una migración nueva,
   incremental y posterior al último número en `sql/`; nunca edites una
   migración histórica aplicada, porque su checksum es inmutable.
-- El panel es privado: salvo `/panel/correo`, que valida un token propio (ADR
-  0006), cada página, acción y ruta empieza por `requireUser()` y
-  toda consulta filtra por su `user_id`. El CV no se envía al servidor.
+- El panel es privado: salvo `/panel/correo` y sus subrutas, que validan un
+  token propio (ADR 0006, 0009 y 0010), cada página, acción y ruta empieza por
+  `requireUser()` y toda consulta filtra por su `user_id`. El CV no se envía al servidor.
 - No añadas secretos, `.env`, datos personales ni credenciales. La web debe
   seguir usando variables server-side sin prefijo `NEXT_PUBLIC_`.
 - Conserva la semántica de fuentes `required`, opcionales y `catch_all`; revisa

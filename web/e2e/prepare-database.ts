@@ -17,6 +17,7 @@ type Offer = {
   daysOld?: number;
   selected?: boolean;
   source?: string;
+  salary?: string;
   description: string;
 };
 
@@ -30,8 +31,9 @@ const OFFERS: Offer[] = [
     family: "data_engineering",
     years: 2,
     selected: true,
+    salary: "32.000 € - 40.000 €",
     description:
-      "Sobre el equipo\nMovemos pagos de comercios.\nRequirements\n- Python and SQL\n- Experience with Airflow\nNice to have\n- Kubernetes",
+      "Sobre el equipo\nMovemos pagos de comercios.\nRequirements\n- Python and SQL\n- Experience with Airflow\nNice to have\n- Kubernetes\nWhat we offer\n- 25 días de vacaciones\n- Seguro médico",
   },
   {
     company: "Faro Pagos",
@@ -50,6 +52,7 @@ const OFFERS: Offer[] = [
     zones: ["asturias"],
     family: "software",
     years: 1,
+    daysOld: 1,
     description: "Requirements\n- Python, PostgreSQL and Docker",
   },
   {
@@ -94,12 +97,12 @@ export default async function prepareDatabase() {
         source, source_job_id, company, title, location, countries, url, description,
         selected, match_status, match_reason, match_rules_version, match_reason_codes,
         role_family, zones, level, min_years, facets_version, active,
-        first_seen_at, last_seen_at
+        first_seen_at, last_seen_at, salary_text
       ) VALUES (
         $1, $2, $3, $4, $5, '{Spain}', $6, $7,
         $8, $9, $10, $11, $12,
         $13, $14, $15, $16, 1, TRUE,
-        now() - make_interval(days => $17), now()
+        now() - make_interval(days => $17), now(), $18
       )`,
       [
         offer.source ?? "prueba",
@@ -119,6 +122,7 @@ export default async function prepareDatabase() {
         offer.level ?? "unspecified",
         offer.years ?? null,
         offer.daysOld ?? 0,
+        offer.salary ?? null,
       ],
     );
   }

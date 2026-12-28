@@ -321,13 +321,14 @@ GitHub, y anota la fecha de la última verificación.
 4. Abre `/panel/alta` y crea las cuentas, dos como máximo.
 5. Retira `PANEL_SETUP_CODE` y vuelve a desplegar.
 
-Para borrar una cuenta con todos sus datos:
-`DELETE FROM personal.users WHERE username = '…';`. Si se olvida la contraseña,
-borra la cuenta y créala de nuevo, o sustituye `password_hash`.
+Cada persona cambia su contraseña, descarga sus datos o borra su cuenta desde
+Perfil. Si olvida la contraseña, borra la cuenta con
+`DELETE FROM personal.users WHERE username = '…';` y créala de nuevo, o sustituye
+`password_hash`.
 
 ### Conectar el correo de una cuenta
 
-Cada persona lo hace desde su perfil, en «Seguimiento desde Gmail»: copia el
+Cada persona lo hace desde su perfil, en «Seguimiento y avisos en Gmail»: copia el
 código, lo pega en un proyecto de Apps Script y ejecuta `activar` una vez. La
 primera ejecución importa 120 días; después revisa los tres últimos cada hora.
 
