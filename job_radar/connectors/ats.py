@@ -16,8 +16,10 @@ from .common import (
     fetch_text,
     is_relevant_title,
     join_unique,
+    plain_lines,
     plain_text,
     read_browser_json,
+    rich_text,
     source_context,
     text_fields,
 )
@@ -87,7 +89,7 @@ def fetch_greenhouse(company, board):
             "title": job["title"],
             "location": (job.get("location") or {}).get("name"),
             "url": _upgrade_to_https(job["absolute_url"]),
-            **text_fields(plain_text(job.get("content") or "")),
+            **text_fields(rich_text(job.get("content"))),
         }
         for job in jobs
     )
@@ -117,8 +119,8 @@ def fetch_ashby(company, board):
             continue
 
         description = (
-            job.get("descriptionPlain")
-            or plain_text(job.get("descriptionHtml") or "")
+            rich_text(job.get("descriptionHtml"))
+            or plain_lines(job.get("descriptionPlain"))
         )
         compensation = job.get("compensation") or {}
 
@@ -154,20 +156,17 @@ def fetch_lever(company, site):
         if not job_id or not job_url:
             continue
 
+        # El título de cada lista («Requirements») va aparte de su contenido.
         description_parts = [
-            posting.get("descriptionPlain") or "",
+            plain_lines(posting.get("descriptionPlain")),
             *(
-                plain_text(section.get("content") or "")
+                rich_text(section.get("text"), section.get("content"))
                 for section in posting.get("lists") or []
                 if isinstance(section, dict)
             ),
-            posting.get("additionalPlain") or "",
+            plain_lines(posting.get("additionalPlain")),
         ]
-        description = re.sub(
-            r"\s+",
-            " ",
-            " ".join(part for part in description_parts if part),
-        ).strip()
+        description = "\n".join(part for part in description_parts if part)
         categories = posting.get("categories") or {}
         locations = categories.get("allLocations") or []
 
@@ -319,7 +318,7 @@ def fetch_eightfold(company, host, domain):
                 "; ".join(detail.get("locations") or [])
                 or job["location"]
             ),
-            **text_fields(plain_text(detail.get("jobDescription") or "")),
+            **text_fields(rich_text(detail.get("jobDescription"))),
         }
 
     enrich_jobs(
@@ -404,7 +403,7 @@ def fetch_workday(company, host, tenant, site):
         return job, {
             "location": location or job["location"],
             "url": info.get("externalUrl") or job["url"],
-            **text_fields(plain_text(info.get("jobDescription") or "")),
+            **text_fields(rich_text(info.get("jobDescription"))),
         }
 
     enrich_jobs(
@@ -453,10 +452,11 @@ def fetch_smartrecruiters(company, identifier):
             context=context,
         )
         sections = (detail.get("jobAd") or {}).get("sections") or {}
-        description = plain_text(" ".join(
-            section["text"]
+        description = rich_text(*(
+            fragment
             for section in sections.values()
             if isinstance(section, dict) and section.get("text")
+            for fragment in (section.get("title"), section["text"])
         ))
 
         return job, {
@@ -557,7 +557,7 @@ def fetch_successfactors(company, host, identifier, url_template):
                 slug=quote(successfactors_slug(title)),
             ),
             **text_fields(
-                plain_text(successfactors_value(block, "Job-Description"))
+                rich_text(successfactors_value(block, "Job-Description"))
             ),
         })
 
@@ -575,9 +575,10 @@ def fetch_recruitee(company, slug):
         if offer.get("status") != "published":
             continue
 
-        description = plain_text(" ".join(
-            offer.get(field) or "" for field in ("description", "requirements")
-        ))
+        description = rich_text(
+            offer.get("description"),
+            offer.get("requirements"),
+        )
         salary = offer.get("salary") or {}
 
         jobs.append({
@@ -627,9 +628,10 @@ def fetch_personio(company, host):
 
     for position in root.iter("position"):
         job_id = _xml_text(position, "id")
-        description = plain_text(" ".join(
-            _xml_text(item, "value")
+        description = rich_text(*(
+            fragment
             for item in position.iter("jobDescription")
+            for fragment in (_xml_text(item, "name"), _xml_text(item, "value"))
         ))
         salary = position.find("salaryInformation")
         salary_text = None
@@ -677,8 +679,8 @@ def fetch_pinpoint(company, slug):
     jobs = []
 
     for posting in data["data"]:
-        description = plain_text(" ".join(
-            posting.get(field) or ""
+        description = rich_text(*(
+            posting.get(field)
             for field in (
                 "description",
                 "key_responsibilities",
@@ -759,10 +761,10 @@ def fetch_workable(company, account):
             f"{account}/jobs/{job['source_job_id']}",
             context=context,
         )
-        description = plain_text(" ".join(
-            detail.get(field) or ""
-            for field in ("description", "requirements")
-        ))
+        description = rich_text(
+            detail.get("description"),
+            detail.get("requirements"),
+        )
         return job, text_fields(description)
 
     # El widget no trae descripción: se enriquece solo lo relevante, como

@@ -171,6 +171,9 @@ Cada fetcher debe devolver `list[Job]` con:
 - `source`: proveedor estable, no el nombre de una ejecución;
 - `source_job_id`: identificador estable dentro de `source`;
 - `company`, `title`, `location`, `url` y `description` publicados;
+- `description` con su estructura: `rich_text()` deja un renglón por párrafo o título
+  y `- ` en cada elemento de una lista. La ficha y el análisis de CV la usan para
+  saber qué es un requisito. Para un título, `plain_text()`;
 - `salary_text` y `experience_text`, publicados por el ATS o extraídos del
   texto sin inventar datos.
 
