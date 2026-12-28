@@ -31,7 +31,7 @@ export function ApplyWorkspace({ formUrl, externalUrl, ...kit }: ApplyWorkspaceP
         </button>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section aria-label="Formulario de la empresa" className={tab === "form" ? "" : "hidden lg:block"}>
           {formUrl ? (
             <iframe

@@ -11,14 +11,14 @@ export function AgendaList({ reminders }: { reminders: Reminder[] }) {
       <h2 id="agenda-heading" className="panel-heading">Qué toca</h2>
       <ul className="mt-2 divide-y divide-slate-200">
         {reminders.map(({ id, company, title, text, planned }) => (
-          <li key={id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 last:pb-0">
+          <li key={id} className="flex items-center justify-between gap-3 py-3 last:pb-0">
             <div className="min-w-0">
               <p className="text-sm font-semibold break-words">{text}</p>
               <a href={`#candidatura-${id}`} className="text-[13px] text-slate-600 underline-offset-2 hover:underline">
                 {title} en {company}
               </a>
             </div>
-            <form action={planned ? finishStep : postponeReminder}>
+            <form className="shrink-0" action={planned ? finishStep : postponeReminder}>
               <input type="hidden" name="id" value={id} />
               <button className="panel-quiet px-2" aria-label={`${planned ? "Marcar como hecho" : "Recordar en una semana"}: ${title} en ${company}`}>
                 {planned ? "Hecho" : "Más tarde"}

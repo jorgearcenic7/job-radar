@@ -36,7 +36,7 @@ export function ApplicationKit({ userId, offer, profile, answers }: ApplicationK
   const fields = profileFields(profile);
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <section className="panel-card" aria-labelledby="kit-heading">
         <h2 id="kit-heading" className="panel-heading">Tus datos</h2>
         {fields.length > 0 ? (

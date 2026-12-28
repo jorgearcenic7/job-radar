@@ -15,7 +15,7 @@ export default async function ProfilePage() {
   ]);
 
   return (
-    <main className="grid gap-6">
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">Tu perfil</h1>
       <ProfileForm profile={profile} />
       <CvSection userId={user.id} />
