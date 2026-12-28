@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache";
 
 import { readRadarOfferKey } from "@/features/ats/presentation/radar-offer";
+import { getOffer } from "@/features/offers/repository";
 import { safeExternalUrl } from "@/lib/urls";
 
-import { getOffer } from "../apply/repository";
 import { requireUser } from "../auth/session";
 import { isUuid } from "../ids";
 import type { FormState } from "../profile/actions";

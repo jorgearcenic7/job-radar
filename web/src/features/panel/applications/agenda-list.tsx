@@ -7,8 +7,8 @@ export function AgendaList({ reminders }: { reminders: Reminder[] }) {
   if (reminders.length === 0) return null;
 
   return (
-    <section className="panel-card" aria-labelledby="agenda-heading">
-      <h2 id="agenda-heading" className="panel-heading">Qué toca</h2>
+    <section className="card" aria-labelledby="agenda-heading">
+      <h2 id="agenda-heading" className="heading">Qué toca</h2>
       <ul className="mt-2 divide-y divide-slate-200">
         {reminders.map(({ id, company, title, text, planned }) => (
           <li key={id} className="flex items-center justify-between gap-3 py-3 last:pb-0">
@@ -20,7 +20,7 @@ export function AgendaList({ reminders }: { reminders: Reminder[] }) {
             </div>
             <form className="shrink-0" action={planned ? finishStep : postponeReminder}>
               <input type="hidden" name="id" value={id} />
-              <button className="panel-quiet px-2" aria-label={`${planned ? "Marcar como hecho" : "Recordar en una semana"}: ${title} en ${company}`}>
+              <button className="btn-quiet px-2" aria-label={`${planned ? "Marcar como hecho" : "Recordar en una semana"}: ${title} en ${company}`}>
                 {planned ? "Hecho" : "Más tarde"}
               </button>
             </form>

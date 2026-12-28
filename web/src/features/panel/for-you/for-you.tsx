@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { JobBoardCredit } from "@/components/job-board-credit";
+import { describeYears, OfferFacts } from "@/components/offer-facts";
+import { offerHref } from "@/lib/offer-link";
 
 import { panelOfferHref } from "../apply/application-form";
 
@@ -16,11 +18,11 @@ const PAGE = 15;
 
 function FitSummary({ fit }: { fit: Fit }) {
   if (fit.percentage === null) {
-    return <p className="mt-2 text-[13px] text-slate-500">La oferta no detalla requisitos que se puedan comparar.</p>;
+    return <p className="text-sm text-muted">La oferta no detalla requisitos que se puedan comparar.</p>;
   }
   return (
-    <p className="mt-2 text-[13px] leading-5 text-slate-600">
-      <strong className={fit.representative ? "text-emerald-800" : "text-slate-700"}>
+    <p className="text-sm text-muted">
+      <strong className={fit.representative ? "text-brand" : "text-slate-700"}>
         {fit.percentage} % de compatibilidad
       </strong>
       {!fit.representative && " con pocos requisitos reconocidos"}
@@ -29,32 +31,34 @@ function FitSummary({ fit }: { fit: Fit }) {
   );
 }
 
-function CandidateRow({ candidate, fit, onHide }: { candidate: Candidate; fit?: Fit; onHide: () => void }) {
+function CandidateRow({ candidate, fit, heading: Heading = "h2", onHide }: {
+  candidate: Candidate;
+  fit?: Fit;
+  heading?: "h2" | "h3";
+  onHide: () => void;
+}) {
   const { company, title, locations, minYears, salary, isNew, source, job } = candidate;
-  const details = [
-    locations.slice(0, 3).join(" · ") || "Ubicación no indicada",
-    minYears === null ? "Años no indicados" : minYears === 0 ? "Sin experiencia mínima" : `${minYears} ${minYears === 1 ? "año" : "años"} mínimo`,
-    salary,
-  ].filter(Boolean);
 
   return (
-    <li className="job-card">
-      <div className="min-w-0">
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <span className="company-name">{company}</span>
-          {isNew && <span className="new-badge">Nueva</span>}
-          {candidate.zones.includes("remote_unconfirmed") && <span className="openings-badge">España por confirmar</span>}
+    <li className="offer-row">
+      <div className="grid min-w-0 gap-1.5">
+        <Heading className="offer-title">
+          <Link href={offerHref({ source, job })} prefetch={false} className="offer-link">{title}</Link>
+        </Heading>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
+          {company}
           <JobBoardCredit source={source} />
-        </div>
-        <h3 className="job-title">{title}</h3>
-        <p className="mt-1.5 text-[13px] text-slate-500">{details.join(" · ")}</p>
+          {isNew && <span className="tag tag-good">Nueva</span>}
+          {candidate.zones.includes("remote_unconfirmed") && <span className="tag">España por confirmar</span>}
+        </p>
+        <OfferFacts locations={locations} years={describeYears(minYears)} salary={salary} />
         {fit && <FitSummary fit={fit} />}
       </div>
-      <div className="flex shrink-0 items-center gap-2 self-start sm:flex-col sm:self-center">
-        <Link href={panelOfferHref(source, job)} prefetch={false} className="ats-quiet-button" aria-label={`Preparar la solicitud de ${title} en ${company}`}>
+      <div className="flex items-center gap-4 sm:flex-col sm:gap-0">
+        <Link href={panelOfferHref(source, job)} prefetch={false} className="btn" aria-label={`Preparar la solicitud de ${title} en ${company}`}>
           Preparar solicitud
         </Link>
-        <button type="button" className="panel-quiet px-2" aria-label={`No me interesa ${title} en ${company}`} onClick={onHide}>
+        <button type="button" className="btn-quiet" aria-label={`No me interesa ${title} en ${company}`} onClick={onHide}>
           No me interesa
         </button>
       </div>
@@ -67,9 +71,9 @@ function CommonGaps({ candidates, fits }: { candidates: Candidate[]; fits: Reado
   if (gaps.length === 0) return null;
 
   return (
-    <section aria-labelledby="gaps-heading" className="panel-card">
-      <h2 id="gaps-heading" className="panel-heading">Lo que más te piden y no está en tu CV</h2>
-      <p className="panel-note mt-1">
+    <section aria-labelledby="gaps-heading" className="card">
+      <h2 id="gaps-heading" className="heading">Lo que más te piden y no está en tu CV</h2>
+      <p className="note mt-1">
         De las {compared} ofertas comparadas. Si lo sabes, añádelo a tu CV; si no, ya sabes qué
         aprender antes.
       </p>
@@ -80,7 +84,7 @@ function CommonGaps({ candidates, fits }: { candidates: Candidate[]; fits: Reado
               <strong className="break-words">{label}</strong>
               <span className="shrink-0 text-slate-600">{offers} ofertas</span>
             </span>
-            <progress aria-hidden="true" className="panel-bar mt-1.5" value={offers} max={compared} />
+            <progress aria-hidden="true" className="bar mt-1.5" value={offers} max={compared} />
           </li>
         ))}
       </ul>
@@ -131,8 +135,8 @@ export function ForYou({ userId, candidates, targets }: { userId: string; candid
   return (
     <div className="grid gap-9">
       <section aria-labelledby="for-you-heading">
-        <h1 id="for-you-heading" className="text-2xl font-semibold tracking-tight">Ofertas para ti</h1>
-        <p className="panel-note mt-1.5 mb-5" role="status">
+        <h1 id="for-you-heading" className="page-title">Ofertas para ti</h1>
+        <p className="note mt-1.5 mb-5" role="status">
           {ranked.length === 0
             ? "Ahora mismo no hay ofertas con tu perfil."
             : comparing
@@ -140,21 +144,21 @@ export function ForYou({ userId, candidates, targets }: { userId: string; candid
               : `${ranked.length} ofertas de los puestos que buscas, desde tus zonas y sin pedir más años de los que indicas.`}
         </p>
         {cv === null && ranked.length > 0 && (
-          <p className="ats-detail-notice mb-5">
+          <p className="notice-warn mb-5">
             <Link href="/panel/perfil" className="font-semibold underline underline-offset-2">Añade tu CV</Link>{" "}
             para ordenarlas por compatibilidad. Se queda en este navegador.
           </p>
         )}
-        {failed && <p role="alert" className="ats-error mb-5">No se pudo comparar tu CV. Recarga la página para volver a intentarlo.</p>}
+        {failed && <p role="alert" className="notice-error mb-5">No se pudo comparar tu CV. Recarga la página para volver a intentarlo.</p>}
         {ranked.length > 0 && (
-          <ul className="job-list">
+          <ul className="offer-list">
             {ranked.slice(0, visible).map((candidate) => (
               <CandidateRow key={candidateKey(candidate)} candidate={candidate} fit={fits.get(candidateKey(candidate))} onHide={() => hide(candidate)} />
             ))}
           </ul>
         )}
         {ranked.length > visible && (
-          <button type="button" className="ats-quiet-button mt-5" onClick={() => setVisible(visible + PAGE)}>
+          <button type="button" className="btn mt-5" onClick={() => setVisible(visible + PAGE)}>
             Ver más ofertas
           </button>
         )}
@@ -163,31 +167,31 @@ export function ForYou({ userId, candidates, targets }: { userId: string; candid
       <CommonGaps candidates={ranked} fits={fits} />
 
       {canSuggest && (
-        <section aria-labelledby="ai-heading" className="panel-card">
-          <h2 id="ai-heading" className="panel-heading">Otras que podrían encajarte</h2>
-          <p className="panel-note mt-1">
+        <section aria-labelledby="ai-heading" className="card">
+          <h2 id="ai-heading" className="heading">Otras que podrían encajarte</h2>
+          <p className="note mt-1">
             Una IA compara el significado de los títulos con los puestos que buscas y encuentra
             ofertas con otro nombre. Funciona en tu dispositivo; la primera vez descarga el modelo.
           </p>
           {(ai === "idle" || ai === "loading") && (
-            <button type="button" className="primary-button mt-5 min-h-11 disabled:opacity-60" disabled={ai === "loading"} onClick={() => void suggest()}>
+            <button type="button" className="btn btn-primary mt-5" disabled={ai === "loading"} onClick={() => void suggest()}>
               {ai === "loading" ? "Buscando…" : "Buscar con IA"}
             </button>
           )}
-          {ai === "unavailable" && <p role="alert" className="ats-error mt-5">La IA no está disponible en este navegador. El resto de ofertas no cambia.</p>}
+          {ai === "unavailable" && <p role="alert" className="notice-error mt-5">La IA no está disponible en este navegador. El resto de ofertas no cambia.</p>}
           {ai === "ready" && (
-            <ul className="mt-5 divide-y divide-slate-200">
-              {suggested.map((candidate) => <CandidateRow key={candidateKey(candidate)} candidate={candidate} onHide={() => hide(candidate)} />)}
+            <ul className="offer-list mt-5">
+              {suggested.map((candidate) => <CandidateRow key={candidateKey(candidate)} candidate={candidate} heading="h3" onHide={() => hide(candidate)} />)}
             </ul>
           )}
         </section>
       )}
 
-      <div role="status" className="sticky bottom-4 justify-self-center">
+      <div role="status" className="sticky bottom-20 z-20 justify-self-center md:bottom-4">
         {hideFailed ? (
-          <p className="panel-toast">No se pudo guardar. Vuelve a intentarlo.</p>
+          <p className="toast">No se pudo guardar. Vuelve a intentarlo.</p>
         ) : last && (
-          <p className="panel-toast">
+          <p className="toast">
             <span className="truncate">Oculta: {last.title}</span>
             <button type="button" className="min-h-10 shrink-0 cursor-pointer px-2 font-semibold underline underline-offset-2" onClick={() => restore(last)}>
               Deshacer

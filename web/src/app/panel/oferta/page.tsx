@@ -2,14 +2,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { JobBoardCredit } from "@/components/job-board-credit";
-import { radarOfferHref, readRadarOfferKey } from "@/features/ats/presentation/radar-offer";
+import { describeYears, OfferFacts } from "@/components/offer-facts";
+import { readRadarOfferKey } from "@/features/ats/presentation/radar-offer";
+import { getOffer } from "@/features/offers/repository";
 import { findStatus } from "@/features/panel/applications/repository";
 import { embeddedFormUrl } from "@/features/panel/apply/application-form";
 import { ApplyWorkspace } from "@/features/panel/apply/apply-workspace";
-import { getOffer } from "@/features/panel/apply/repository";
 import { TrackButtons } from "@/features/panel/apply/track-buttons";
 import { requireUser } from "@/features/panel/auth/session";
 import { getAnswers, getProfile } from "@/features/panel/profile/repository";
+import { offerHref } from "@/lib/offer-link";
 import { safeExternalUrl } from "@/lib/urls";
 
 export default async function OfferPage({ searchParams }: PageProps<"/panel/oferta">) {
@@ -23,40 +25,32 @@ export default async function OfferPage({ searchParams }: PageProps<"/panel/ofer
     getAnswers(user.id),
     findStatus(user.id, key.source, key.job),
   ]);
-  const details = [
-    offer.location || "Ubicación no indicada",
-    offer.minYears !== null && `${offer.minYears} ${offer.minYears === 1 ? "año" : "años"} mínimo`,
-    offer.salary,
-  ].filter(Boolean);
-
   return (
-    <main className="grid gap-6">
+    <main className="page grid grid-cols-[minmax(0,1fr)] gap-6">
       <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0">
-          <p className="flex items-center gap-2">
-            <span className="company-name">{offer.company}</span>
+        <div className="grid min-w-0 gap-2">
+          <p className="flex items-center gap-2 text-sm font-semibold text-muted">
+            {offer.company}
             <JobBoardCredit source={key.source} />
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{offer.title}</h1>
-          <p className="mt-2 text-sm text-slate-500">{details.join(" · ")}</p>
-          <Link
-            href={radarOfferHref(key.source, key.job)}
-            prefetch={false}
-            className="mt-3 inline-block text-sm font-semibold text-emerald-800 underline underline-offset-2"
-          >
-            Comparar con mi CV
-          </Link>
+          <h1 className="page-title">{offer.title}</h1>
+          <OfferFacts
+            locations={offer.location ? [offer.location] : []}
+            years={describeYears(offer.minYears)}
+            salary={offer.salary}
+          />
+          <Link href={offerHref(key)} className="link justify-self-start text-sm">Leer la oferta</Link>
         </div>
         <TrackButtons source={key.source} job={key.job} status={status} />
       </header>
 
       {!offer.active && (
-        <p role="status" className="ats-detail-notice">
+        <p role="status" className="notice-warn">
           Esta oferta ya no aparece en la web de la empresa. Puede que hayan cerrado el proceso.
         </p>
       )}
       {offer.zones.includes("remote_unconfirmed") && (
-        <p role="status" className="ats-detail-notice">
+        <p role="status" className="notice-warn">
           La oferta es remota pero no indica países. Confirma que contratan desde España antes de
           dedicarle tiempo.
         </p>

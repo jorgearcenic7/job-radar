@@ -12,7 +12,6 @@ import {
 // fuentes que fallan: su enlace ya no está verificado. Mantener sincronizado
 // con STALE_AFTER_DAYS en job_radar/storage/postgres.py.
 const STALE_AFTER_DAYS = 7;
-const NEW_JOB_DAYS = 3;
 
 let facetColumnsExist = false;
 
@@ -43,10 +42,10 @@ export type Job = {
   location: string | null;
   url: string;
   salary_text: string | null;
-  experience_text: string | null;
+  min_years: number | null;
   selected: boolean;
   match_status: string | null;
-  is_new: boolean;
+  first_seen_at: Date;
   /** Vacantes de la misma empresa y título agrupadas en esta ficha. */
   openings: number;
   /** Ubicaciones distintas del grupo, sin repetir. */
@@ -105,7 +104,7 @@ export async function getJobBoard(
     withFacets: hasFacets,
   });
   const listCondition = jobFilterCondition(filters, {
-    firstParam: 5,
+    firstParam: 4,
     withFacets: hasFacets,
   });
 
@@ -162,11 +161,10 @@ export async function getJobBoard(
           location,
           url,
           salary_text,
-          experience_text,
+          ${hasFacets ? "min_years" : "NULL::int AS min_years"},
           selected,
           match_status,
-          first_seen_at >= CURRENT_TIMESTAMP - make_interval(days => $4)
-            AS is_new,
+          first_seen_at,
           openings,
           locations
         FROM (
@@ -186,10 +184,10 @@ export async function getJobBoard(
           WINDOW same_role AS (PARTITION BY company, lower(title))
         ) AS grouped
         WHERE position = 1
-        ORDER BY selected DESC, company, title, source_job_id
+        ORDER BY selected DESC, first_seen_at DESC, source, source_job_id
         LIMIT $2
         OFFSET $3`,
-        [cutoff, PAGE_SIZE, offset, NEW_JOB_DAYS, ...listCondition.params],
+        [cutoff, PAGE_SIZE, offset, ...listCondition.params],
       ),
     ]);
 

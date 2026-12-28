@@ -18,9 +18,9 @@ export function PendingMail({ mail, applications }: { mail: Mail[]; applications
   if (mail.length === 0) return null;
 
   return (
-    <section className="panel-card" aria-labelledby="pending-mail">
-      <h2 id="pending-mail" className="panel-heading">Correos por revisar</h2>
-      <p className="panel-note mt-1">
+    <section className="card" aria-labelledby="pending-mail">
+      <h2 id="pending-mail" className="heading">Correos por revisar</h2>
+      <p className="note mt-1">
         Hablan de una candidatura, pero no está claro de cuál o qué dicen. Decide tú.
       </p>
       <ul className="mt-3 divide-y divide-slate-200">
@@ -36,18 +36,18 @@ export function PendingMail({ mail, applications }: { mail: Mail[]; applications
             </p>
             <form action={decideMail} className="flex flex-wrap gap-2">
               <input type="hidden" name="messageId" value={id} />
-              <select name="applicationId" required className="company-select w-full min-w-0 sm:w-auto sm:flex-1" aria-label="Candidatura" defaultValue="">
+              <select name="applicationId" required className="input w-full min-w-0 sm:w-auto sm:flex-1" aria-label="Candidatura" defaultValue="">
                 <option value="" disabled>Elige la candidatura</option>
                 {company && <option value={NEW_APPLICATION}>Añadirla: no está en el panel</option>}
                 {applications.map((application) => (
                   <option key={application.id} value={application.id}>{application.company} · {application.title}</option>
                 ))}
               </select>
-              <select name="status" className="company-select" aria-label="Nuevo estado" defaultValue={SUGGESTED[status]}>
+              <select name="status" className="input" aria-label="Nuevo estado" defaultValue={SUGGESTED[status]}>
                 {Object.entries(STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
-              <button className="ats-quiet-button">Aplicar</button>
-              <button className="panel-quiet px-2" name="decision" value="ignore" formNoValidate>Ignorar</button>
+              <button className="btn">Aplicar</button>
+              <button className="btn-quiet px-2" name="decision" value="ignore" formNoValidate>Ignorar</button>
             </form>
           </li>
         ))}

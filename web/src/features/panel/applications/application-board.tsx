@@ -49,18 +49,18 @@ export function ApplicationBoard({ applications }: { applications: Application[]
     <div className="grid gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Tus candidaturas</h1>
-          <p className="panel-note mt-1.5">
+          <h1 className="page-title">Tus candidaturas</h1>
+          <p className="note mt-1.5">
             {current.length - finished.length} en marcha · {finished.length} {finished.length === 1 ? "terminada" : "terminadas"}
           </p>
-          {summary && <p className="panel-note mt-1">{describeOutcomes(summary)}</p>}
+          {summary && <p className="note mt-1">{describeOutcomes(summary)}</p>}
         </div>
         <NewApplicationForm />
       </header>
 
       <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filtrar candidaturas">
         {([["active", "En marcha"], ...ACTIVE_STATUSES.map((status) => [status, STATUSES[status]] as const), ["finished", "Terminadas"]] as const).map(([value, label]) => (
-          <button key={value} type="button" className="panel-choice shrink-0" aria-pressed={view === value} onClick={() => setView(value)}>
+          <button key={value} type="button" className="chip shrink-0" aria-pressed={view === value} onClick={() => setView(value)}>
             {label}
             <span className="tabular-nums text-slate-500">
               {value === "active" ? current.length - finished.length : value === "finished" ? finished.length : byStatus(value).length}
@@ -70,7 +70,7 @@ export function ApplicationBoard({ applications }: { applications: Application[]
       </div>
 
       {view === "finished" ? (
-        finished.length > 0 ? list(finished) : <p className="panel-note">Todavía no hay procesos terminados.</p>
+        finished.length > 0 ? list(finished) : <p className="note">Todavía no hay procesos terminados.</p>
       ) : (
         <div className={view === "active" ? "grid items-start gap-5 md:grid-cols-2 xl:grid-cols-4" : ""}>
           {columns.map((status) => {
@@ -78,14 +78,14 @@ export function ApplicationBoard({ applications }: { applications: Application[]
             return (
               <section key={status} aria-label={STATUSES[status]} className={view === "active" && items.length === 0 ? "hidden md:block" : ""}>
                 {view === "active" && <h2 className="mb-3 text-sm font-semibold">{STATUSES[status]}</h2>}
-                {items.length > 0 ? list(items) : <p className="panel-note">Ninguna por ahora.</p>}
+                {items.length > 0 ? list(items) : <p className="note">Ninguna por ahora.</p>}
               </section>
             );
           })}
         </div>
       )}
       {current.length === 0 && (
-        <p className="panel-card panel-note">
+        <p className="card note">
           Guarda una oferta desde «Para ti» o añade una que hayas encontrado en otra web.
         </p>
       )}

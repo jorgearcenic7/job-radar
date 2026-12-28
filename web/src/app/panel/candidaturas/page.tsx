@@ -16,7 +16,7 @@ export default async function ApplicationsPage() {
   ]);
 
   return (
-    <main className="grid grid-cols-[minmax(0,1fr)] gap-8">
+    <main className="page grid grid-cols-[minmax(0,1fr)] gap-8">
       <AgendaList reminders={agenda(applications, localDay(new Date()), closed)} />
       <PendingMail mail={mail} applications={applications} />
       <ApplicationBoard applications={applications} />

@@ -27,7 +27,9 @@ Las versiones exactas resueltas están en `package-lock.json`.
 | `src/app/ats/page.tsx` | Página del ATS: carga la oferta elegida en el radar y monta el análisis local del CV. |
 | `src/app/layout.tsx` | Metadata, idioma y fuente Geist. |
 | `src/app/globals.css` | Estilos globales y componentes visuales. |
-| `src/components/` | Componentes de presentación: hero, métricas, filtros, ofertas y paginación. |
+| `src/components/` | Cabecera, navegación, filtros, lista de ofertas y paginación. |
+| `src/features/offers/` | Ficha de una oferta: lectura, descripción y conocimientos que pide. |
+| `../DESIGN.md` | Reglas de diseño y piezas compartidas. |
 | `src/lib/jobs.ts` | Consultas parametrizadas server-only del dashboard. |
 | `src/lib/job-search.ts` | Filtros, paginación y URLs a partir de `searchParams`. |
 | `src/lib/urls.ts` | Validación HTTPS de los enlaces externos de las ofertas. |

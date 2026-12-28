@@ -30,7 +30,7 @@ export function ApplicationCard({
 
   return (
     <li id={`candidatura-${id}`} className="scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4 target:border-emerald-700">
-      <p className="company-name">{company}</p>
+      <p className="text-sm font-semibold text-muted">{company}</p>
       <h3 className="mt-0.5 text-[15px] leading-snug font-semibold break-words">{title}</h3>
       {location && <p className="mt-1 text-xs text-slate-500">{location}</p>}
       {(nextStep || nextStepOn) && (
@@ -39,7 +39,7 @@ export function ApplicationCard({
           {nextStepOn && (
             <>
               {` · ${dayFormat.format(new Date(nextStepOn))}. `}
-              <a href={`/panel/calendario?id=${id}`} className="font-semibold text-emerald-800 underline underline-offset-2">
+              <a href={`/panel/calendario?id=${id}`} className="link">
                 Añadir al calendario
               </a>
             </>
@@ -48,7 +48,7 @@ export function ApplicationCard({
       )}
 
       <select
-        className="company-select mt-3 w-full"
+        className="input mt-3 w-full"
         aria-label={`Estado de ${title} en ${company}`}
         value={status}
         onChange={(event) => onChange(event.target.value as Status)}
@@ -66,9 +66,9 @@ export function ApplicationCard({
           <input type="hidden" name="id" value={id} />
           <Field label="Siguiente paso" name="nextStep" defaultValue={nextStep} maxLength={200} />
           <Field label="Cuándo" name="nextStepOn" type="date" defaultValue={nextStepOn ?? ""} hint="Te lo recuerda en «Qué toca»." />
-          <label className="panel-field">
+          <label className="field">
             Notas
-            <textarea className="panel-input min-h-24" name="notes" defaultValue={notes} maxLength={4000} />
+            <textarea className="input min-h-24" name="notes" defaultValue={notes} maxLength={4000} />
           </label>
           <SubmitButton>Guardar notas</SubmitButton>
           {state && <FormMessage ok={state.ok}>{state.message}</FormMessage>}
@@ -83,13 +83,13 @@ export function ApplicationCard({
         </ol>
         <div className="mt-3 flex items-center justify-between">
           {url ? (
-            <a href={url} target="_blank" rel="noopener noreferrer" className="text-[13px] font-semibold text-emerald-800 underline underline-offset-2">
+            <a href={url} target="_blank" rel="noopener noreferrer" className="text-[13px] link">
               Ver la oferta
             </a>
           ) : <span />}
           <button
             type="button"
-            className="panel-quiet"
+            className="btn-quiet"
             onClick={() => {
               if (window.confirm(`¿Borrar la candidatura a ${company} y su historial?`)) onChange(null);
             }}
