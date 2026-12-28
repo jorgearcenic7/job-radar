@@ -29,6 +29,8 @@ CV, y sigue cada candidatura hasta la respuesta. El CV no sale de tu navegador.
 - Filtra por tipo de puesto, zona, empresa y años pedidos. Una vacante repetida en
   varias ciudades aparece una sola vez.
 - Solo muestra el salario y la experiencia que la oferta publica.
+- Cada empresa tiene su ficha: qué es, empleados, sueldos y beneficios publicados y
+  dónde leer opiniones.
 
 **Análisis de tu CV** ([`/ats`](https://job-radar-snowy.vercel.app/ats))
 

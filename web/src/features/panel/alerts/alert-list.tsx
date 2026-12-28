@@ -1,3 +1,4 @@
+import { CompanyLink } from "@/components/company-link";
 import { describeDate } from "@/lib/dates";
 
 import { decideAlert } from "./actions";
@@ -41,7 +42,7 @@ function Offers({ items }: { items: AlertOffer[] }) {
                 <span className="sr-only"> (se abre en LinkedIn)</span>
               </a>
             </h3>
-            <p className="text-sm font-medium break-words">{company}</p>
+            <p className="text-sm font-medium break-words"><CompanyLink name={company} /></p>
             <p className="flex flex-wrap gap-x-4 text-sm text-muted">
               <span>{location}</span>
               <span>{describeDate(new Date(receivedAt), now)}</span>
