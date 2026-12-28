@@ -12,6 +12,7 @@ export type Offer = {
   minYears: number | null;
   zones: string[];
   description: string;
+  firstSeenAt: Date;
   active: boolean;
 };
 
@@ -27,6 +28,7 @@ export async function getOffer({ source, job }: RadarOfferKey): Promise<Offer | 
       min_years AS "minYears",
       zones,
       COALESCE(description, '') AS description,
+      first_seen_at AS "firstSeenAt",
       active
     FROM jobs
     WHERE source = $1 AND source_job_id = $2`,
