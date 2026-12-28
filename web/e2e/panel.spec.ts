@@ -65,11 +65,12 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
     await expect(section(page, "Ofertas para ti").locator(".offer-title")).toHaveText(["Software Engineer"]);
   });
 
+  let token: string | undefined;
   await test.step("un correo cambia el estado", async () => {
     await page.goto("/panel/perfil");
     await page.getByRole("button", { name: "Conectar Gmail" }).click();
     const script = await page.getByLabel("Código del script").inputValue();
-    const token = /TOKEN = "(.+)"/.exec(script)?.[1];
+    token = /TOKEN = "(.+)"/.exec(script)?.[1];
     const message = (id: string, company: string, body: string) => ({
       id,
       date: new Date().toISOString(),
@@ -92,6 +93,20 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
     await expect(page.getByLabel("Estado de Data Engineer en Faro Pagos")).toHaveValue("interview");
     // Un rechazo de una candidatura desconocida no se atribuye a ninguna.
     await expect(section(page, "Correos por revisar")).toContainText("Your application to Otra Empresa");
+  });
+
+  await test.step("avisar de las ofertas nuevas", async () => {
+    const news = (since: string, authorization: string) =>
+      request.get(`/panel/correo/novedades?desde=${since}`, { headers: { authorization } });
+    expect((await news("2026-01-01", "")).status()).toBe(401);
+
+    const day = 24 * 60 * 60 * 1000;
+    const since = new Date(Date.now() - 10 * day).toISOString();
+    const { hasta, correo } = await (await news(since, `Bearer ${token}`)).json();
+    // La presentada y la descartada no se vuelven a ofrecer.
+    expect(correo.text).toContain("Software Engineer");
+    expect(correo.text).not.toContain("Faro Pagos");
+    expect((await (await news(hasta, `Bearer ${token}`)).json()).correo).toBeNull();
   });
 
   await test.step("recordar el siguiente paso", async () => {

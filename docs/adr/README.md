@@ -20,11 +20,12 @@ erratas.
 | [0006](0006-mail-tracking.md) | Seguimiento de candidaturas con un script propio en Gmail | Accepted |
 | [0007](0007-remote-job-boards.md) | Bolsas de empleo remoto con lectura parcial | Accepted |
 | [0008](0008-local-assistant.md) | Asistente local con el modelo que elija la persona | Accepted |
+| [0009](0009-new-offer-alerts.md) | Aviso de ofertas nuevas desde el script de Gmail | Accepted |
 
 ## Añadir un ADR
 
 1. Crea `NNNN-titulo-en-kebab-case.md` con el siguiente número libre; el
-   próximo es `0006-...md`.
+   próximo es `0010-...md`.
 2. Usa las secciones `Status`, `Context`, `Decision` y `Consequences`.
 3. Describe el estado real del repositorio y separa consecuencias positivas y
    trade-offs.

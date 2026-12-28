@@ -1,12 +1,15 @@
 /** Código para Google Apps Script, con la dirección y el token de la persona. */
 export function gmailScript({ endpoint, token }: { endpoint: string; token: string }): string {
-  return `// Job Radar: avisa a tu panel de las novedades de tus candidaturas.
-// Solo lee correos; no envía, borra ni modifica ninguno.
+  return `// Job Radar: sigue tus candidaturas y te avisa de ofertas nuevas.
+// Lee correos sin borrarlos ni modificarlos, y solo te escribe a ti.
 const ENDPOINT = ${JSON.stringify(endpoint)};
 const TOKEN = ${JSON.stringify(token)};
 const QUERY =
   "-from:me -from:onboarding@resend.dev " +
   "(application OR applying OR applied OR candidatura OR solicitud OR interview OR entrevista)";
+
+// Pon false si no quieres recibir un correo cuando haya ofertas nuevas.
+const AVISAR = true;
 
 // Ejecuta esta función una sola vez: importa 120 días y programa la revisión.
 function activar() {
@@ -17,6 +20,22 @@ function activar() {
 
 function revisar() {
   enviar(3);
+  if (AVISAR) avisar();
+}
+
+function avisar() {
+  const saved = PropertiesService.getScriptProperties();
+  const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+  const since = saved.getProperty("avisado") || threeDaysAgo;
+  const response = pedir("/novedades?desde=" + encodeURIComponent(since), {});
+  const news = JSON.parse(response.getContentText());
+  if (news.correo) {
+    GmailApp.sendEmail(Session.getEffectiveUser().getEmail(), news.correo.subject, news.correo.text, {
+      htmlBody: news.correo.html,
+      name: "Job Radar",
+    });
+  }
+  saved.setProperty("avisado", news.hasta);
 }
 
 function enviar(days) {
@@ -41,17 +60,24 @@ function enviar(days) {
   messages.sort((a, b) => a.date.localeCompare(b.date));
 
   for (let start = 0; start < messages.length; start += 40) {
-    const response = UrlFetchApp.fetch(ENDPOINT, {
+    pedir("", {
       method: "post",
       contentType: "application/json",
-      headers: { Authorization: "Bearer " + TOKEN },
       payload: JSON.stringify({ messages: messages.slice(start, start + 40) }),
-      muteHttpExceptions: true,
     });
-    if (response.getResponseCode() !== 200) {
-      throw new Error("Job Radar respondió " + response.getResponseCode());
-    }
   }
+}
+
+function pedir(path, options) {
+  const response = UrlFetchApp.fetch(ENDPOINT + path, {
+    headers: { Authorization: "Bearer " + TOKEN },
+    muteHttpExceptions: true,
+    ...options,
+  });
+  if (response.getResponseCode() !== 200) {
+    throw new Error("Job Radar respondió " + response.getResponseCode());
+  }
+  return response;
 }
 `;
 }

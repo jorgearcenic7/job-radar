@@ -327,7 +327,7 @@ borra la cuenta y créala de nuevo, o sustituye `password_hash`.
 
 ### Conectar el correo de una cuenta
 
-Cada persona lo hace desde su perfil, en «Seguimiento desde Gmail»: copia el
+Cada persona lo hace desde su perfil, en «Seguimiento y avisos en Gmail»: copia el
 código, lo pega en un proyecto de Apps Script y ejecuta `activar` una vez. La
 primera ejecución importa 120 días; después revisa los tres últimos cada hora.
 

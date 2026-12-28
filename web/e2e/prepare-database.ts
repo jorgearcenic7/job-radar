@@ -50,6 +50,7 @@ const OFFERS: Offer[] = [
     zones: ["asturias"],
     family: "software",
     years: 1,
+    daysOld: 1,
     description: "Requirements\n- Python, PostgreSQL and Docker",
   },
   {

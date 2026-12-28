@@ -45,8 +45,8 @@ Next.js son específicas y no se duplican aquí.
 - Mantén SQL parametrizado. Todo cambio de schema requiere una migración nueva,
   incremental y posterior al último número en `sql/`; nunca edites una
   migración histórica aplicada, porque su checksum es inmutable.
-- El panel es privado: salvo `/panel/correo`, que valida un token propio (ADR
-  0006), cada página, acción y ruta empieza por `requireUser()` y
+- El panel es privado: salvo `/panel/correo` y sus subrutas, que validan un
+  token propio (ADR 0006 y 0009), cada página, acción y ruta empieza por `requireUser()` y
   toda consulta filtra por su `user_id`. El CV no se envía al servidor.
 - No añadas secretos, `.env`, datos personales ni credenciales. La web debe
   seguir usando variables server-side sin prefijo `NEXT_PUBLIC_`.

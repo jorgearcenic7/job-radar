@@ -29,11 +29,12 @@ export function MailSection({ connection }: { connection: MailConnection | null 
   return (
     <section className="card grid gap-5" aria-labelledby="mail-heading">
       <div>
-        <h2 id="mail-heading" className="heading">Seguimiento desde Gmail</h2>
+        <h2 id="mail-heading" className="heading">Seguimiento y avisos en Gmail</h2>
         <p className="note mt-1">
           Un script tuyo, dentro de tu cuenta de Google, busca cada hora los correos de tus
           candidaturas y envía el principio de cada uno a tu panel. Se clasifica al momento y
-          solo se guardan la fecha, el asunto y el resultado.
+          solo se guardan la fecha, el asunto y el resultado. También te escribe cuando aparecen
+          ofertas nuevas de lo que buscas.
         </p>
       </div>
 
@@ -63,7 +64,7 @@ export function MailSection({ connection }: { connection: MailConnection | null 
             <li>Elige la función <strong>activar</strong> y pulsa Ejecutar.</li>
             <li>
               Google avisará de que la aplicación no está verificada y pedirá acceso a tu correo:
-              es tu propio script. El permiso que pide permite más, pero el código solo lee.
+              es tu propio script. El permiso que pide permite más, pero el código solo lee y te escribe a ti.
             </li>
           </ol>
           <textarea className="input min-h-40 font-mono text-xs" readOnly value={script} aria-label="Código del script" spellCheck={false} />
