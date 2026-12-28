@@ -5,7 +5,7 @@ export const ollamaModelName = "qwen3:4b-instruct";
 
 const reviewLimits = { context: 3072, output: 192 };
 
-class OllamaReviewError extends Error {
+export class OllamaError extends Error {
   readonly code: string;
 
   constructor(code: string) {
@@ -16,22 +16,25 @@ class OllamaReviewError extends Error {
 
 type LoopbackRequest = RequestInit & { targetAddressSpace: "loopback" };
 
-async function postOllama(
-  route: "/api/chat" | "/api/show",
-  payload: object,
+/** Única salida hacia Ollama: siempre loopback, sin credenciales ni redirecciones. */
+export async function requestOllama(
+  route: "/api/chat" | "/api/show" | "/api/tags",
+  payload: object | null,
   signal: AbortSignal,
   fetcher: typeof fetch,
-): Promise<unknown> {
+): Promise<Response> {
   const options: LoopbackRequest = {
-    method: "POST",
+    method: payload ? "POST" : "GET",
     mode: "cors",
     targetAddressSpace: "loopback",
     credentials: "omit",
     referrerPolicy: "no-referrer",
     redirect: "error",
     cache: "no-store",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    ...(payload && {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
     signal,
   };
   let response: Response;
@@ -39,24 +42,34 @@ async function postOllama(
     response = await fetcher(ollamaOrigin + route, options);
   } catch {
     signal.throwIfAborted();
-    throw new OllamaReviewError("ollama-unreachable");
+    throw new OllamaError("ollama-unreachable");
   }
   if (!response.ok) {
-    throw new OllamaReviewError(
+    throw new OllamaError(
       response.status === 404 ? "ollama-model-missing" : "ollama-http-error",
     );
   }
+  return response;
+}
+
+async function postOllama(
+  route: "/api/chat" | "/api/show",
+  payload: object,
+  signal: AbortSignal,
+  fetcher: typeof fetch,
+): Promise<unknown> {
+  const response = await requestOllama(route, payload, signal, fetcher);
   try {
     return await response.json();
   } catch {
     signal.throwIfAborted();
-    throw new OllamaReviewError("invalid-output");
+    throw new OllamaError("invalid-output");
   }
 }
 
-function assertBrowserContext() {
+export function assertBrowserContext() {
   if (typeof window === "undefined" || !window.isSecureContext) {
-    throw new OllamaReviewError("ollama-insecure-context");
+    throw new OllamaError("ollama-insecure-context");
   }
 }
 
@@ -78,7 +91,7 @@ async function checkModel(signal: AbortSignal, fetcher: typeof fetch) {
     response as { details?: { quantization_level?: unknown } } | null
   )?.details;
   if (details?.quantization_level !== "Q4_K_M") {
-    throw new OllamaReviewError("ollama-model-mismatch");
+    throw new OllamaError("ollama-model-mismatch");
   }
 }
 
@@ -87,7 +100,7 @@ export function createOllamaModel(fetcher: typeof fetch = fetch): LocalChatModel
   let verified = false;
   return {
     id: `ollama:${ollamaModelName}`,
-    async complete({ instructions, data, format, signal, limits = reviewLimits }) {
+    async complete({ instructions, data, format, signal }) {
       if (!verified) {
         await checkModel(AbortSignal.any([signal, AbortSignal.timeout(10_000)]), fetcher);
         verified = true;
@@ -104,7 +117,7 @@ export function createOllamaModel(fetcher: typeof fetch = fetch): LocalChatModel
           think: false,
           format,
           keep_alive: "1m",
-          options: { temperature: 0, num_ctx: limits.context, num_batch: 128, num_predict: limits.output },
+          options: { temperature: 0, num_ctx: reviewLimits.context, num_batch: 128, num_predict: reviewLimits.output },
         },
         signal,
         fetcher,
@@ -121,12 +134,12 @@ export function createOllamaModel(fetcher: typeof fetch = fetch): LocalChatModel
         typeof content !== "string" ||
         content.length > 4096
       ) {
-        throw new OllamaReviewError("invalid-output");
+        throw new OllamaError("invalid-output");
       }
       try {
         return JSON.parse(content) as unknown;
       } catch {
-        throw new OllamaReviewError("invalid-output");
+        throw new OllamaError("invalid-output");
       }
     },
   };

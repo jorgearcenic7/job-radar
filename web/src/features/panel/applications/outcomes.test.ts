@@ -19,6 +19,7 @@ function application(...history: [Status, number][]): Application {
     id: "a",
     company: "Faro Labs",
     title: "Data Engineer",
+    offer: null,
     location: "",
     url: "",
     status: events[0].status,

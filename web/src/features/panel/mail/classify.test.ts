@@ -70,3 +70,34 @@ test("un condicional no anuncia un rechazo", () => {
   );
   assert.equal(reading?.status, "applied");
 });
+
+test("encuentra el puesto aunque la frase lleve otro artículo antes", () => {
+  for (const body of [
+    "We would like to invite you to an interview for the Data Engineer position.",
+    "We are delighted to offer you the position of Data Engineer.",
+  ]) {
+    assert.equal(
+      readMail({ subject: "Your application to Faro Labs", fromName: "Faro Labs", body })?.title,
+      "Data Engineer",
+    );
+  }
+});
+
+test("una prueba técnica o una oferta se deja a la persona", () => {
+  for (const body of [
+    "Please complete the following coding challenge within 5 days.",
+    "Te enviamos la prueba técnica para el puesto de Data Engineer.",
+    "We are delighted to offer you the position of Data Engineer.",
+  ]) {
+    assert.equal(readMail({ subject: "Hola", fromName: "Faro Labs", body })?.status, "unclear");
+  }
+});
+
+test("una prueba mencionada como posibilidad no es una novedad", () => {
+  const reading = readMail({
+    subject: "Thank you for applying to Faro Labs",
+    fromName: "Faro Labs",
+    body: "Thank you for applying. If we move forward, there may be a technical test.",
+  });
+  assert.equal(reading?.status, "applied");
+});

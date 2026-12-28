@@ -76,9 +76,10 @@ def calculate_source_health(
 
     if not recent:
         health_status: HealthStatus = "unknown"
-    elif consecutive_failures >= 2:
-        health_status = "unhealthy"
-    elif recent_runs == HEALTH_WINDOW and success_rate < UNHEALTHY_SUCCESS_RATE:
+    elif consecutive_failures >= 2 or (
+        recent_runs == HEALTH_WINDOW
+        and success_rate < UNHEALTHY_SUCCESS_RATE
+    ):
         health_status = "unhealthy"
     elif recent[0].status == "success" and success_rate >= HEALTHY_SUCCESS_RATE:
         health_status = "healthy"

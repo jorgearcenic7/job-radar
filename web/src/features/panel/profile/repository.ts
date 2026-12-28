@@ -1,7 +1,7 @@
 import "server-only";
 
 import { panelDb } from "../db";
-import type { Profile, SavedAnswer } from "./profile";
+import { MAX_EXCLUDED, type Profile, type SavedAnswer } from "./profile";
 
 // Columna de cada campo, en el orden de los parámetros de escritura.
 const COLUMNS = {
@@ -18,6 +18,7 @@ const COLUMNS = {
   workPermit: "work_permit",
   targetTitles: "target_titles",
   targetFamilies: "target_families",
+  excludedTerms: "excluded_terms",
   zones: "zones",
   maxYears: "max_years",
 } satisfies Record<keyof Profile, string>;
@@ -45,6 +46,18 @@ export async function saveProfile(
       updated_at = CURRENT_TIMESTAMP
     WHERE user_id = $1`,
     [userId, ...FIELDS.map((field) => profile[field])],
+  );
+}
+
+export async function excludeTerm(userId: string, term: string): Promise<void> {
+  await panelDb().query(
+    `UPDATE personal.profiles
+    SET excluded_terms = array_append(excluded_terms, $2),
+      updated_at = CURRENT_TIMESTAMP
+    WHERE user_id = $1
+      AND $2 <> ALL(excluded_terms)
+      AND cardinality(excluded_terms) < $3`,
+    [userId, term, MAX_EXCLUDED],
   );
 }
 

@@ -8,7 +8,7 @@ const shortFormat = new Intl.DateTimeFormat("es", {
 const RECENT_DAYS = 14;
 
 /** Día de calendario en España, no periodos de 24 horas. */
-export function daysAgo(date: Date, now: Date): number {
+function daysAgo(date: Date, now: Date): number {
   return Math.round((Date.parse(dayFormat.format(now)) - Date.parse(dayFormat.format(date))) / DAY);
 }
 

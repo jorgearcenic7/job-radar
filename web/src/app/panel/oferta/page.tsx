@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { CompanyLink } from "@/components/company-link";
 import { JobBoardCredit } from "@/components/job-board-credit";
 import { describeYears, OfferFacts } from "@/components/offer-facts";
 import { readRadarOfferKey } from "@/features/ats/presentation/radar-offer";
 import { getOffer } from "@/features/offers/repository";
 import { findStatus } from "@/features/panel/applications/repository";
-import { embeddedFormUrl } from "@/features/panel/apply/application-form";
+import { embeddedFormUrl, panelOfferHref } from "@/features/panel/apply/application-form";
 import { ApplyWorkspace } from "@/features/panel/apply/apply-workspace";
 import { TrackButtons } from "@/features/panel/apply/track-buttons";
 import { requireUser } from "@/features/panel/auth/session";
@@ -15,8 +16,8 @@ import { offerHref } from "@/lib/offer-link";
 import { safeExternalUrl } from "@/lib/urls";
 
 export default async function OfferPage({ searchParams }: PageProps<"/panel/oferta">) {
-  const user = await requireUser();
   const key = readRadarOfferKey(await searchParams);
+  const user = await requireUser(key ? panelOfferHref(key.source, key.job) : undefined);
   const offer = key && (await getOffer(key));
   if (!offer) notFound();
 
@@ -30,7 +31,7 @@ export default async function OfferPage({ searchParams }: PageProps<"/panel/ofer
       <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="grid min-w-0 gap-2">
           <p className="flex items-center gap-2 text-sm font-semibold text-muted">
-            {offer.company}
+            <CompanyLink name={offer.company} />
             <JobBoardCredit source={key.source} />
           </p>
           <h1 className="page-title">{offer.title}</h1>
