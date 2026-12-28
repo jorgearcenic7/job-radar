@@ -19,6 +19,7 @@ erratas.
 | [0005](0005-private-panel.md) | Panel privado con cuentas propias y schema separado | Accepted |
 | [0006](0006-mail-tracking.md) | Seguimiento de candidaturas con un script propio en Gmail | Accepted |
 | [0007](0007-remote-job-boards.md) | Bolsas de empleo remoto con lectura parcial | Accepted |
+| [0008](0008-local-assistant.md) | Asistente local con el modelo que elija la persona | Accepted |
 
 ## Añadir un ADR
 
