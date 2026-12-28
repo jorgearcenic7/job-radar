@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AtsWorkspace } from "@/features/ats/presentation/ats-workspace";
 import { readRadarOfferKey, type RadarOffer } from "@/features/ats/presentation/radar-offer";
-import { currentUser } from "@/features/panel/auth/session";
+import { visitor } from "@/features/panel/auth/session";
 import { getRadarOfferForAts } from "@/lib/jobs";
 
 import "./ats.css";
@@ -35,7 +35,7 @@ export default async function AtsPage({ searchParams }: PageProps<"/ats">) {
       <p className="note mt-1.5 mb-6">
         Compara tu currículum con una oferta, revisa las evidencias y decide qué mejorar.
       </p>
-      <AtsWorkspace key={key ? JSON.stringify(key) : "manual"} offer={offer} offerNotice={offerNotice} cvOwner={(await currentUser())?.id} />
+      <AtsWorkspace key={key ? JSON.stringify(key) : "manual"} offer={offer} offerNotice={offerNotice} cvOwner={(await visitor())?.id} />
     </main>
   );
 }

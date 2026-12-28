@@ -10,7 +10,7 @@ import { OfferDescription } from "@/features/offers/offer-description";
 import { getOffer } from "@/features/offers/repository";
 import { requestedSkills } from "@/features/offers/requested";
 import { panelOfferHref } from "@/features/panel/apply/application-form";
-import { currentUser } from "@/features/panel/auth/session";
+import { visitor } from "@/features/panel/auth/session";
 import { describeDate } from "@/lib/dates";
 import { safeExternalUrl } from "@/lib/urls";
 
@@ -48,7 +48,7 @@ export default async function OfferPage({ searchParams }: Params) {
   if (!found) notFound();
   const { key, offer } = found;
 
-  const signedIn = Boolean(await currentUser().catch(() => null));
+  const signedIn = Boolean(await visitor());
   const { needed, preferred } = requestedSkills(offer.description);
   const externalUrl = safeExternalUrl(offer.url);
 

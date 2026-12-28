@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 
 import { isPanelConfigured, panelDb } from "../db";
@@ -60,6 +60,18 @@ export const currentUser = cache(async (): Promise<PanelUser | null> => {
   );
   return rows[0] ?? null;
 });
+
+/** Para la parte pública: si la base del panel falla, se ve como visitante. */
+export async function visitor(): Promise<PanelUser | null> {
+  try {
+    return await currentUser();
+  } catch (error) {
+    // Next usa excepciones para marcar la página como dinámica.
+    unstable_rethrow(error);
+    console.error("panel_session_unavailable", error instanceof Error ? error.name : "unknown");
+    return null;
+  }
+}
 
 /**
  * Toda página, acción o ruta del panel empieza aquí. Las consultas reciben

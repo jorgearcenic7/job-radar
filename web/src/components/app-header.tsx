@@ -3,18 +3,8 @@ import Link from "next/link";
 import { AppNavigation } from "@/components/app-navigation";
 import { RadarLogo } from "@/components/radar-logo";
 import { signOut } from "@/features/panel/auth/actions";
-import { currentUser, type PanelUser } from "@/features/panel/auth/session";
+import { visitor } from "@/features/panel/auth/session";
 import { isPanelConfigured } from "@/features/panel/db";
-
-/** Si la base del panel falla, la parte pública sigue funcionando. */
-async function visitor(): Promise<PanelUser | null> {
-  try {
-    return await currentUser();
-  } catch (error) {
-    console.error("panel_session_unavailable", error instanceof Error ? error.name : "unknown");
-    return null;
-  }
-}
 
 export async function AppHeader() {
   const user = await visitor();
