@@ -48,7 +48,7 @@ HIMALAYAS_QUERIES = (
 # 20 ofertas por página, de la más reciente a la más antigua.
 HIMALAYAS_PAGES = 4
 # Horario de España, con una hora de margen a cada lado.
-WORKABLE_UTC_OFFSETS = range(0, 4)
+WORKABLE_UTC_OFFSETS = range(4)
 
 JOBICY_URL = "https://jobicy.com/api/jobs"
 JOBICY_INDUSTRIES = ("data-science", "engineering")
