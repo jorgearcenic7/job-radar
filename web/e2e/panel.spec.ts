@@ -45,6 +45,7 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
       await page.getByLabel(zone, { exact: true }).check();
     }
     await page.getByLabel(/Máximo de años/).fill("3");
+    await page.getByLabel(/Lo que no quieres ver/).fill("Orbital");
     await page.getByRole("button", { name: "Guardar perfil" }).click();
     await expect(page.getByText("Perfil guardado.")).toBeVisible();
 
@@ -59,10 +60,23 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
     // Sin sénior; la que mejor encaja con el CV va primero.
     await expect(titles).toHaveText(["Software Engineer", "Data Engineer"]);
     await expect(page.getByText(/% de compatibilidad/).first()).toBeVisible();
+    // Descartada en el perfil: no aparece ni entre las parecidas.
+    await expect(page.getByText("Orbital")).toHaveCount(0);
 
     await page.getByRole("button", { name: "No me interesa Software Engineer en Costa Norte" }).click();
     await expect(titles).toHaveText(["Data Engineer"]);
     await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect(titles).toHaveCount(2);
+
+    await page.getByRole("button", { name: "No me interesa Software Engineer en Costa Norte" }).click();
+    await page.getByRole("button", { name: "No ver más ofertas de Costa Norte" }).click();
+    await page.goto("/panel/perfil");
+    await expect(page.getByLabel(/Lo que no quieres ver/)).toHaveValue("Orbital\nCosta Norte");
+    await page.getByLabel(/Lo que no quieres ver/).fill("Orbital");
+    await page.getByRole("button", { name: "Guardar perfil" }).click();
+    await expect(page.getByText("Perfil guardado.")).toBeVisible();
+    await page.goto("/panel");
+    await page.getByRole("button", { name: "Volver a mostrarlas" }).click();
     await expect(titles).toHaveCount(2);
   });
 

@@ -69,6 +69,18 @@ export function ProfileForm({ profile }: { profile: Profile }) {
             defaultValue={profile.maxYears}
           />
         </div>
+        <label className="field">
+          Lo que no quieres ver, uno por línea
+          <textarea
+            className="input min-h-24"
+            name="excludedTerms"
+            defaultValue={profile.excludedTerms.join("\n")}
+            placeholder={"Nombre de una empresa\nPower BI"}
+          />
+          <span className="font-normal text-slate-500">
+            Empresas o palabras del título. No saldrán en «Para ti» ni en los avisos.
+          </span>
+        </label>
       </section>
 
       <section className="card grid gap-6">

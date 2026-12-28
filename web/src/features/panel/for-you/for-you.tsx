@@ -11,7 +11,7 @@ import { offerHref } from "@/lib/offer-link";
 
 import { panelOfferHref } from "../apply/application-form";
 
-import { setOfferHidden } from "./actions";
+import { excludeCompany, setOfferHidden } from "./actions";
 import { commonGaps } from "./gaps";
 import { candidateKey, offerIdentity, type Candidate, type Fit, type Targets } from "./ranking";
 import { useRanking } from "./use-ranking";
@@ -114,9 +114,21 @@ function useHidden() {
       }
     });
 
+  const hideCompany = (company: string) =>
+    startTransition(async () => {
+      setLast(undefined);
+      setFailed(false);
+      try {
+        await excludeCompany(company);
+      } catch {
+        setFailed(true);
+      }
+    });
+
   return {
     last,
     failed,
+    hideCompany,
     isHidden: (candidate: Candidate) => hiding.includes(offerIdentity(candidate)),
     hide: (candidate: Candidate) => change(candidate, true),
     restore: (candidate: Candidate) => change(candidate, false),
@@ -125,7 +137,7 @@ function useHidden() {
 
 export function ForYou({ userId, candidates, targets }: { userId: string; candidates: Candidate[]; targets: Targets }) {
   const { cv, settling, failed, fits, canSuggest, ai, suggest, ...ranking } = useRanking(userId, candidates, targets);
-  const { last, isHidden, hide, restore, failed: hideFailed } = useHidden();
+  const { last, isHidden, hide, restore, hideCompany, failed: hideFailed } = useHidden();
   const ranked = ranking.ranked.filter((candidate) => !isHidden(candidate));
   const suggested = ranking.suggested.filter((candidate) => !isHidden(candidate));
   const [visible, setVisible] = useState(PAGE);
@@ -189,9 +201,12 @@ export function ForYou({ userId, candidates, targets }: { userId: string; candid
           <p className="toast">No se pudo guardar. Vuelve a intentarlo.</p>
         ) : last && (
           <p className="toast">
-            <span className="truncate">Oculta: {last.title}</span>
+            <span className="truncate">Oculta<span className="max-sm:sr-only">: {last.title}</span></span>
             <button type="button" className="min-h-10 shrink-0 cursor-pointer px-2 font-semibold underline underline-offset-2" onClick={() => restore(last)}>
               Deshacer
+            </button>
+            <button type="button" className="min-h-10 shrink-0 cursor-pointer px-2 font-semibold underline underline-offset-2" aria-label={`No ver más ofertas de ${last.company}`} onClick={() => hideCompany(last.company)}>
+              Ocultar la empresa
             </button>
           </p>
         )}
