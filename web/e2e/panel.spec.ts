@@ -145,4 +145,28 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
   await page.getByLabel("Contraseña").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/panel\/oferta\?source=prueba&job=3/);
+
+  await test.step("cambiar la contraseña, llevarse los datos y borrar la cuenta", async () => {
+    const newPassword = `${crypto.randomUUID()}-nueva`;
+    await page.goto("/panel/perfil");
+    await page.getByLabel("Contraseña actual").fill("no es esta");
+    await page.getByLabel("Contraseña nueva").fill(newPassword);
+    await page.getByRole("button", { name: "Cambiar contraseña" }).click();
+    await expect(page.getByText("La contraseña actual no es correcta.")).toBeVisible();
+    await page.getByLabel("Contraseña actual").fill(password);
+    await page.getByLabel("Contraseña nueva").fill(newPassword);
+    await page.getByRole("button", { name: "Cambiar contraseña" }).click();
+    await expect(page.getByText("Contraseña cambiada.")).toBeVisible();
+
+    const data = await (await page.request.get("/panel/datos")).json();
+    expect(data.applications).toHaveLength(2);
+    expect(JSON.stringify(data)).not.toMatch(/password|token|scrypt/i);
+
+    await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
+    await page.getByLabel("Tu contraseña").fill(newPassword);
+    await page.getByRole("button", { name: "Borrar para siempre" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Ofertas de datos, IA y software" })).toBeVisible();
+    await page.goto("/panel");
+    await expect(page).toHaveURL(/\/panel\/acceso/);
+  });
 });
