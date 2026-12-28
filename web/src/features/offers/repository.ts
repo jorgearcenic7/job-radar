@@ -25,8 +25,9 @@ export async function getOffer({ source, job }: RadarOfferKey): Promise<Offer | 
       COALESCE(location, '') AS location,
       url,
       salary_text AS salary,
-      min_years AS "minYears",
-      zones,
+      -- Por JSON: hasta aplicar la migración 007 estas columnas no existen.
+      (to_jsonb(jobs) ->> 'min_years')::int AS "minYears",
+      COALESCE(to_jsonb(jobs) -> 'zones', '[]') AS zones,
       COALESCE(description, '') AS description,
       first_seen_at AS "firstSeenAt",
       active
