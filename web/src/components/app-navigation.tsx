@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink } from "@/components/intent-link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -59,23 +59,23 @@ export function AppNavigation({ access }: { access: Access }) {
     <>
       <nav aria-label="Principal" className={`items-center gap-1 ${signedIn ? "hidden md:flex" : "flex"}`}>
         {items.map((item) => (
-          <Link key={item.href} href={item.href} aria-current={current(item)} className="app-nav-link">
+          <IntentLink key={item.href} href={item.href} aria-current={current(item)} className="app-nav-link">
             {item.label}
-          </Link>
+          </IntentLink>
         ))}
         {access === "signed-out" && (
-          <Link href="/panel" prefetch={false} aria-current={path.startsWith("/panel") ? "page" : undefined} className="app-nav-link">
+          <IntentLink href="/panel" aria-current={path.startsWith("/panel") ? "page" : undefined} className="app-nav-link">
             Entrar
-          </Link>
+          </IntentLink>
         )}
       </nav>
       {signedIn && (
         <nav aria-label="Principal, móvil" className="app-tabs">
           {items.map((item) => (
-            <Link key={item.href} href={item.href} aria-current={current(item)} className="app-tab">
+            <IntentLink key={item.href} href={item.href} aria-current={current(item)} className="app-tab">
               {item.icon}
               {item.label}
-            </Link>
+            </IntentLink>
           ))}
         </nav>
       )}

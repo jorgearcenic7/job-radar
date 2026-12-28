@@ -65,11 +65,6 @@ export function reviseText(cv: ImportedCv, text: string): ImportedCv {
   return { ...cv, correctedText: text === cv.extractedText ? null : text };
 }
 
-export function discardCorrection(cv: ImportedCv): ImportedCv {
-  if (cv.status === "failed") return cv;
-  return { ...cv, correctedText: null };
-}
-
 /**
  * The text to analyze: the user's correction when there is one, otherwise the extracted
  * text. A correction makes a blocked extraction usable, since the user wrote that text.

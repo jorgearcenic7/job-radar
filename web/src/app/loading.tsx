@@ -1,4 +1,4 @@
-const ROWS = [0, 1, 2, 3, 4];
+import { OfferListSkeleton } from "@/components/offer-list-skeleton";
 
 export default function Loading() {
   return (
@@ -7,15 +7,7 @@ export default function Loading() {
       <div aria-hidden="true" className="grid gap-3">
         <div className="skeleton h-8 w-64 max-w-full" />
         <div className="skeleton h-11 w-full" />
-        <div className="offer-list mt-4">
-          {ROWS.map((row) => (
-            <div key={row} className="grid gap-2.5 border-b border-line p-5 last:border-b-0">
-              <div className="skeleton h-5 w-2/5" />
-              <div className="skeleton h-4 w-1/4" />
-              <div className="skeleton h-4 w-3/5" />
-            </div>
-          ))}
-        </div>
+        <OfferListSkeleton />
       </div>
     </main>
   );
