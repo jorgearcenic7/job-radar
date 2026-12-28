@@ -132,6 +132,20 @@ export async function changeStatus(
   });
 }
 
+export async function markSilent(userId: string, ids: string[]): Promise<void> {
+  await panelDb().query(
+    `WITH changed AS (
+      UPDATE personal.applications
+      SET status = 'silent', updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = $1 AND id = ANY($2::uuid[]) AND status = 'applied'
+      RETURNING id
+    )
+    INSERT INTO personal.application_events (application_id, status, origin)
+    SELECT id, 'silent', 'manual' FROM changed`,
+    [userId, ids],
+  );
+}
+
 export async function saveNotes(
   userId: string,
   id: string,
