@@ -25,7 +25,7 @@ Las versiones exactas resueltas están en `package-lock.json`.
 | --- | --- |
 | `src/app/page.tsx` | Server Component que compone el dashboard y redirige páginas fuera de rango. |
 | `src/app/ats/page.tsx` | Página del ATS: carga la oferta elegida en el radar y monta el análisis local del CV. |
-| `src/app/layout.tsx` | Metadata, idioma y fuente Geist. |
+| `src/app/layout.tsx` | Metadata, idioma, cabecera y fuente Geist (en `src/app/fonts/`). |
 | `src/app/globals.css` | Estilos globales y componentes visuales. |
 | `src/components/` | Cabecera, navegación, filtros, lista de ofertas y paginación. |
 | `src/features/offers/` | Ficha de una oferta: lectura, descripción y conocimientos que pide. |
