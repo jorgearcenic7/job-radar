@@ -4,7 +4,8 @@ on:
   workflow_dispatch:
 
   schedule:
-    - cron: "0 6 */2 * *"
+    # Fuera de la hora en punto: a las 06:00 GitHub la retrasaba casi 6 horas.
+    - cron: "23 4 */2 * *"
       timezone: "Europe/Madrid"
 
 permissions:

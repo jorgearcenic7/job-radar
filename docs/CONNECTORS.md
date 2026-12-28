@@ -6,7 +6,7 @@ parámetros, orden y flags.
 ## Catálogo
 
 <!-- BEGIN GENERATED SOURCE CATALOG -->
-El registro actual contiene **112 fuentes**.
+El registro actual contiene **111 fuentes**.
 
 | Empresa | Tipo / `source` | Modo | `catch_all` |
 | --- | --- | --- | --- |
@@ -82,7 +82,7 @@ El registro actual contiene **112 fuentes**.
 | Mastercard | `workday` | opcional | no |
 | BBVA | `workday` | opcional | no |
 | Santander | `workday` | opcional | no |
-| Amadeus | `workday` | required | no |
+| Amadeus | `workday` | opcional | no |
 | AVEVA | `workday` | opcional | no |
 | IFS | `smartrecruiters` | required | no |
 | Wise | `smartrecruiters` | required | no |
@@ -111,7 +111,6 @@ El registro actual contiene **112 fuentes**.
 | Spendesk | `teamtailor` | required | sí |
 | ThetaRay | `comeet` | required | sí |
 | Deel | `portal propio` | required | sí |
-| Mambu | `icims` | opcional | sí |
 | Seedtag | `teamtailor` | required | sí |
 | Lingokids | `teamtailor` | required | sí |
 | CaixaBank Tech | `portal propio` | required | sí |
@@ -261,7 +260,7 @@ que `source_runs` registre el error y no se ejecuten cierres para esa fuente.
   bloqueante ni el aviso parcial del correo.
 - `OPTIONAL_COMPANIES` en `registry.py` declara las fuentes que siguen
   habilitadas pero cuyo fallo es externo y conocido (desafíos anti-bot de
-  Workday desde GitHub Actions, caídas de iCIMS, paginación inestable de
+  Workday desde GitHub Actions, límite de peticiones y paginación inestable de
   Eightfold). Su error se registra en `source_runs`, en
   `scripts/source_health.py` y en un aviso del correo separado de la alerta
   crítica de fuentes `required`. Revisa la lista si una fuente se recupera de
