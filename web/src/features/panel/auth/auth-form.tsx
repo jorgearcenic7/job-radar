@@ -26,7 +26,7 @@ export function AuthForm({ mode, returnTo }: { mode: "sign-in" | "sign-up"; retu
         required
       />
       {state && <FormMessage ok={false}>{state.error}</FormMessage>}
-      <SubmitButton>{isSignUp ? "Crear cuenta" : "Entrar"}</SubmitButton>
+      <SubmitButton pendingLabel={isSignUp ? "Creando…" : "Entrando…"}>{isSignUp ? "Crear cuenta" : "Entrar"}</SubmitButton>
     </form>
   );
 }

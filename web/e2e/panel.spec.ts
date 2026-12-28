@@ -45,6 +45,7 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
       await page.getByLabel(zone, { exact: true }).check();
     }
     await page.getByLabel(/Máximo de años/).fill("3");
+    await page.getByLabel(/Lo que no quieres ver/).fill("Orbital");
     await page.getByRole("button", { name: "Guardar perfil" }).click();
     await expect(page.getByText("Perfil guardado.")).toBeVisible();
 
@@ -59,10 +60,23 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
     // Sin sénior; la que mejor encaja con el CV va primero.
     await expect(titles).toHaveText(["Software Engineer", "Data Engineer"]);
     await expect(page.getByText(/% de compatibilidad/).first()).toBeVisible();
+    // Descartada en el perfil: no aparece ni entre las parecidas.
+    await expect(page.getByText("Orbital")).toHaveCount(0);
 
     await page.getByRole("button", { name: "No me interesa Software Engineer en Costa Norte" }).click();
     await expect(titles).toHaveText(["Data Engineer"]);
     await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect(titles).toHaveCount(2);
+
+    await page.getByRole("button", { name: "No me interesa Software Engineer en Costa Norte" }).click();
+    await page.getByRole("button", { name: "No ver más ofertas de Costa Norte" }).click();
+    await page.goto("/panel/perfil");
+    await expect(page.getByLabel(/Lo que no quieres ver/)).toHaveValue("Orbital\nCosta Norte");
+    await page.getByLabel(/Lo que no quieres ver/).fill("Orbital");
+    await page.getByRole("button", { name: "Guardar perfil" }).click();
+    await expect(page.getByText("Perfil guardado.")).toBeVisible();
+    await page.goto("/panel");
+    await page.getByRole("button", { name: "Volver a mostrarlas" }).click();
     await expect(titles).toHaveCount(2);
   });
 
@@ -81,9 +95,9 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
     await page.getByRole("button", { name: "Conectar Gmail" }).click();
     const script = await page.getByLabel("Código del script").inputValue();
     token = /TOKEN = "(.+)"/.exec(script)?.[1];
-    const message = (id: string, company: string, body: string) => ({
+    const message = (id: string, company: string, body: string, daysAgo = 0) => ({
       id,
-      date: new Date().toISOString(),
+      date: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString(),
       fromName: `${company} Hiring Team`,
       subject: `Your application to ${company}`,
       body,
@@ -94,15 +108,22 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
         messages: [
           message("a", "Faro Pagos", "We would like to invite you to an interview for the Data Engineer position."),
           message("b", "Otra Empresa", "Unfortunately we will not be moving forward with your application."),
+          message("c", "Silencio", "Thank you for applying for the Data Analyst position.", 60),
         ],
       },
     });
-    expect(await response.json()).toEqual({ recorded: 2 });
+    expect(await response.json()).toEqual({ recorded: 3 });
 
     await page.goto("/panel/candidaturas");
     await expect(page.getByLabel("Estado de Data Engineer en Faro Pagos")).toHaveValue("interview");
     // Un rechazo de una candidatura desconocida no se atribuye a ninguna.
     await expect(section(page, "Correos por revisar")).toContainText("Your application to Otra Empresa");
+  });
+
+  await test.step("dar por no respondida una candidatura antigua", async () => {
+    await section(page, "Qué toca").getByRole("button", { name: "Pasar a «Sin respuesta»" }).click();
+    await page.getByRole("button", { name: /Terminadas/ }).click();
+    await expect(page.getByLabel(/^Estado de .+ en Silencio$/)).toHaveValue("silent");
   });
 
   await test.step("avisar de las ofertas nuevas", async () => {
@@ -119,7 +140,36 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
     expect((await (await news(hasta, `Bearer ${token}`)).json()).correo).toBeNull();
   });
 
+  await test.step("traer las ofertas de las alertas de LinkedIn", async () => {
+    const send = (authorization: string) =>
+      request.post("/panel/correo/alertas", {
+        headers: { authorization },
+        data: {
+          offers: [
+            { id: "101", date: new Date().toISOString(), text: "Data Analyst\nPuerto Claro\nMadrid\n" },
+            { id: "102", date: new Date().toISOString(), text: "AI Engineer\nLince\nEspaña\n" },
+            // Ya está en el radar, con descripción.
+            { id: "103", date: new Date().toISOString(), text: "Software Engineer\nCosta Norte\nGijón\n" },
+          ],
+        },
+      });
+    expect((await send("Bearer otro")).status()).toBe(401);
+    expect(await (await send(`Bearer ${token}`)).json()).toEqual({ recorded: 3 });
+
+    await page.goto("/panel");
+    const alerts = section(page, "De tus alertas de LinkedIn");
+    await expect(alerts.getByRole("listitem")).toHaveCount(2);
+    await expect(alerts.getByRole("link", { name: /Data Analyst/ })).toHaveAttribute(
+      "href", "https://www.linkedin.com/jobs/view/101/");
+    await alerts.getByRole("button", { name: "Guardar Data Analyst en Puerto Claro" }).click();
+    await expect(alerts.getByRole("listitem")).toHaveCount(1);
+
+    await page.goto("/panel/candidaturas");
+    await expect(page.getByLabel("Estado de Data Analyst en Puerto Claro")).toHaveValue("saved");
+  });
+
   await test.step("recordar el siguiente paso", async () => {
+    await page.getByRole("button", { name: /En marcha/ }).click();
     const card = page.locator("li[id^=candidatura]").filter({ hasText: "Faro Pagos" });
     await card.getByText("Notas e historial").click();
     await card.getByLabel("Siguiente paso").fill("Entrevista técnica");
@@ -147,4 +197,28 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
   await page.getByLabel("Contraseña").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/panel\/oferta\?source=prueba&job=3/);
+
+  await test.step("cambiar la contraseña, llevarse los datos y borrar la cuenta", async () => {
+    const newPassword = `${crypto.randomUUID()}-nueva`;
+    await page.goto("/panel/perfil");
+    await page.getByLabel("Contraseña actual").fill("no es esta");
+    await page.getByLabel("Contraseña nueva").fill(newPassword);
+    await page.getByRole("button", { name: "Cambiar contraseña" }).click();
+    await expect(page.getByText("La contraseña actual no es correcta.")).toBeVisible();
+    await page.getByLabel("Contraseña actual").fill(password);
+    await page.getByLabel("Contraseña nueva").fill(newPassword);
+    await page.getByRole("button", { name: "Cambiar contraseña" }).click();
+    await expect(page.getByText("Contraseña cambiada.")).toBeVisible();
+
+    const data = await (await page.request.get("/panel/datos")).json();
+    expect(data.applications).toHaveLength(3);
+    expect(JSON.stringify(data)).not.toMatch(/password|token|scrypt/i);
+
+    await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
+    await page.getByLabel("Tu contraseña").fill(newPassword);
+    await page.getByRole("button", { name: "Borrar para siempre" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Ofertas de datos, IA y software" })).toBeVisible();
+    await page.goto("/panel");
+    await expect(page).toHaveURL(/\/panel\/acceso/);
+  });
 });

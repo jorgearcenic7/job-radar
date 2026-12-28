@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CompanyLink } from "@/components/company-link";
 import { IntentLink } from "@/components/intent-link";
 import { JobBoardCredit } from "@/components/job-board-credit";
 import { describeYears, OfferFacts } from "@/components/offer-facts";
@@ -27,7 +28,7 @@ function OfferRow({ job, now }: { job: Job; now: Date }) {
           </IntentLink>
         </h3>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
-          {job.company}
+          <CompanyLink name={job.company} />
           <JobBoardCredit source={job.source} />
           {job.openings > 1 && <span className="tag">{job.openings} vacantes</span>}
         </p>

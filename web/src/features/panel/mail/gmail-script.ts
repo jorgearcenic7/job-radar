@@ -5,7 +5,7 @@ export function gmailScript({ endpoint, token }: { endpoint: string; token: stri
 const ENDPOINT = ${JSON.stringify(endpoint)};
 const TOKEN = ${JSON.stringify(token)};
 const QUERY =
-  "-from:me -from:onboarding@resend.dev " +
+  "-from:me -from:onboarding@resend.dev -from:jobalerts-noreply@linkedin.com " +
   "(application OR applying OR applied OR candidatura OR solicitud OR interview OR entrevista)";
 
 // Pon false si no quieres recibir un correo cuando haya ofertas nuevas.
@@ -15,11 +15,13 @@ const AVISAR = true;
 function activar() {
   ScriptApp.getProjectTriggers().forEach((trigger) => ScriptApp.deleteTrigger(trigger));
   enviar(120);
+  alertas(14);
   ScriptApp.newTrigger("revisar").timeBased().everyHours(1).create();
 }
 
 function revisar() {
   enviar(3);
+  alertas(3);
   if (AVISAR) avisar();
 }
 
@@ -64,6 +66,32 @@ function enviar(days) {
       method: "post",
       contentType: "application/json",
       payload: JSON.stringify({ messages: messages.slice(start, start + 40) }),
+    });
+  }
+}
+
+// Los enlaces de LinkedIn abren tu sesión: solo se envía el número de la oferta.
+function alertas(days) {
+  const offers = [];
+  const threads = GmailApp.search("from:jobalerts-noreply@linkedin.com newer_than:" + days + "d", 0, 100);
+  GmailApp.getMessagesForThreads(threads).forEach((thread) =>
+    thread.forEach((message) =>
+      message.getPlainBody().split(/-{20,}/).forEach((block) => {
+        const offer = /^([^]*?)https:\\S*\\/jobs\\/view\\/(\\d+)/.exec(block);
+        if (!offer) return;
+        offers.push({
+          id: offer[2],
+          date: message.getDate().toISOString(),
+          text: offer[1].replace(/https?:\\S+/g, "").slice(0, 800),
+        });
+      }),
+    ),
+  );
+  for (let start = 0; start < offers.length; start += 100) {
+    pedir("/alertas", {
+      method: "post",
+      contentType: "application/json",
+      payload: JSON.stringify({ offers: offers.slice(start, start + 100) }),
     });
   }
 }

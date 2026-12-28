@@ -2,7 +2,7 @@ import type { Application, Status } from "./application.ts";
 import { daysBetween, localDay } from "./agenda.ts";
 
 const MIN_APPLIED = 3;
-const APPLIED: Status[] = ["applied", "interview", "offer", "accepted", "rejected"];
+const APPLIED: Status[] = ["applied", "interview", "offer", "accepted", "rejected", "silent"];
 const INTERVIEWED: Status[] = ["interview", "offer", "accepted"];
 
 export type Outcomes = {
