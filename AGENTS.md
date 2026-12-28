@@ -2,10 +2,10 @@
 
 ## Propósito
 
-Job Radar ingiere ofertas de career sites, las normaliza, aplica reglas
-explícitas para un perfil de Data Engineering y conserva su lifecycle en
-PostgreSQL. Una web Next.js consulta las ofertas activas y el pipeline puede
-enviar coincidencias por Resend.
+Job Radar ingiere ofertas de career sites y bolsas remotas, las normaliza, las
+clasifica con reglas explícitas y conserva su lifecycle en PostgreSQL. Una web
+Next.js publica las ofertas activas, analiza el CV en el navegador y ofrece un
+panel privado para presentar y seguir candidaturas.
 
 ## Mapa del repositorio
 

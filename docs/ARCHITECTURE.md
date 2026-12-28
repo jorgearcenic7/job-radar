@@ -22,7 +22,8 @@ scripts/job_feedback.py
 └── job_radar.storage.feedback     registra y agrega feedback, fuera de la ingesta
 
 web/
-└── Server Component Next.js ───── consulta PostgreSQL directamente
+├── radar y /ats                    leen `jobs` con un rol de solo lectura
+└── panel                           usa el schema `personal` con otro rol
 ```
 
 | Módulo | Responsabilidad |
@@ -31,10 +32,12 @@ web/
 | `domain/models.py` | Contratos `Job` normalizado y `PreparedJob`. |
 | `domain/feedback.py` | Contratos de feedback de relevancia y su informe. |
 | `job_radar/connectors/registry.py` | Empresas, parámetros, orden y flags de ejecución. |
+| `job_radar/connectors/boards.py` | Bolsas de empleo remoto con lectura parcial ([ADR 0007](adr/0007-remote-job-boards.md)). |
 | `job_radar/connectors/ats.py` | Integraciones reutilizables con ATS. |
 | `job_radar/connectors/custom.py` | Career sites que no encajan en los ATS reutilizables. |
 | `job_radar/connectors/common.py` | HTTP, reintentos, HTML a texto, paginación y enriquecimiento compartidos, y conversión a `Job`. |
 | `matching/rules.py` | Ubicación, salario, experiencia, países y clasificación. |
+| `matching/facets.py` | Familia, zona, nivel y años, sin depender de un perfil. |
 | `matching/preparation.py` | Convierte un `Job` en `PreparedJob`. |
 | `storage/connection.py` | URL de base de datos y conexiones PostgreSQL compartidas. |
 | `storage/postgres.py` | Upsert, cierres, reactivación y consulta para email. |
@@ -45,6 +48,9 @@ web/
 | `job_radar/orchestration/runner.py` | Coordinación secuencial, estados, logs y notificación. |
 | `notifications/email.py` | Render HTML/texto y llamada a Resend. |
 | `web/src/app/page.tsx`, `web/src/lib/jobs.ts` | Render server-side del dashboard y sus consultas. |
+| `web/src/features/offers/` | Ficha pública de una oferta. |
+| `web/src/features/ats/` | Lectura del CV y análisis en el navegador. |
+| `web/src/features/panel/` | Cuentas, perfil, solicitudes, candidaturas, correo y asistente. |
 | `sql/` | Schema y migraciones ordenadas, aplicadas por el migrador. |
 | `job_radar/storage/migrations.py` | Tracking, checksums, transacciones y advisory lock. |
 
@@ -268,6 +274,20 @@ privilegios se conceden fuera del repositorio.
 `web/src/proxy.ts` crea un nonce por petición y envía CSP. `web/next.config.ts`
 añade el resto de cabeceras defensivas. Los enlaces de ofertas se renderizan
 solo si su esquema es HTTPS.
+
+### Panel privado
+
+Solo existe si se define `APP_DATABASE_URL` ([ADR 0005](adr/0005-private-panel.md)).
+
+- **Lectura:** las ofertas salen del pool de solo lectura; los datos de la persona,
+  del pool del panel, siempre filtrados por la cuenta de la sesión.
+- **CV:** se guarda en IndexedDB. El orden de «Para ti» y el asistente se calculan
+  en el navegador; Ollama se consulta en `127.0.0.1`
+  ([ADR 0008](adr/0008-local-assistant.md)).
+- **Correo:** un script en el Gmail de cada persona envía avisos a
+  `/panel/correo` y recoge las ofertas nuevas en `/panel/correo/novedades`
+  ([ADR 0006](adr/0006-mail-tracking.md), [ADR 0009](adr/0009-new-offer-alerts.md)).
+  Ambas rutas validan un token propio, no la sesión.
 
 ## Schema
 
