@@ -1,23 +1,22 @@
 import "server-only";
 
 import { panelDb } from "../db";
-import { offerIdentity, type Candidate } from "./ranking";
+import { offerIdentity, type OfferName } from "./ranking";
 
-export type OfferName = { company: string; title: string };
-
-/** Quita lo que ya está en Candidaturas y lo que la persona descartó. */
-export async function withoutSeen(
-  userId: string,
-  candidates: Candidate[],
-): Promise<Candidate[]> {
+/** Lo que ya está en Candidaturas y lo que la persona descartó. */
+export async function getSeen(userId: string): Promise<OfferName[]> {
   const { rows } = await panelDb().query<OfferName>(
     `SELECT company, title FROM personal.applications WHERE user_id = $1
     UNION
     SELECT company, title FROM personal.hidden_offers WHERE user_id = $1`,
     [userId],
   );
-  const seen = new Set(rows.map(offerIdentity));
-  return candidates.filter((candidate) => !seen.has(offerIdentity(candidate)));
+  return rows;
+}
+
+export function withoutSeen<T extends OfferName>(offers: T[], seen: OfferName[]): T[] {
+  const known = new Set(seen.map(offerIdentity));
+  return offers.filter((offer) => !known.has(offerIdentity(offer)));
 }
 
 export async function countHidden(userId: string): Promise<number> {

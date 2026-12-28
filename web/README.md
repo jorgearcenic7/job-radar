@@ -1,8 +1,7 @@
 # Job Radar Web
 
-Aplicación server-side que publica las ofertas activas almacenadas por el
-pipeline Python. No ingiere fuentes ni ejecuta matching: consume el resultado
-persistido en la tabla `jobs`.
+Radar público, análisis de CV y panel privado. No ingiere fuentes ni ejecuta el
+matching del pipeline: consume el resultado guardado en la tabla `jobs`.
 
 ## Stack
 
@@ -29,10 +28,13 @@ Las versiones exactas resueltas están en `package-lock.json`.
 | `src/app/globals.css` | Estilos globales y componentes visuales. |
 | `src/components/` | Cabecera, navegación, filtros, lista de ofertas y paginación. |
 | `src/features/offers/` | Ficha de una oferta: lectura, descripción y conocimientos que pide. |
+| `src/features/panel/` | Panel privado: cuentas, perfil, «Para ti», solicitudes, candidaturas, correo y asistente. |
+| `src/app/panel/` | Páginas y rutas del panel; todas exigen sesión salvo las que valida el token del correo. |
 | `../DESIGN.md` | Reglas de diseño y piezas compartidas. |
 | `src/lib/jobs.ts` | Consultas parametrizadas server-only del dashboard. |
 | `src/lib/job-search.ts` | Filtros, paginación y URLs a partir de `searchParams`. |
 | `src/lib/urls.ts` | Validación HTTPS de los enlaces externos de las ofertas. |
+| `e2e/` | Recorridos completos con Playwright y accesibilidad con axe. |
 | `src/lib/*.test.ts` | Tests unitarios con `node:test`, sin dependencias (`npm test`). |
 | `src/lib/db.ts` | Pool PostgreSQL server-only y selección de credenciales. |
 | `src/features/ats/cv-match/` | Motor de análisis CV-oferta migrado de JobRadar ATS. |
@@ -52,7 +54,7 @@ incluye documentación local bajo `node_modules/next/dist/docs/`.
 
 La página usa `dynamic = "force-dynamic"` y consulta PostgreSQL directamente
 desde el servidor. No hay API route ni acceso a base de datos desde el
-navegador.
+navegador. El panel usa aparte `APP_DATABASE_URL` y el schema `personal`.
 
 `/ats?source=…&job=…` lee en el servidor solo el título, la empresa y la
 descripción de esa oferta, con la misma vigencia que el radar. La URL nunca
@@ -62,9 +64,10 @@ lleva datos del CV, y el CV nunca llega al servidor: ver
 Las consultas:
 
 - muestran solo `jobs.active = TRUE`;
-- buscan por título y filtran por empresa, país y `selected`;
+- buscan por título y filtran por zona, familia, años, empresa y `selected`;
 - seleccionan España por defecto;
-- ordenan primero las coincidencias;
+- agrupan una vacante publicada en varias ciudades y ordenan primero las
+  coincidencias;
 - paginan 20 filas, limitan filtros a 120 caracteres y página a 500;
 - usan placeholders de `pg` para todos los valores externos.
 
@@ -142,8 +145,7 @@ npm run build
 ```
 
 El audit de producción bloquea; el audit completo es informativo en CI. El
-build usa `next/font/google`, por lo que el entorno de compilación necesita
-acceso a Google Fonts salvo que las fuentes ya estén disponibles en caché.
+build descarga el modelo e5 de Hugging Face si no está en `.next/cache`.
 
 ## Seguridad HTTP
 

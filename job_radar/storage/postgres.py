@@ -106,7 +106,7 @@ def get_active_matches() -> list[dict[str, Any]]:
             (STALE_AFTER_DAYS,),
         )
         fields = [column.name for column in cursor.description]
-        rows = [dict(zip(fields, row)) for row in cursor.fetchall()]
+        rows = [dict(zip(fields, row, strict=True)) for row in cursor.fetchall()]
 
     matches = [row for row in rows if row.pop("fresh")]
     hidden = len(rows) - len(matches)

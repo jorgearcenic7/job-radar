@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { safeExternalUrl } from "../../../lib/urls.ts";
-import { isActive, isStatus, parseNewApplication } from "./application.ts";
+import { isActive, isStatus, matchesSearch, parseNewApplication } from "./application.ts";
 
 function form(values: Record<string, string>): FormData {
   const data = new FormData();
@@ -38,4 +38,11 @@ test("no guarda enlaces que no sean https", () => {
     safeExternalUrl,
   );
   assert.ok("error" in result);
+});
+
+test("busca por empresa, puesto y notas sin exigir acentos", () => {
+  const application = { company: "Faro Análisis", title: "Data Engineer", notes: "Hablé con Marta" };
+  assert.ok(matchesSearch(application, "analisis data"));
+  assert.ok(matchesSearch(application, "MARTA"));
+  assert.ok(!matchesSearch(application, "faro frontend"));
 });
