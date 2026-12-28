@@ -4,7 +4,6 @@ import { assertEqual, assertMatchObject } from "../../testing/support.ts";
 import {
   analysisInput,
   createImportedCv,
-  discardCorrection,
   failedImport,
   reviseText,
 } from "./imported-cv.ts";
@@ -66,13 +65,6 @@ describe("imported CV", () => {
     const same = reviseText(cv, cv.extractedText);
     if (same.status === "failed") throw new Error("unexpected");
     assert.equal(same.correctedText, null);
-  });
-
-  it("can discard a correction", () => {
-    const corrected = reviseText(ready(), "Otro texto");
-    const restored = discardCorrection(corrected);
-    if (restored.status === "failed") throw new Error("unexpected");
-    assert.equal(restored.correctedText, null);
   });
 
   it("analyzes the extracted text when there is no correction", () => {

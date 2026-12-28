@@ -142,8 +142,7 @@ npm run build
 ```
 
 El audit de producción bloquea; el audit completo es informativo en CI. El
-build usa `next/font/google`, por lo que el entorno de compilación necesita
-acceso a Google Fonts salvo que las fuentes ya estén disponibles en caché.
+build descarga el modelo e5 de Hugging Face si no está en `.next/cache`.
 
 ## Seguridad HTTP
 
