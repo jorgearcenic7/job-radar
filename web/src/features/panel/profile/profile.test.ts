@@ -26,6 +26,13 @@ test("separa los puestos por líneas o comas, sin repetir", () => {
   assert.deepEqual(targetTitles, ["Data Engineer", "AI Engineer"]);
 });
 
+test("lee lo que no interesa igual que los puestos", () => {
+  assert.deepEqual(parsed([["excludedTerms", "Power BI\nConsultora Ficticia\nPower BI"]]).excludedTerms, [
+    "Power BI",
+    "Consultora Ficticia",
+  ]);
+});
+
 test("descarta zonas y familias que no existen", () => {
   const profile = parsed([
     ["zones", "madrid"],

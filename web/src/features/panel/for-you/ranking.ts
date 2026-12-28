@@ -6,6 +6,8 @@ Las reglas deciden qué oferta es de lo que se busca; la IA solo propone otras
 aparte y ordena, nunca descarta. Así un modelo que falla o no carga no esconde
 nada (mismo criterio que el ADR 0003).
 */
+import { mentions, words } from "../words.ts";
+
 export type Candidate = {
   source: string;
   job: string;
@@ -18,6 +20,8 @@ export type Candidate = {
   salary: string | null;
   isNew: boolean;
 };
+
+export type OfferName = { company: string; title: string };
 
 export type Fit = {
   /** Porcentaje del motor ATS; null si la oferta no permite calcularlo. */
@@ -36,16 +40,8 @@ export const candidateKey = ({ source, job }: Pick<Candidate, "source" | "job">)
   JSON.stringify([source, job]);
 
 /** La misma vacante publicada en varias ciudades cuenta como una. */
-export const offerIdentity = ({ company, title }: Pick<Candidate, "company" | "title">) =>
+export const offerIdentity = ({ company, title }: OfferName) =>
   JSON.stringify([company, title].map((text) => text.trim().toLowerCase()));
-
-const words = (text: string) =>
-  text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .split(/[^\p{L}\p{N}+#]+/u)
-    .filter(Boolean);
 
 /** El título contiene todas las palabras de algún puesto buscado. */
 export function matchesTargets(
@@ -58,6 +54,18 @@ export function matchesTargets(
     const targetWords = words(target);
     return targetWords.length > 0 && targetWords.every((word) => titleWords.has(word));
   });
+}
+
+/**
+ * La empresa, el título o la ubicación contienen alguna expresión descartada.
+ * Compara palabras completas y seguidas: «BI» no descarta «Mobile».
+ */
+export function isExcluded(
+  { company, title, location = "" }: OfferName & { location?: string },
+  terms: string[],
+): boolean {
+  const texts = [words(company), words(title), words(location)];
+  return terms.some((term) => texts.some((text) => mentions(text, term)));
 }
 
 /** Ofertas elegidas por las reglas y el resto, sin perder ninguna. */

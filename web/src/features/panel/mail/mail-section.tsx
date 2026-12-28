@@ -33,8 +33,9 @@ export function MailSection({ connection }: { connection: MailConnection | null 
         <p className="note mt-1">
           Un script tuyo, dentro de tu cuenta de Google, busca cada hora los correos de tus
           candidaturas y envía el principio de cada uno a tu panel. Se clasifica al momento y
-          solo se guardan la fecha, el asunto y el resultado. También te escribe cuando aparecen
-          ofertas nuevas de lo que buscas.
+          solo se guardan la fecha, el asunto y el resultado. También trae a «Para
+          ti» las ofertas de tus alertas de LinkedIn y te escribe cuando hay otras nuevas en el
+          radar.
         </p>
       </div>
 

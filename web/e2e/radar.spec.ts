@@ -71,3 +71,25 @@ test("analiza un CV sin sesión y sin enviarlo", async ({ page }) => {
   await expect(page.getByText(/^\d+%$/)).toBeVisible();
   expect(sent).toEqual([]);
 });
+
+test("la empresa de una oferta tiene su ficha", async ({ page }) => {
+  await page.goto("/oferta?source=prueba&job=1");
+  await page.getByRole("link", { name: "Faro Pagos" }).click();
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Faro Pagos");
+  const section = (name: string) => page.getByRole("region", { name, exact: true });
+  await expect(section("Qué es")).toContainText("empresa española de pagos en línea");
+  await expect(section("Qué es")).toContainText("Empleados en 2025340");
+  await expect(section("Qué es")).toContainText("Madrid");
+  await expect(section("Sueldos")).toContainText("32.000 € - 40.000 €");
+  await expect(section("Beneficios").getByRole("listitem")).toHaveText(["25 días de vacaciones", "Seguro médico"]);
+  await expect(section("Opiniones").getByRole("link")).toHaveCount(3);
+
+  // Sin datos públicos ni sueldos lo dice, en vez de dejar huecos.
+  await page.goto("/empresa?nombre=Costa+Norte");
+  await expect(section("Qué es")).toContainText("No hay una descripción pública fiable");
+  await expect(section("Sueldos")).toContainText("No ha publicado el sueldo");
+
+  await page.goto("/empresa?nombre=No+existe");
+  await expect(page.getByRole("heading", { name: "Aquí no hay nada" })).toBeVisible();
+});

@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 
 import { panelOfferHref } from "@/features/panel/apply/application-form";
 import { isPanelConfigured } from "@/features/panel/db";
-import { withoutSeen } from "@/features/panel/for-you/hidden-offers";
+import { getSeen, withoutSeen } from "@/features/panel/for-you/hidden-offers";
 import { matchesTargets } from "@/features/panel/for-you/ranking";
 import { getCandidates } from "@/features/panel/for-you/repository";
 import { digestWindow, renderDigest } from "@/features/panel/mail/offers-digest";
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   const profile = await getProfile(userId);
   const targets = { titles: profile.targetTitles, families: profile.targetFamilies };
   const found = canSearch(profile)
-    ? await withoutSeen(userId, await getCandidates(profile, period))
+    ? withoutSeen(await getCandidates(profile, period), await getSeen(userId))
     : [];
   const { origin } = request.nextUrl;
   const offers = found
