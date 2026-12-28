@@ -1,0 +1,118 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { setupCode } from "./environment.ts";
+
+const CV = `EXPERIENCIA
+Data Engineer en Empresa Ficticia (2023 – actualidad)
+- Desarrollé pipelines en Python y SQL.
+- Desplegué servicios con Docker y PostgreSQL.`;
+
+const section = (page: Page, name: string) => page.locator("section", { has: page.getByRole("heading", { name }) });
+
+/** Hay sitio para dos cuentas: una por tamaño de pantalla. */
+async function signUp(page: Page, username: string) {
+  await page.goto("/panel/alta");
+  await page.getByLabel("Código de alta").fill(setupCode);
+  await page.getByLabel("Usuario").fill(username);
+  await page.getByLabel("Contraseña").fill(`${crypto.randomUUID()}-prueba`);
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(page.getByRole("heading", { name: "Tu perfil" })).toBeVisible();
+}
+
+test("sin sesión no se entra en el panel", async ({ page, request }) => {
+  await page.goto("/panel/candidaturas");
+  await expect(page).toHaveURL(/\/panel\/acceso/);
+  expect((await request.post("/panel/ofertas", { data: [] })).status()).toBe(401);
+  expect((await request.post("/panel/correo", { data: {} })).status()).toBe(401);
+});
+
+test("del perfil a la candidatura, y del correo al tablero", async ({ page, request }, info) => {
+  await signUp(page, `prueba-${info.project.name === "móvil" ? "movil" : "ordenador"}${info.retry || ""}`);
+
+  await test.step("perfil y CV", async () => {
+    await page.getByLabel("Puestos, uno por línea").fill("Data Engineer\nSoftware Engineer");
+    for (const zone of ["Madrid", "Asturias", "Remoto desde España"]) {
+      await page.getByLabel(zone, { exact: true }).check();
+    }
+    await page.getByLabel(/Máximo de años/).fill("3");
+    await page.getByRole("button", { name: "Guardar perfil" }).click();
+    await expect(page.getByText("Perfil guardado.")).toBeVisible();
+
+    await page.getByLabel("O pega aquí el texto").fill(CV);
+    await page.getByRole("button", { name: "Guardar en este navegador" }).click();
+    await expect(page.getByText("CV pegado como texto")).toBeVisible();
+  });
+
+  await test.step("ofertas ordenadas y descartar una", async () => {
+    await page.goto("/panel");
+    const titles = section(page, "Ofertas para ti").locator(".offer-title");
+    // Sin sénior; la que mejor encaja con el CV va primero.
+    await expect(titles).toHaveText(["Software Engineer", "Data Engineer"]);
+    await expect(page.getByText(/% de compatibilidad/).first()).toBeVisible();
+
+    await page.getByRole("button", { name: "No me interesa Software Engineer en Costa Norte" }).click();
+    await expect(titles).toHaveText(["Data Engineer"]);
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect(titles).toHaveCount(2);
+  });
+
+  await test.step("preparar y marcar como presentada", async () => {
+    await page.getByRole("link", { name: /Preparar la solicitud de Data Engineer/ }).click();
+    await page.getByRole("button", { name: "Ya la he presentado" }).click();
+    await expect(page.getByText("Presentada", { exact: true })).toBeVisible();
+
+    await page.goto("/panel");
+    await expect(section(page, "Ofertas para ti").locator(".offer-title")).toHaveText(["Software Engineer"]);
+  });
+
+  await test.step("un correo cambia el estado", async () => {
+    await page.goto("/panel/perfil");
+    await page.getByRole("button", { name: "Conectar Gmail" }).click();
+    const script = await page.getByLabel("Código del script").inputValue();
+    const token = /TOKEN = "(.+)"/.exec(script)?.[1];
+    const message = (id: string, company: string, body: string) => ({
+      id,
+      date: new Date().toISOString(),
+      fromName: `${company} Hiring Team`,
+      subject: `Your application to ${company}`,
+      body,
+    });
+    const response = await request.post("/panel/correo", {
+      headers: { authorization: `Bearer ${token}` },
+      data: {
+        messages: [
+          message("a", "Faro Pagos", "We would like to invite you to an interview for the Data Engineer position."),
+          message("b", "Otra Empresa", "Unfortunately we will not be moving forward with your application."),
+        ],
+      },
+    });
+    expect(await response.json()).toEqual({ recorded: 2 });
+
+    await page.goto("/panel/candidaturas");
+    await expect(page.getByLabel("Estado de Data Engineer en Faro Pagos")).toHaveValue("interview");
+    // Un rechazo de una candidatura desconocida no se atribuye a ninguna.
+    await expect(section(page, "Correos por revisar")).toContainText("Your application to Otra Empresa");
+  });
+
+  await test.step("recordar el siguiente paso", async () => {
+    const card = page.locator("li[id^=candidatura]").filter({ hasText: "Faro Pagos" });
+    await card.getByText("Notas e historial").click();
+    await card.getByLabel("Siguiente paso").fill("Entrevista técnica");
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
+    await card.getByLabel(/Cuándo/).fill(today);
+    await card.getByRole("button", { name: "Guardar notas" }).click();
+    await expect(section(page, "Qué toca")).toContainText("Hoy: Entrevista técnica");
+  });
+
+  await test.step("accesibilidad y ancho", async () => {
+    const { checkPage } = await import("./accessibility.ts");
+    for (const path of ["/panel", "/panel/candidaturas", "/panel/perfil", "/panel/oferta?source=prueba&job=3"]) {
+      await page.goto(path);
+      await checkPage(page);
+    }
+  });
+
+  await page.getByRole("button", { name: "Salir" }).click();
+  await page.goto("/panel");
+  await expect(page).toHaveURL(/\/panel\/acceso/);
+});

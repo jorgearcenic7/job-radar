@@ -133,7 +133,12 @@ npm audit --omit=dev --audit-level=high
 npm run lint
 npm test
 npm run build
+npm run test:e2e
 ```
+
+Los recorridos (`web/e2e/`) usan el build, el Chrome instalado y una base
+desechable que vacían al empezar: `E2E_DATABASE_URL`, por defecto
+`job_radar_e2e` en local. Nunca la apuntes a una base con datos.
 
 Las pruebas de PostgreSQL requieren `TEST_DATABASE_URL`; CI proporciona una
 base desechable. Antes de entregar, revisa el diff completo y confirma que no

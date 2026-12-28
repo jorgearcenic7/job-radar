@@ -33,6 +33,7 @@ Las versiones exactas resueltas están en `package-lock.json`.
 | `src/lib/jobs.ts` | Consultas parametrizadas server-only del dashboard. |
 | `src/lib/job-search.ts` | Filtros, paginación y URLs a partir de `searchParams`. |
 | `src/lib/urls.ts` | Validación HTTPS de los enlaces externos de las ofertas. |
+| `e2e/` | Recorridos completos con Playwright y accesibilidad con axe. |
 | `src/lib/*.test.ts` | Tests unitarios con `node:test`, sin dependencias (`npm test`). |
 | `src/lib/db.ts` | Pool PostgreSQL server-only y selección de credenciales. |
 | `src/features/ats/cv-match/` | Motor de análisis CV-oferta migrado de JobRadar ATS. |

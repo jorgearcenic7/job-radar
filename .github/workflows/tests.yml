@@ -111,8 +111,22 @@ jobs:
     defaults:
       run:
         working-directory: web
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: job_radar_e2e
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d job_radar_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/job_radar_ci
+      DATABASE_URL: postgresql://test:test@localhost:5432/job_radar_e2e
 
     steps:
       - name: Checkout repository
@@ -156,3 +170,7 @@ jobs:
 
       - name: Build web application
         run: npm run build
+
+      # Usa el Chrome que ya trae la imagen: no descarga navegadores.
+      - name: Run end-to-end tests
+        run: npm run test:e2e
