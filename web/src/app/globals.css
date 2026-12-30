@@ -452,9 +452,6 @@ la capa components para que una utilidad de Tailwind pueda ajustarlas.
     gap: 12px;
     border-bottom: 1px solid var(--color-line);
     padding: 18px 20px;
-    /* Las filas fuera de pantalla no se pintan hasta acercarse. */
-    content-visibility: auto;
-    contain-intrinsic-size: auto 118px;
   }
 
   .offer-row:last-child {

@@ -57,12 +57,14 @@ test("una oferta que no existe lo dice y ofrece volver", async ({ page }) => {
   await expect(offers(page)).toHaveCount(4);
 });
 
-test("analiza un CV sin sesión y sin enviarlo", async ({ page }) => {
+test("analiza un CV sin sesión y sin enviarlo", async ({ page, isMobile }) => {
   const sent: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "POST") sent.push(request.url());
   });
   await page.goto("/ats?source=prueba&job=1");
+  // Ollama solo existe en un ordenador.
+  await expect(page.getByLabel("Revisión avanzada con Qwen")).toBeVisible({ visible: !isMobile });
   await page.getByLabel("O pega el texto del CV").fill(
     "EXPERIENCIA\nData Engineer en Empresa Ficticia (2023 – actualidad)\n- Pipelines en Python y SQL.",
   );

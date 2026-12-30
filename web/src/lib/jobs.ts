@@ -14,25 +14,27 @@ import {
 // con STALE_AFTER_DAYS en job_radar/storage/postgres.py.
 const STALE_AFTER_DAYS = 7;
 
-let facetColumnsExist = false;
+let facetsReady = false;
 
 /**
- * Indica si la migración 007 ya está aplicada. La web se publica al fusionar y
- * la migración es manual: hasta entonces se ocultan los filtros nuevos.
+ * Indica si hay ofertas con zona, puesto y años. La migración 007 crea las
+ * columnas vacías y las rellena la siguiente ingesta: hasta entonces esos
+ * filtros no encontrarían nada, así que se ocultan.
  */
-async function hasFacetColumns(): Promise<boolean> {
-  if (!facetColumnsExist) {
-    const { rows } = await db.query<{ exists: boolean }>(
-      `SELECT EXISTS (
-        SELECT 1 FROM pg_attribute
-        WHERE attrelid = to_regclass('jobs')
-          AND attname = 'facets_version'
-          AND NOT attisdropped
-      ) AS exists`,
-    );
-    facetColumnsExist = rows[0].exists;
-  }
-  return facetColumnsExist;
+async function hasFacets(): Promise<boolean> {
+  if (facetsReady) return true;
+  const columns = await db.query(
+    `SELECT 1 FROM pg_attribute
+    WHERE attrelid = to_regclass('jobs')
+      AND attname = 'facets_version'
+      AND NOT attisdropped`,
+  );
+  if (columns.rows.length === 0) return false;
+  const { rows } = await db.query(
+    "SELECT 1 FROM jobs WHERE active AND facets_version IS NOT NULL LIMIT 1",
+  );
+  facetsReady = rows.length > 0;
+  return facetsReady;
 }
 
 /** Lo que no depende de los filtros. Solo cambia con cada ingesta. */
@@ -130,8 +132,8 @@ export async function getRadarOfferForAts({ source, job }: RadarOfferKey): Promi
  * muestra la más reciente con el resto agrupado. Primero agrupa con columnas
  * cortas y solo después lee las fichas de la página.
  */
-async function findOffers(filters: JobFilters, offset: number, hasFacets: boolean) {
-  const condition = jobFilterCondition(filters, { firstParam: 4, withFacets: hasFacets });
+async function findOffers(filters: JobFilters, offset: number, withFacets: boolean) {
+  const condition = jobFilterCondition(filters, { firstParam: 4, withFacets });
   const { rows } = await db.query<{ total: number; jobs: (Job & { first_seen_at: string })[] }>(
     `WITH roles AS MATERIALIZED (
       SELECT
@@ -166,7 +168,7 @@ async function findOffers(filters: JobFilters, offset: number, hasFacets: boolea
           'company', jobs.company,
           'title', jobs.title,
           'salary_text', jobs.salary_text,
-          'min_years', ${hasFacets ? "jobs.min_years" : "NULL"},
+          'min_years', ${withFacets ? "jobs.min_years" : "NULL"},
           'selected', jobs.selected,
           'match_status', jobs.match_status,
           'first_seen_at', jobs.first_seen_at,
@@ -189,10 +191,10 @@ export async function getJobBoard(
   filters: JobFilters,
   offset: number,
 ): Promise<JobBoard> {
-  const hasFacets = await hasFacetColumns();
+  const withFacets = await hasFacets();
   const [{ updatedAt, ...facts }, { total, jobs }] = await Promise.all([
     getRadarFacts(),
-    findOffers(filters, offset, hasFacets),
+    findOffers(filters, offset, withFacets),
   ]);
 
   return {
@@ -201,7 +203,7 @@ export async function getJobBoard(
       ? Math.max(0, Math.round((Date.now() - Date.parse(updatedAt)) / 1000))
       : null,
     totalResults: total,
-    hasFacets,
+    hasFacets: withFacets,
     jobs,
   };
 }

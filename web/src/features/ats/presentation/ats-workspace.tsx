@@ -191,7 +191,8 @@ export function AtsWorkspace({ offer, offerNotice, cvOwner }: {
           </section>
 
           <div className="ats-input-section">
-            <label className="ats-advanced">
+            {/* Ollama corre en un ordenador: en un móvil no hay nada que conectar. */}
+            <label className="ats-advanced pointer-coarse:hidden">
               <input
                 type="checkbox"
                 checked={ats.ollama === "checking" || ats.ollama === "ready"}
