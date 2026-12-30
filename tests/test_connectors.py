@@ -1036,7 +1036,7 @@ class NewCompanyConfigurationTests(unittest.TestCase):
 
         self.assertEqual(
             len(registry.COMPANY_CONNECTORS),
-            98 + len(greenhouse_companies) + len(ashby_companies),
+            101 + len(greenhouse_companies) + len(ashby_companies),
         )
 
     def test_verified_public_career_boards_are_registered_once(self):

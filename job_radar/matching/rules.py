@@ -5,8 +5,10 @@ from enum import StrEnum
 
 from job_radar.domain import Job
 
+from .spanish import translate_title
 
-MATCH_RULES_VERSION = 2
+
+MATCH_RULES_VERSION = 3
 
 
 class MatchReasonCode(StrEnum):
@@ -214,6 +216,12 @@ def extract_salary(description):
 _EXPERIENCE_QUALIFIER = (
     r"(?:relevant\s+|professional\s+|hands-on\s+|industry\s+)?"
 )
+# "3 años", "+3 años", "entre 3 y 5 años", "3 o más años", "3-5 años".
+_SPANISH_YEARS = (
+    r"\+?\s*\b\d{1,2}\s*\+?\s*"
+    r"(?:(?:-|–|—|a|y|o)\s*(?:\d{1,2}|m[áa]s)\s*)?años?"
+)
+_SPANISH_MINIMUM = r"(?:m[íi]nimo|m[íi]nima|al menos|m[áa]s de|entre)"
 _EXPERIENCE_PATTERNS = tuple(
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
@@ -224,8 +232,13 @@ _EXPERIENCE_PATTERNS = tuple(
         r"\b\d{1,2}\s*(?:-|–|—|to)\s*\d{1,2}\s+years?"
         r"\s+(?:of\s+)?(?:relevant\s+|professional\s+)?experience\b",
         r"\b\d{1,2}\+?\s+years['’]?\s+experience\b",
-        r"\b(?:mínimo|minimo|al menos)?\s*"
-        r"\d{1,2}\+?\s+años?\s+de\s+experiencia\b",
+        # "mínimo de 3 años de experiencia", "entre 3 y 5 años de amplia
+        # experiencia"
+        rf"(?:\b{_SPANISH_MINIMUM}\s+(?:de\s+)?)?{_SPANISH_YEARS}\s+"
+        r"(?:o\s+m[áa]s\s+)?(?:de\s+)?(?:\w+\s+)?experiencia\b",
+        # "experiencia mínima de 3 años", "experiencia de al menos 3 años"
+        rf"\bexperiencia\s+(?:\w+\s+)?(?:de\s+|con\s+)?"
+        rf"(?:{_SPANISH_MINIMUM}\s+(?:de\s+)?)?{_SPANISH_YEARS}\b",
     )
 )
 # Más de 15 años no es un requisito plausible: suele ser la antigüedad de
@@ -236,7 +249,7 @@ _COMPANY_EXPERIENCE = re.compile(
     r"\b(?:"
     r"for over|founded|since|we have|we've|our|"
     r"company|history|track record|"
-    r"nuestra|nuestro|empresa|trayectoria"
+    r"nuestr[oa]s?|empresa|compañía|trayectoria|llevamos|somos"
     r")\b",
     re.IGNORECASE,
 )
@@ -256,9 +269,9 @@ _REQUIRED_YEARS_PATTERNS = tuple(
         r"\b(\d{1,2})\s*(?:years?|yrs?)['’]?\s+(?:of\s+)?"
         + _EXPERIENCE_QUALIFIER
         + r"experience\b",
-        # "mínimo 3 años de experiencia"
-        r"\b(?:mínimo|minimo|al menos)?\s*"
-        r"(\d{1,2})\+?\s*años?\s+de\s+experiencia\b",
+        # "mínimo 3 años", "entre 3 y 5 años", "3 o más años"
+        r"\b(\d{1,2})\s*\+?\s*"
+        r"(?:(?:-|–|—|a|y|o)\s*(?:\d{1,2}|m[áa]s)\s*)?años?\b",
     )
 )
 
@@ -313,6 +326,7 @@ def required_experience_years(experience_text):
       3-5 years of experience -> 3
       Minimum of 4 years -> 4
       7+ years of experience -> 7
+      Entre 3 y 5 años de experiencia -> 3
     """
 
     if not experience_text:
@@ -370,7 +384,7 @@ _ADJACENT_ENGINEERING_ROLE = re.compile(
 
 _JUNIOR_LEVEL = re.compile(r"\b(?:junior|jr|associate|entry)\b")
 _LEVEL_I_II = re.compile(r"\b(?:engineer\s+(?:i|ii)|level\s*[12])\b")
-_MID_LEVEL = re.compile(r"\b(?:mid|mid-level|intermediate)\b")
+_MID_LEVEL = re.compile(r"\b(?:mid|middle|mid-level|intermediate)\b")
 _LEVEL_III = re.compile(r"\b(?:iii|level\s*3)\b")
 
 
@@ -444,7 +458,7 @@ def classify(job: Job) -> MatchResult | None:
     if not matches_target_location(job.location):
         return None
 
-    title = normalize(job.title)
+    title = translate_title(normalize(job.title))
 
     if any(pattern.search(title) for pattern in _EXCLUDED_TITLES):
         return None
