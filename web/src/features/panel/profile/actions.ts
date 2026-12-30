@@ -3,12 +3,11 @@
 import { revalidatePath } from "next/cache";
 
 import { requireUser } from "../auth/session";
+import { isUuid } from "../ids";
 import { parseProfile } from "./profile";
 import { addAnswer, deleteAnswer, saveProfile } from "./repository";
 
 export type FormState = { ok: boolean; message: string } | null;
-
-const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 export async function updateProfile(
   _: FormState,
@@ -42,8 +41,8 @@ export async function createAnswer(
 
 export async function removeAnswer(form: FormData): Promise<void> {
   const user = await requireUser();
-  const id = String(form.get("id") ?? "");
-  if (!UUID.test(id)) return;
+  const id = form.get("id");
+  if (!isUuid(id)) return;
   await deleteAnswer(user.id, id);
   revalidatePath("/panel", "layout");
 }

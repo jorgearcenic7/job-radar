@@ -38,10 +38,10 @@ export function CvSection({ userId }: { userId: string }) {
   }
 
   return (
-    <section className="panel-card grid gap-5" aria-labelledby="cv-heading">
+    <section className="card grid gap-5" aria-labelledby="cv-heading">
       <div>
-        <h2 id="cv-heading" className="panel-heading">Tu CV</h2>
-        <p className="panel-note mt-1">
+        <h2 id="cv-heading" className="heading">Tu CV</h2>
+        <p className="note mt-1">
           Se guarda solo en este navegador y no se envía a Job Radar. En otro dispositivo tendrás
           que añadirlo una vez.
         </p>
@@ -55,7 +55,7 @@ export function CvSection({ userId }: { userId: string }) {
           </p>
           <button
             type="button"
-            className="panel-quiet"
+            className="btn-quiet"
             onClick={() => void removeCv(userId).then(() => setStored(null), () => setFailed(true))}
           >
             Quitar de este navegador
@@ -65,7 +65,7 @@ export function CvSection({ userId }: { userId: string }) {
 
       {stored !== undefined && (
         <div className="grid gap-4">
-          <label className="panel-field">
+          <label className="field">
             {stored ? "Sustituir por otro archivo" : "Archivo PDF, DOCX o TXT"}
             <input
               type="file"
@@ -81,15 +81,15 @@ export function CvSection({ userId }: { userId: string }) {
           {input.confirmation && (
             <div className="flex flex-wrap items-center gap-4 text-sm">
               <p>El PDF tiene {input.confirmation.pageCount} páginas. ¿Lo leo entero?</p>
-              <button type="button" className="ats-quiet-button" onClick={() => void input.confirmImport()}>Leer PDF</button>
-              <button type="button" className="panel-quiet" onClick={input.cancelImport}>Cancelar</button>
+              <button type="button" className="btn" onClick={() => void input.confirmImport()}>Leer PDF</button>
+              <button type="button" className="btn-quiet" onClick={input.cancelImport}>Cancelar</button>
             </div>
           )}
           {input.notice && <FormMessage ok={!input.notice.error}>{input.notice.message}</FormMessage>}
-          <label className="panel-field">
+          <label className="field">
             {input.text ? "Revisa el texto antes de guardar" : "O pega aquí el texto"}
             <textarea
-              className="panel-input min-h-36"
+              className="input min-h-36"
               value={input.text}
               onChange={(event) => input.editText(event.target.value)}
               spellCheck={false}
@@ -98,7 +98,7 @@ export function CvSection({ userId }: { userId: string }) {
           <div>
             <button
               type="button"
-              className="primary-button min-h-11 disabled:opacity-50"
+              className="btn btn-primary"
               disabled={!input.text.trim() || input.blocked || Boolean(input.importing)}
               onClick={() => void store()}
             >

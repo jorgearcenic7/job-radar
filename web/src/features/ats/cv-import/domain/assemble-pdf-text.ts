@@ -135,7 +135,7 @@ function textLength(items: PdfTextItem[]) {
   return items.reduce((total, item) => total + item.str.trim().length, 0);
 }
 
-export function reorderInterleavedColumns(
+function reorderInterleavedColumns(
   items: PdfTextItem[],
 ): PdfTextItem[] | null {
   const text = items.filter((item) => item.str.trim() !== "");

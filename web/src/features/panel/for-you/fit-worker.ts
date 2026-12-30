@@ -31,6 +31,17 @@ function fitOf(cvText: string, description: string): Fit {
     representative: coverage.representativeness === "sufficient",
     supported: labels(["supported", "mentioned"]),
     missing: labels(["missing"]),
+    gaps: [
+      ...new Set(
+        requirements
+          .filter(
+            ({ requirement, status }) =>
+              status === "missing" &&
+              (requirement.kind === "concept" || requirement.kind === "language"),
+          )
+          .map(({ requirement }) => requirement.label),
+      ),
+    ],
   };
 }
 
