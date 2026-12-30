@@ -13,6 +13,7 @@ from job_radar.observability import HEALTH_WINDOW, build_source_health
 from job_radar.storage import (
     RunRepository,
     close_retired_companies,
+    save_board_jobs,
     save_jobs,
 )
 
@@ -130,6 +131,13 @@ def process_connector(
             assessment.current_ratio,
         )
 
+    if _is_job_board(connector):
+        metrics.jobs_new, metrics.jobs_closed = save_board_jobs(
+            prepared_jobs,
+            connector.source,
+        )
+        return
+
     metrics.jobs_new, metrics.jobs_closed = save_jobs(
         prepared_jobs,
         connector.company,
@@ -137,6 +145,10 @@ def process_connector(
         keep_ids=kept_ids,
         previous_companies=_previous_companies(connector),
     )
+
+
+def _is_job_board(connector: Connector) -> bool:
+    return bool(getattr(connector, "job_board", False))
 
 
 def _previous_companies(connector: Connector) -> tuple[str, ...]:
@@ -317,7 +329,14 @@ def run(run_repository: RunRepository | None = None) -> int:
                 run_metrics.add(source_metrics)
                 finish_source_run()
 
-        close_retired_companies(_configured_companies())
+        close_retired_companies(
+            _configured_companies(),
+            board_sources=[
+                connector.source
+                for connector in CONNECTORS
+                if _is_job_board(connector)
+            ],
+        )
 
         notified = _notify_matches(
             repository,

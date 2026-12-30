@@ -24,7 +24,7 @@ function Choices({
       <legend className="mb-2 text-[13px] font-semibold text-slate-700">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {Object.entries(options).map(([value, label]) => (
-          <label key={value} className="panel-choice">
+          <label key={value} className="chip">
             <input type="checkbox" name={name} value={value} defaultChecked={selected.includes(value)} />
             {label}
           </label>
@@ -40,18 +40,18 @@ export function ProfileForm({ profile }: { profile: Profile }) {
   return (
     // React vacía el formulario tras la acción; la key lo rellena con lo guardado.
     <form action={action} key={JSON.stringify(profile)} className="grid gap-6">
-      <section className="panel-card grid gap-6">
+      <section className="card grid gap-6">
         <div>
-          <h2 className="panel-heading">Qué buscas</h2>
-          <p className="panel-note mt-1">
+          <h2 className="heading">Qué buscas</h2>
+          <p className="note mt-1">
             Con esto se eligen tus ofertas. Escribe los puestos con tus palabras: valen para
             cualquier profesión.
           </p>
         </div>
-        <label className="panel-field">
+        <label className="field">
           Puestos, uno por línea
           <textarea
-            className="panel-input min-h-28"
+            className="input min-h-28"
             name="targetTitles"
             defaultValue={profile.targetTitles.join("\n")}
             placeholder={"Data Engineer\nForward Deployed Engineer"}
@@ -69,12 +69,24 @@ export function ProfileForm({ profile }: { profile: Profile }) {
             defaultValue={profile.maxYears}
           />
         </div>
+        <label className="field">
+          Lo que no quieres ver, uno por línea
+          <textarea
+            className="input min-h-24"
+            name="excludedTerms"
+            defaultValue={profile.excludedTerms.join("\n")}
+            placeholder={"Nombre de una empresa\nPower BI"}
+          />
+          <span className="font-normal text-slate-500">
+            Empresas o palabras del título. En las ofertas de LinkedIn también vale una ciudad.
+          </span>
+        </label>
       </section>
 
-      <section className="panel-card grid gap-6">
+      <section className="card grid gap-6">
         <div>
-          <h2 className="panel-heading">Tus datos para las solicitudes</h2>
-          <p className="panel-note mt-1">
+          <h2 className="heading">Tus datos para las solicitudes</h2>
+          <p className="note mt-1">
             Se guardan en tu cuenta para copiarlos al rellenar un formulario. No escribas aquí tu
             DNI ni datos bancarios.
           </p>

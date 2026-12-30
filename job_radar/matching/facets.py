@@ -18,7 +18,7 @@ from .rules import (
 
 
 # Incrementar con cada cambio que altere los valores calculados.
-FACETS_VERSION = 1
+FACETS_VERSION = 2
 
 # Gana la primera familia que aparece en el título: "AI Software Engineer" es
 # IA y "Data Platform Engineer" es ingeniería de datos.
@@ -108,6 +108,8 @@ _REMOTE = re.compile(
     r"work from (?:anywhere|home)|home[ -]based)\b"
 )
 _EUROPE = re.compile(r"\b(?:europe|europa|european union|eu|eea|emea)\b")
+# Sin restricción de país: España entra, no hace falta confirmarlo.
+_WORLDWIDE = re.compile(r"\bworld[ -]?wide\b|\banywhere in the world\b")
 # Localidades españolas fuera de las zonas buscadas: sin remoto, no sirven.
 _SPAIN_ONLY = re.compile(
     r"^(?:spain|españa|es|esp)(?:\s*[-,/(].*\b(?:spain|españa)\b.*)?$"
@@ -144,7 +146,8 @@ def zones(location: str | None, title: str = "") -> tuple[str, ...]:
     """Zonas desde las que se puede hacer el trabajo.
 
     - ``madrid`` y ``asturias``: presencial o híbrido en esa zona.
-    - ``remote``: remoto que nombra España o una región que la incluye.
+    - ``remote``: remoto que nombra España, una región que la incluye o todo
+      el mundo.
     - ``remote_unconfirmed``: remoto sin países; hay que preguntar.
     - ``spain``: España sin ciudad ni modalidad.
 
@@ -166,7 +169,11 @@ def zones(location: str | None, title: str = "") -> tuple[str, ...]:
             found.append("asturias")
 
         if _REMOTE.search(segment) or remote_title:
-            if _in_spain(raw_segment) or _EUROPE.search(segment):
+            if (
+                _in_spain(raw_segment)
+                or _EUROPE.search(segment)
+                or _WORLDWIDE.search(segment)
+            ):
                 found.append("remote")
             elif matches_target_location(raw_segment):
                 found.append("remote_unconfirmed")

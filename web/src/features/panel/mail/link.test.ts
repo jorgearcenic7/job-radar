@@ -90,3 +90,14 @@ test("una novedad sin clasificar siempre se revisa", () => {
   const applications = [tracked("a", "Faro Labs", "Data Engineer")];
   assert.deepEqual(linkMail(mail, reading("unclear", "Data Engineer"), applications), { kind: "review" });
 });
+
+test("quien no contestaba puede hacerlo más tarde", () => {
+  const applications = [tracked("a", "Faro Labs", "Data Engineer", "silent")];
+  const status = (incoming: MailReading["status"]) => {
+    const link = linkMail(mail, reading(incoming, "Data Engineer"), applications);
+    return link.kind === "matched" ? link.status : link.kind;
+  };
+  assert.equal(status("interview"), "interview");
+  assert.equal(status("rejected"), "rejected");
+  assert.equal(status("applied"), null);
+});
