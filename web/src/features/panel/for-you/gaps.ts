@@ -11,7 +11,7 @@ const MAX_GAPS = 8;
  */
 export function commonGaps(
   candidates: Candidate[],
-  fits: ReadonlyMap<string, Fit>,
+  fits: ReadonlyMap<string, Fit | null>,
 ): { compared: number; gaps: Gap[] } {
   const offers = new Map<string, number>();
   let compared = 0;

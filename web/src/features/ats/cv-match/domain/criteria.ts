@@ -270,11 +270,6 @@ export function findYearMentions(normalized: string): YearMention[] {
   return mentions;
 }
 
-/** Numbers of years stated in a text: "3 años", "+3 años", "5 years". */
-export function findYears(normalized: string): number[] {
-  return findYearMentions(normalized).map((mention) => mention.years);
-}
-
 export function mentionsExperience(normalized: string): boolean {
   return (
     containsPhrase(normalized, "experiencia") ||

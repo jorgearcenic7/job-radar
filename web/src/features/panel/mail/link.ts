@@ -1,4 +1,5 @@
-import { isActive, type Status } from "../applications/application.ts";
+import { canAdvance, type Status } from "../applications/application.ts";
+import { mentions, words } from "../words.ts";
 import type { Mail, MailReading } from "./classify.ts";
 
 /** Opción de la persona cuando la candidatura no está en el panel. */
@@ -14,22 +15,6 @@ export type Link =
   /** Hay dudas: decide la persona. */
   | { kind: "review" };
 
-const words = (text: string) =>
-  text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .split(/[^\p{L}\p{N}+#]+/u)
-    .filter(Boolean);
-
-function mentions(text: string[], phrase: string): boolean {
-  const target = words(phrase);
-  return (
-    target.length > 0 &&
-    text.some((_, start) => target.every((word, i) => text[start + i] === word))
-  );
-}
-
 /** Los dos títulos comparten la mayoría de sus palabras. */
 function sameTitle(a: string, b: string): boolean {
   const left = new Set(words(a));
@@ -42,13 +27,14 @@ function sameTitle(a: string, b: string): boolean {
 const STAGES: Status[] = ["saved", "applied", "interview", "offer"];
 
 /**
- * Un correo solo hace avanzar un proceso vivo. No reabre uno terminado ni lo
+ * Un correo solo hace avanzar un proceso vivo o sin respuesta. No reabre uno terminado ni lo
  * devuelve a una fase anterior: los correos pueden llegar desordenados.
  */
 function nextStatus(current: Status, incoming: "applied" | "interview" | "rejected"): Status | null {
-  if (!isActive(current)) return null;
+  if (!canAdvance(current)) return null;
   if (incoming === "rejected") return "rejected";
-  return STAGES.indexOf(incoming) > STAGES.indexOf(current) ? incoming : null;
+  const stage = STAGES.indexOf(current === "silent" ? "applied" : current);
+  return STAGES.indexOf(incoming) > stage ? incoming : null;
 }
 
 export function linkMail(mail: Mail, reading: MailReading, tracked: Tracked[]): Link {
@@ -64,7 +50,7 @@ export function linkMail(mail: Mail, reading: MailReading, tracked: Tracked[]): 
     else return { kind: "review" };
   }
   if (candidates.length > 1) {
-    const alive = candidates.filter(({ status }) => isActive(status));
+    const alive = candidates.filter(({ status }) => canAdvance(status));
     if (alive.length > 0) candidates = alive;
   }
 

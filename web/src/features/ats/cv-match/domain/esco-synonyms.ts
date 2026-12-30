@@ -27,8 +27,7 @@ export type EscoSynonyms = {
   labels: string[];
 };
 
-export const escoVersion = "v1.2.1";
-
+/** Extraídos de ESCO v1.2.1. */
 export const escoSynonyms: Readonly<Record<string, EscoSynonyms>> = {
   css: {
     uri: "http://data.europa.eu/esco/skill/e5d1f825-60ed-4bdd-872a-e748c387f777",

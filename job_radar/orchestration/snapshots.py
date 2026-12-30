@@ -1,6 +1,7 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from statistics import median
-from typing import Literal, Sequence
+from typing import Literal
 
 from job_radar.storage.runs import SourceSnapshot
 

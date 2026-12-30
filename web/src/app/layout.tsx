@@ -1,17 +1,24 @@
-import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
+import { AppHeader } from "@/components/app-header";
+
 import "./globals.css";
 
-const geistSans = Geist({
+// Geist, guardada en el repositorio: compilar no depende de Google Fonts.
+const geistSans = localFont({
+  src: "./fonts/geist-latin.woff2",
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  weight: "100 900",
 });
 
 export const metadata: Metadata = {
-  title: "Job Radar · Data Engineering Opportunities",
+  title: "Job Radar · Ofertas de datos, IA y software",
   description:
-    "Monitor personal de oportunidades de Data Engineering en empresas de producto y software.",
+    "Ofertas de datos, IA y software publicadas en las webs de empleo de empresas de producto.",
+  appleWebApp: { capable: true, title: "Job Radar", statusBarStyle: "default" },
 };
+
+export const viewport: Viewport = { themeColor: "#080d1c" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -19,7 +26,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="es"
       className={`${geistSans.variable} h-full antialiased`}
     >
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        <AppHeader />
+        {children}
+      </body>
     </html>
   );
 }

@@ -6,7 +6,7 @@ parámetros, orden y flags.
 ## Catálogo
 
 <!-- BEGIN GENERATED SOURCE CATALOG -->
-El registro actual contiene **112 fuentes**.
+El registro actual contiene **113 fuentes**.
 
 | Empresa | Tipo / `source` | Modo | `catch_all` |
 | --- | --- | --- | --- |
@@ -82,7 +82,7 @@ El registro actual contiene **112 fuentes**.
 | Mastercard | `workday` | opcional | no |
 | BBVA | `workday` | opcional | no |
 | Santander | `workday` | opcional | no |
-| Amadeus | `workday` | required | no |
+| Amadeus | `workday` | opcional | no |
 | AVEVA | `workday` | opcional | no |
 | IFS | `smartrecruiters` | required | no |
 | Wise | `smartrecruiters` | required | no |
@@ -111,7 +111,6 @@ El registro actual contiene **112 fuentes**.
 | Spendesk | `teamtailor` | required | sí |
 | ThetaRay | `comeet` | required | sí |
 | Deel | `portal propio` | required | sí |
-| Mambu | `icims` | opcional | sí |
 | Seedtag | `teamtailor` | required | sí |
 | Lingokids | `teamtailor` | required | sí |
 | CaixaBank Tech | `portal propio` | required | sí |
@@ -122,6 +121,8 @@ El registro actual contiene **112 fuentes**.
 | Sage | `sagepeople` | required | sí |
 | Tucuvi | `factorial` | required | sí |
 | Embat | `factorial` | required | sí |
+| Himalayas | `himalayas` | opcional | sí |
+| Jobicy | `jobicy` | opcional | sí |
 <!-- END GENERATED SOURCE CATALOG -->
 
 Las fuentes configuradas mediante diccionarios y `_configured` reutilizan los
@@ -147,6 +148,22 @@ Un conector custom solo se justifica cuando ningún conector reutilizable puede
 obtener el listado y los detalles necesarios. Antes de crearlo, documenta por
 qué el ATS no encaja. No uses scraping HTML si existe una API pública estable.
 
+## Bolsas de empleo remoto
+
+Himalayas y Jobicy publican una API gratuita, sin clave, que permite mostrar sus
+ofertas en una aplicación propia. Viven en `job_radar/connectors/boards.py` y se
+diferencian de una empresa en tres cosas ([ADR 0007](adr/0007-remote-job-boards.md)):
+
+- `job_board=True`: `company` es el nombre de la bolsa en `source_runs`, pero
+  cada oferta lleva el de su empresa.
+- Solo se guardan ofertas de las familias del radar, sin sénior y que se puedan
+  hacer desde España. Las de una empresa que ya se sigue se descartan.
+- Faltar en una lectura no cierra una oferta: se cierra tras siete días sin verse.
+
+Al mostrarlas hay que citar la bolsa con un enlace y no cambiar la URL de
+solicitud. No las envíes a otros servicios ni las publiques como datos
+estructurados `JobPosting`.
+
 ## Contrato de mapping
 
 Cada fetcher debe devolver `list[Job]` con:
@@ -154,6 +171,9 @@ Cada fetcher debe devolver `list[Job]` con:
 - `source`: proveedor estable, no el nombre de una ejecución;
 - `source_job_id`: identificador estable dentro de `source`;
 - `company`, `title`, `location`, `url` y `description` publicados;
+- `description` con su estructura: `rich_text()` deja un renglón por párrafo o título
+  y `- ` en cada elemento de una lista. La ficha y el análisis de CV la usan para
+  saber qué es un requisito. Para un título, `plain_text()`;
 - `salary_text` y `experience_text`, publicados por el ATS o extraídos del
   texto sin inventar datos.
 
@@ -261,7 +281,7 @@ que `source_runs` registre el error y no se ejecuten cierres para esa fuente.
   bloqueante ni el aviso parcial del correo.
 - `OPTIONAL_COMPANIES` en `registry.py` declara las fuentes que siguen
   habilitadas pero cuyo fallo es externo y conocido (desafíos anti-bot de
-  Workday desde GitHub Actions, caídas de iCIMS, paginación inestable de
+  Workday desde GitHub Actions, límite de peticiones y paginación inestable de
   Eightfold). Su error se registra en `source_runs`, en
   `scripts/source_health.py` y en un aviso del correo separado de la alerta
   crítica de fuentes `required`. Revisa la lista si una fuente se recupera de

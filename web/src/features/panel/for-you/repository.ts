@@ -3,7 +3,7 @@ import "server-only";
 import { db } from "@/lib/db";
 
 import type { Profile } from "../profile/profile";
-import type { Candidate } from "./ranking";
+import { isExcluded, type Candidate } from "./ranking";
 
 const STALE_AFTER_DAYS = 7;
 const NEW_JOB_DAYS = 3;
@@ -11,11 +11,15 @@ const MAX_CANDIDATES = 600;
 
 /**
  * Ofertas activas que se pueden hacer desde las zonas del perfil, sin puestos
- * sénior ni las que piden más años. No filtra por puesto: eso lo decide el
- * navegador, que puede usar el modelo local. Si hay demasiadas, conserva antes
- * las del tipo o título buscado.
+ * sénior, sin las que piden más años y sin lo que la persona descartó. No
+ * filtra por puesto: eso lo decide el navegador, que puede usar el modelo local.
+ * Si hay demasiadas, conserva antes las del tipo o título buscado. Con `period`, solo los puestos cuya primera
+ * publicación cae en él: una sede más de un puesto conocido no es una novedad.
  */
-export async function getCandidates(profile: Profile): Promise<Candidate[]> {
+export async function getCandidates(
+  profile: Profile,
+  period?: { since: Date; until: Date },
+): Promise<Candidate[]> {
   const { rows } = await db.query<Candidate>(
     `WITH reachable AS (
       SELECT *,
@@ -24,6 +28,9 @@ export async function getCandidates(profile: Profile): Promise<Candidate[]> {
           WHERE strpos(lower(title), lower(target)) > 0
         ) AS wanted,
         ROW_NUMBER() OVER same_role AS position,
+        MIN(first_seen_at) OVER (
+          PARTITION BY company, lower(title)
+        ) AS role_seen_at,
         ARRAY_REMOVE(ARRAY_AGG(location) OVER (
           PARTITION BY company, lower(title)
         ), NULL) AS locations
@@ -54,6 +61,8 @@ export async function getCandidates(profile: Profile): Promise<Candidate[]> {
       first_seen_at >= CURRENT_TIMESTAMP - make_interval(days => $6) AS "isNew"
     FROM reachable
     WHERE position = 1
+      AND ($8::timestamptz IS NULL OR role_seen_at > $8)
+      AND ($9::timestamptz IS NULL OR role_seen_at <= $9)
     ORDER BY wanted DESC, first_seen_at DESC, source, source_job_id
     LIMIT $7`,
     [
@@ -64,9 +73,13 @@ export async function getCandidates(profile: Profile): Promise<Candidate[]> {
       STALE_AFTER_DAYS,
       NEW_JOB_DAYS,
       MAX_CANDIDATES,
+      period?.since ?? null,
+      period?.until ?? null,
     ],
   );
-  return rows.map((row) => ({ ...row, locations: [...new Set(row.locations)] }));
+  return rows
+    .filter((row) => !isExcluded(row, profile.excludedTerms))
+    .map((row) => ({ ...row, locations: [...new Set(row.locations)] }));
 }
 
 export type OfferKey = { source: string; job: string };

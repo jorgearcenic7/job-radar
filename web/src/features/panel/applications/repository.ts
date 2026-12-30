@@ -17,7 +17,11 @@ export type RadarJob = NewApplication & {
 export async function getApplications(userId: string): Promise<Application[]> {
   const { rows } = await panelDb().query<Application>(
     `SELECT
-      a.id, a.company, a.title, a.location, a.url, a.status, a.notes,
+      a.id, a.company, a.title,
+      CASE WHEN a.source IS NOT NULL THEN
+        json_build_object('source', a.source, 'job', a.source_job_id)
+      END AS offer,
+      a.location, a.url, a.status, a.notes,
       a.next_step AS "nextStep",
       a.next_step_on::text AS "nextStepOn",
       a.updated_at AS "updatedAt",
@@ -128,6 +132,20 @@ export async function changeStatus(
   });
 }
 
+export async function markSilent(userId: string, ids: string[]): Promise<void> {
+  await panelDb().query(
+    `WITH changed AS (
+      UPDATE personal.applications
+      SET status = 'silent', updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = $1 AND id = ANY($2::uuid[]) AND status = 'applied'
+      RETURNING id
+    )
+    INSERT INTO personal.application_events (application_id, status, origin)
+    SELECT id, 'silent', 'manual' FROM changed`,
+    [userId, ids],
+  );
+}
+
 export async function saveNotes(
   userId: string,
   id: string,
@@ -148,6 +166,21 @@ export async function postpone(userId: string, id: string, day: string): Promise
     WHERE user_id = $1 AND id = $2`,
     [userId, id, day],
   );
+}
+
+export async function getNextStep(
+  userId: string,
+  id: string,
+): Promise<(Pick<Application, "id" | "company" | "title" | "nextStep"> & { nextStepOn: string }) | null> {
+  const { rows } = await panelDb().query(
+    `SELECT id, company, title,
+      next_step AS "nextStep",
+      next_step_on::text AS "nextStepOn"
+    FROM personal.applications
+    WHERE user_id = $1 AND id = $2 AND next_step_on IS NOT NULL`,
+    [userId, id],
+  );
+  return rows[0] ?? null;
 }
 
 export async function clearNextStep(userId: string, id: string): Promise<void> {

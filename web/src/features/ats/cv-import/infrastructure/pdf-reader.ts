@@ -67,7 +67,7 @@ function yieldToBrowser(): Promise<void> {
 }
 
 /** Text items of a page, as the line assembly needs them. Items without text are skipped. */
-export function toPdfTextItems(items: unknown[]): PdfTextItem[] {
+function toPdfTextItems(items: unknown[]): PdfTextItem[] {
   return items.flatMap((item) => {
     if (typeof item !== "object" || item === null || !("str" in item))
       return [];
@@ -82,7 +82,7 @@ export function toPdfTextItems(items: unknown[]): PdfTextItem[] {
   });
 }
 
-export function toCvReadError(error: unknown): CvReadError {
+function toCvReadError(error: unknown): CvReadError {
   const name = (error as { name?: string } | null)?.name;
   const kind =
     name === "PasswordException"
