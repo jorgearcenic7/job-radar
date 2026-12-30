@@ -16,7 +16,7 @@ export async function AppHeader() {
   return (
     <header className="app-header">
       <div className="mx-auto flex min-h-[60px] max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-        <Link href="/" className="inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
+        <Link href={user ? "/panel" : "/"} className="inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
           <RadarLogo />
           Job Radar
         </Link>

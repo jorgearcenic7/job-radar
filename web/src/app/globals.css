@@ -314,6 +314,17 @@ la capa components para que una utilidad de Tailwind pueda ajustarlas.
     color: white;
   }
 
+  .toast-action {
+    display: inline-flex;
+    min-height: 44px;
+    flex-shrink: 0;
+    align-items: center;
+    padding: 0 8px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
   /* La CSP impide estilos en línea: el ancho sale del propio elemento. */
   .bar {
     display: block;
