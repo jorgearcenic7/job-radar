@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { BackLink } from "@/components/back-link";
 import { CompanyLink } from "@/components/company-link";
 import { JobBoardCredit } from "@/components/job-board-credit";
 import { describeYears, OfferFacts } from "@/components/offer-facts";
@@ -55,7 +56,7 @@ export default async function OfferPage({ searchParams }: Params) {
 
   return (
     <main className="page">
-      <Link href="/" className="btn-quiet -ml-1 px-1">← Ofertas</Link>
+      <BackLink />
 
       <header className="mt-3 grid gap-3">
         <p className="flex items-center gap-2 text-sm font-semibold text-muted">
@@ -76,14 +77,14 @@ export default async function OfferPage({ searchParams }: Params) {
             Preparar solicitud
           </Link>
         )}
-        <Link href={radarOfferHref(key.source, key.job)} prefetch={false} className={`btn ${signedIn ? "" : "btn-primary"}`}>
-          Comparar con mi CV
-        </Link>
         {externalUrl && (
-          <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="btn">
+          <a href={externalUrl} target="_blank" rel="noopener noreferrer" className={`btn ${signedIn ? "" : "btn-primary"}`}>
             Ver en la web de la empresa
           </a>
         )}
+        <Link href={radarOfferHref(key.source, key.job)} prefetch={false} className="btn">
+          Comparar con mi CV
+        </Link>
       </div>
 
       {!offer.active && (

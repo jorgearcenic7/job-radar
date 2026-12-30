@@ -6,10 +6,11 @@ El workflow `.github/workflows/job-radar.yml`, llamado **Daily Job Radar**,
 ofrece:
 
 - `workflow_dispatch` para ejecución manual;
-- cron `23 4 */2 * *` con timezone `Europe/Madrid`.
+- cron `23 4 * * *` con timezone `Europe/Madrid`.
 
-Ese cron se evalúa a las 04:23 en los días del mes seleccionados por `*/2`; no
-debe describirse como una garantía exacta de 48 horas entre ejecuciones. La
+Ese cron se evalúa cada día a las 04:23, pero GitHub puede retrasarlo varias
+horas. Una ejecución dura unos cinco minutos: unas 2,5 horas al mes de cómputo,
+muy por debajo de las 100 CU-hora mensuales de Neon Free (30-12-2026). La
 concurrencia usa un único grupo y no cancela una ingesta ya iniciada. El job
 tiene timeout de 30 minutos.
 
@@ -328,7 +329,7 @@ Perfil. Si olvida la contraseña, borra la cuenta con
 
 ### Conectar el correo de una cuenta
 
-Cada persona lo hace desde su perfil, en «Seguimiento y avisos en Gmail»: copia el
+Cada persona lo hace desde su perfil, en «Avisos en Gmail»: copia el
 código, lo pega en un proyecto de Apps Script y ejecuta `activar` una vez. La
 primera ejecución importa 120 días; después revisa los tres últimos cada hora.
 
@@ -426,7 +427,7 @@ Lo que no existe y conviene decidir:
 
 - **Ingesta que no se ejecuta.** Si el workflow no arranca, no llega correo y
   nadie avisa de su ausencia. Opciones: un heartbeat externo al final del
-  workflow, o revisar que llega el correo cada 2 días.
+  workflow, o revisar que llega el correo cada día.
 - **Disponibilidad de la web.** No hay monitor externo; Vercel muestra logs y
   errores de funciones en su panel.
 

@@ -36,11 +36,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     <main className="page">
       <header className="mb-5">
         <h1 className="page-title">Ofertas de datos, IA y software</h1>
-        <div className="mt-1.5 flex flex-wrap gap-x-5 text-sm text-muted">
-          <p>
-            {number.format(board.totalJobs)} ofertas activas de {number.format(board.companies.length)}{" "}
-            empresas
-          </p>
+        <div className="mt-1.5 flex flex-wrap gap-x-4 text-sm text-muted">
+          <p>{number.format(board.companies.length)} empresas</p>
           <UpdateStatus secondsSinceUpdate={board.secondsSinceUpdate} />
         </div>
       </header>
@@ -52,7 +49,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         hasFacets={board.hasFacets}
       />
 
-      <section className="mt-7" aria-labelledby="results-heading">
+      <section className="mt-6" aria-labelledby="results-heading">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
           <h2 id="results-heading" className="text-sm font-semibold" aria-live="polite">
             {totalResults === 1 ? "1 oferta" : `${number.format(totalResults)} ofertas`}

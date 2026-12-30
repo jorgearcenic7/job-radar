@@ -60,7 +60,7 @@ export function ApplicationBoard({ applications, now }: { applications: Applicat
         <div>
           <h1 className="page-title">Tus candidaturas</h1>
           <p className="note mt-1.5">
-            {current.length - finished.length} en marcha · {finished.length} {finished.length === 1 ? "terminada" : "terminadas"}
+            {current.length - finished.length} en marcha, {finished.length} {finished.length === 1 ? "terminada" : "terminadas"}
           </p>
           {summary && <p className="note mt-1">{describeOutcomes(summary)}</p>}
         </div>

@@ -100,6 +100,18 @@ export async function trackJob(
   });
 }
 
+/** Deshace «Me interesa»: solo borra la candidatura si sigue como guardada. */
+export async function untrackSaved(
+  userId: string,
+  { source, job }: Pick<RadarJob, "source" | "job">,
+): Promise<void> {
+  await panelDb().query(
+    `DELETE FROM personal.applications
+    WHERE user_id = $1 AND source = $2 AND source_job_id = $3 AND status = 'saved'`,
+    [userId, source, job],
+  );
+}
+
 export async function addApplication(
   userId: string,
   { company, title, url }: NewApplication,

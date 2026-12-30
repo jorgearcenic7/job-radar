@@ -29,9 +29,9 @@ export function PendingMail({ mail, applications }: { mail: Mail[]; applications
             <p className="text-sm">
               <strong className="break-words">{subject}</strong>
               <span className="text-slate-500">
-                {" "}· {dateFormat.format(new Date(receivedAt))}
-                {company && ` · ${company}`}
-                {title && ` · ${title}`}
+                {" "}{dateFormat.format(new Date(receivedAt))}
+                {company && `, ${company}`}
+                {title && `, ${title}`}
               </span>
             </p>
             <form action={decideMail} className="flex flex-wrap gap-2">
@@ -40,7 +40,7 @@ export function PendingMail({ mail, applications }: { mail: Mail[]; applications
                 <option value="" disabled>Elige la candidatura</option>
                 {company && <option value={NEW_APPLICATION}>Añadirla: no está en el panel</option>}
                 {applications.map((application) => (
-                  <option key={application.id} value={application.id}>{application.company} · {application.title}</option>
+                  <option key={application.id} value={application.id}>{application.company}, {application.title}</option>
                 ))}
               </select>
               <select name="status" className="input" aria-label="Nuevo estado" defaultValue={SUGGESTED[status]}>

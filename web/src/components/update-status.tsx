@@ -1,5 +1,6 @@
-// El cron corre cada 2 días; más de 3 sin datos indica un pipeline parado.
-const UPDATE_OVERDUE_HOURS = 72;
+// La ingesta es diaria y GitHub puede retrasarla: más de dos días sin datos
+// indica que está parada.
+const UPDATE_OVERDUE_HOURS = 48;
 
 function formatElapsed(seconds: number): string {
   const format = new Intl.RelativeTimeFormat("es", { numeric: "auto" });

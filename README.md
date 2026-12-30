@@ -24,7 +24,7 @@ CV, y sigue cada candidatura hasta la respuesta. El CV no sale de tu navegador.
 
 **Radar público**
 
-- Consulta empresas y bolsas de empleo remoto cada dos días y retira las ofertas
+- Consulta empresas y bolsas de empleo remoto cada día y retira las ofertas
   que ya no están publicadas.
 - Filtra por tipo de puesto, zona, empresa y años pedidos. Una vacante repetida en
   varias ciudades aparece una sola vez.
@@ -91,7 +91,7 @@ La explicación completa está en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Fuentes configuradas
 
 <!-- BEGIN GENERATED SOURCE CATALOG -->
-Job Radar consulta **113 fuentes empresa/ATS** configuradas en código.
+Job Radar consulta **116 fuentes empresa/ATS** configuradas en código.
 <!-- END GENERATED SOURCE CATALOG -->
 
 `job_radar/connectors/registry.py` es la fuente de verdad. El catálogo detallado
@@ -160,7 +160,7 @@ fallos de fuentes requeridas marcan el resumen como parcial y
 ## Ejecución automática
 
 `.github/workflows/job-radar.yml` permite ejecución manual y programa la ingesta
-cada dos días, a las 04:23 de Madrid. El workflow construye la imagen Docker,
+cada día, a las 04:23 de Madrid. El workflow construye la imagen Docker,
 comprueba los secretos obligatorios y ejecuta el contenedor sin privilegios,
 con filesystem de solo lectura y `/tmp` temporal.
 

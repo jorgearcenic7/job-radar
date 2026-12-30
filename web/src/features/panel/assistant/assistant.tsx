@@ -86,6 +86,7 @@ function Rewrites({ changes }: { changes: Rewrite[] }) {
   );
 }
 
+/** Necesita Ollama en el propio ordenador: en pantallas táctiles no aparece. */
 export function Assistant({ userId, offer }: { userId: string; offer: Offer }) {
   const [task, setTask] = useState<Task>("summary");
   const [question, setQuestion] = useState("");
@@ -94,7 +95,7 @@ export function Assistant({ userId, offer }: { userId: string; offer: Offer }) {
   const shown = result?.task === task ? result : undefined;
 
   return (
-    <section className="card grid grid-cols-[minmax(0,1fr)] gap-4" aria-labelledby="assistant-heading">
+    <section className="card grid grid-cols-[minmax(0,1fr)] gap-4 pointer-coarse:hidden" aria-labelledby="assistant-heading">
       <div>
         <h2 id="assistant-heading" className="heading">Asistente</h2>
         <p className="note mt-1">Usa la IA de tu ordenador con Ollama. Tu CV no sale de él.</p>
@@ -117,7 +118,7 @@ export function Assistant({ userId, offer }: { userId: string; offer: Offer }) {
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="btn btn-primary" disabled={Boolean(running) || (task === "answer" && !question.trim())} onClick={() => void run(task, question.trim())}>
+        <button type="button" className="btn" disabled={Boolean(running) || (task === "answer" && !question.trim())} onClick={() => void run(task, question.trim())}>
           {running ? "Pensando…" : action}
         </button>
         {running && <button type="button" className="btn-quiet" onClick={stop}>Parar</button>}

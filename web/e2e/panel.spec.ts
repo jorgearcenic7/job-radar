@@ -10,11 +10,15 @@ Data Engineer en Empresa Ficticia (2023 – actualidad)
 
 const section = (page: Page, name: string) => page.locator("section", { has: page.getByRole("heading", { name }) });
 
-/** El panel admite dos cuentas: sin esto, un reintento no podría crear la suya. */
+/**
+ * El panel admite dos cuentas y limita los intentos de acceso: sin esto, un
+ * reintento no podría crear la suya y agotaría los intentos de la prueba siguiente.
+ */
 test.beforeEach(async () => {
   const client = new Client({ connectionString: databaseUrl });
   await client.connect();
   await client.query("DELETE FROM personal.users");
+  await client.query("DELETE FROM personal.login_attempts");
   await client.end();
 });
 
@@ -70,6 +74,7 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
 
     await page.getByRole("button", { name: "No me interesa Software Engineer en Costa Norte" }).click();
     await page.getByRole("button", { name: "No ver más ofertas de Costa Norte" }).click();
+    await expect(page.getByText("Ya no verás ofertas de Costa Norte")).toBeVisible();
     await page.goto("/panel/perfil");
     await expect(page.getByLabel(/Lo que no quieres ver/)).toHaveValue("Orbital\nCosta Norte");
     await page.getByLabel(/Lo que no quieres ver/).fill("Orbital");
@@ -81,7 +86,17 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
   });
 
   await test.step("preparar y marcar como presentada", async () => {
-    await page.getByRole("link", { name: /Preparar la solicitud de Data Engineer/ }).click();
+    // «Me interesa» la guarda y se puede deshacer.
+    const interested = page.getByRole("button", { name: "Me interesa Data Engineer en Faro Pagos", exact: true });
+    // La que se ocultó antes ya cuenta como valorada.
+    await interested.click();
+    await expect(page.getByText("Has valorado 2 de 20 ofertas.")).toBeVisible();
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect(page.getByText("Has valorado 1 de 20 ofertas.")).toBeVisible();
+    await interested.click();
+    await expect(page.getByText("Has valorado 2 de 20 ofertas.")).toBeVisible();
+    await page.getByRole("link", { name: "Preparar solicitud" }).click();
+    await expect(page.getByText("Guardada", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Ya la he presentado" }).click();
     await expect(page.getByText("Presentada", { exact: true })).toBeVisible();
 
@@ -92,6 +107,7 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
   let token: string | undefined;
   await test.step("un correo cambia el estado", async () => {
     await page.goto("/panel/perfil");
+    await page.getByText("Avisos en Gmail").click();
     await page.getByRole("button", { name: "Conectar Gmail" }).click();
     const script = await page.getByLabel("Código del script").inputValue();
     token = /TOKEN = "(.+)"/.exec(script)?.[1];
@@ -201,6 +217,7 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
   await test.step("cambiar la contraseña, llevarse los datos y borrar la cuenta", async () => {
     const newPassword = `${crypto.randomUUID()}-nueva`;
     await page.goto("/panel/perfil");
+    await page.getByText("Tu cuenta", { exact: true }).click();
     await page.getByLabel("Contraseña actual").fill("no es esta");
     await page.getByLabel("Contraseña nueva").fill(newPassword);
     await page.getByRole("button", { name: "Cambiar contraseña" }).click();

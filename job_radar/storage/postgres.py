@@ -12,7 +12,7 @@ LOGGER = logging.getLogger(__name__)
 
 # Una oferta activa que lleva este tiempo sin verse respecto a la última
 # ingesta pertenece a una fuente que falla en varias ejecuciones seguidas
-# (cron cada 2 días): su enlace ya no está verificado. Sigue activa en el
+# (cron diario): su enlace ya no está verificado. Sigue activa en el
 # lifecycle, pero no se recomienda. Medirlo contra la última ingesta, y no
 # contra el reloj, evita vaciar el listado si se detiene todo el pipeline.
 # Mantener sincronizado con STALE_AFTER_DAYS en web/src/lib/jobs.ts.

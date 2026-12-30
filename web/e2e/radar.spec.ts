@@ -14,13 +14,29 @@ test("filtra al tocar y vuelve atrás", async ({ page }) => {
   await page.goBack();
   await expect(offers(page)).toHaveCount(4);
 
-  await page.getByLabel("Hasta 3 años").click();
+  await page.getByRole("button", { name: "Filtros" }).click();
+  await page.getByLabel(/Hasta 3 años/).click();
   await expect(offers(page)).toHaveCount(3);
-  await page.getByRole("searchbox", { name: "Buscar por puesto" }).fill("software");
+  await page.getByRole("searchbox", { name: /Buscar por puesto/ }).fill("ingeniero software gijon");
   await page.keyboard.press("Enter");
   await expect(offers(page)).toHaveText(["Software Engineer"]);
+  await expect(page.getByRole("button", { name: "Filtros (1)" })).toBeVisible();
 
   await page.getByRole("link", { name: "Quitar los filtros" }).click();
+  await expect(offers(page)).toHaveCount(4);
+});
+
+test("volver de una oferta conserva los filtros", async ({ page }) => {
+  await page.goto("/?country=zone:asturias");
+  await page.getByRole("link", { name: "Software Engineer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Software Engineer" })).toBeVisible();
+  await page.getByRole("link", { name: "Volver" }).click();
+  await expect(page).toHaveURL(/country=zone/);
+  await expect(offers(page)).toHaveText(["Software Engineer"]);
+
+  // Entrando directamente no hay lista a la que volver.
+  await page.goto("/oferta?source=prueba&job=1");
+  await page.getByRole("link", { name: "Volver" }).click();
   await expect(offers(page)).toHaveCount(4);
 });
 
@@ -57,18 +73,20 @@ test("una oferta que no existe lo dice y ofrece volver", async ({ page }) => {
   await expect(offers(page)).toHaveCount(4);
 });
 
-test("analiza un CV sin sesión y sin enviarlo", async ({ page }) => {
+test("analiza un CV sin sesión y sin enviarlo", async ({ page, isMobile }) => {
   const sent: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "POST") sent.push(request.url());
   });
   await page.goto("/ats?source=prueba&job=1");
+  // Ollama solo existe en un ordenador.
+  await expect(page.getByLabel("Revisión avanzada con Ollama")).toBeVisible({ visible: !isMobile });
   await page.getByLabel("O pega el texto del CV").fill(
     "EXPERIENCIA\nData Engineer en Empresa Ficticia (2023 – actualidad)\n- Pipelines en Python y SQL.",
   );
   await page.getByRole("button", { name: "Analizar compatibilidad" }).click();
   await expect(page.getByRole("heading", { name: "Compatibilidad" })).toBeVisible();
-  await expect(page.getByText(/^\d+%$/)).toBeVisible();
+  await expect(page.getByText(/^\d+%$/)).toBeInViewport();
   expect(sent).toEqual([]);
 });
 

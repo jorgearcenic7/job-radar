@@ -59,7 +59,7 @@ function RequirementRow({ item, suggestions }: {
           <span className="ats-requirement-title">{requirement.label}</span>
           <span className="ats-requirement-meta">
             {importanceLabels[requirement.importance]}
-            {suggestions.length > 0 && ` · ${suggestions.length} ${suggestions.length === 1 ? "sugerencia" : "sugerencias"}`}
+            {suggestions.length > 0 && `, ${suggestions.length} ${suggestions.length === 1 ? "sugerencia" : "sugerencias"}`}
           </span>
         </span>
         <span className="flex items-center gap-2">
@@ -70,14 +70,14 @@ function RequirementRow({ item, suggestions }: {
       <div className="ats-requirement-body">
         <p>{reason}</p>
         {partial && (
-          <p className="notice-warn"><strong>Indicado en el CV:</strong> {partial.achieved} · <strong>Solicitado:</strong> {partial.required}</p>
+          <p className="notice-warn"><strong>Indicado en el CV:</strong> {partial.achieved}. <strong>Solicitado:</strong> {partial.required}</p>
         )}
         {contribution && <p className="text-xs text-slate-600">{contribution.points} de {contribution.weight} puntos</p>}
         {evidence.length > 0 && (
           <ul className="ats-quotes" aria-label="Evidencias del CV">
             {evidence.map((entry, index) => (
               <li key={index}>
-                <p className="ats-quote-label">{evidenceLabels[entry.role]} · {sectionLabels[entry.section]}</p>
+                <p className="ats-quote-label">{evidenceLabels[entry.role]}, {sectionLabels[entry.section]}</p>
                 <blockquote>{entry.text}</blockquote>
               </li>
             ))}
@@ -88,8 +88,8 @@ function RequirementRow({ item, suggestions }: {
             {suggestions.map((entry) => (
               <li key={`${entry.reviewerId}:${entry.quote}`}>
                 <p className="ats-quote-label">
-                  {entry.kind === "generative" ? "Qwen · por verificar" : "e5 · por verificar"}
-                  {entry.section && ` · ${sectionLabels[entry.section]}`}
+                  {entry.kind === "generative" ? "IA de Ollama, por verificar" : "Sugerencia de IA, por verificar"}
+                  {entry.section && `, ${sectionLabels[entry.section]}`}
                 </p>
                 <blockquote>{entry.quote}</blockquote>
                 {entry.rationale && <p className="mt-2">{entry.rationale}</p>}
@@ -155,12 +155,12 @@ function AnalysisReport({ analysis, review, offerHadNavigation }: {
       )}
       {review?.reports.map((report) => {
         const message = reviewerMessage(report);
-        const label = report.kind === "generative" ? "Qwen" : "e5";
+        const label = report.kind === "generative" ? "Revisión con Ollama" : "Revisión con IA";
         if (message) return <p className="notice-warn" key={report.reviewerId}>{message}</p>;
         if (report.status !== "completed") return null;
         return (
           <p className="ats-review-note" key={report.reviewerId}>
-            <strong>{label}</strong> · {report.accepted === 0
+            <strong>{label}</strong>: {report.accepted === 0
               ? "Sin sugerencias adicionales"
               : `${report.accepted} ${report.accepted === 1 ? "sugerencia por verificar" : "sugerencias por verificar"}`}
           </p>
@@ -204,7 +204,7 @@ export function AtsResults(props: {
   offerHadNavigation: boolean;
 }) {
   return (
-    <section className="card ats-card ats-results" aria-labelledby="ats-result-title">
+    <section className={`card ats-card ats-results ${props.analysis ? "" : "max-[959px]:hidden"}`} aria-labelledby="ats-result-title">
       {props.analysis ? <AnalysisReport {...props} analysis={props.analysis} /> : (
         <div className="ats-results-empty">
           <div className="ats-empty-symbol" aria-hidden="true"><span /><span /><span /></div>

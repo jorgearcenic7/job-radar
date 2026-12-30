@@ -115,6 +115,28 @@ la capa components para que una utilidad de Tailwind pueda ajustarlas.
     }
   }
 
+  .fold > summary {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 12px;
+    margin: -10px 0;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .fold > summary > svg {
+    color: var(--color-muted);
+  }
+
+  .fold[open] > summary > svg {
+    transform: rotate(180deg);
+  }
+
   /* Acciones: una principal por zona; las demás, secundarias o de texto. */
   .btn {
     display: inline-flex;
@@ -314,6 +336,17 @@ la capa components para que una utilidad de Tailwind pueda ajustarlas.
     color: white;
   }
 
+  .toast-action {
+    display: inline-flex;
+    min-height: 44px;
+    flex-shrink: 0;
+    align-items: center;
+    padding: 0 8px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
   /* La CSP impide estilos en línea: el ancho sale del propio elemento. */
   .bar {
     display: block;
@@ -452,9 +485,6 @@ la capa components para que una utilidad de Tailwind pueda ajustarlas.
     gap: 12px;
     border-bottom: 1px solid var(--color-line);
     padding: 18px 20px;
-    /* Las filas fuera de pantalla no se pintan hasta acercarse. */
-    content-visibility: auto;
-    contain-intrinsic-size: auto 118px;
   }
 
   .offer-row:last-child {

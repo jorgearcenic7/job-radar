@@ -5,6 +5,7 @@ import {
   type RoleFamily,
   type Zone,
 } from "./job-facets.ts";
+import { SEARCHED_TEXT, searchPatterns } from "./text-search.ts";
 
 export const DEFAULT_COUNTRY = "Spain";
 export const PAGE_SIZE = 20;
@@ -97,12 +98,11 @@ export type SqlCondition = { sql: string; params: unknown[] };
 
 /**
  * Condición SQL de los filtros, con parámetros numerados desde `firstParam`.
- * Solo añade los filtros activos. `withFacets` es false mientras la migración
- * 007 no se ha aplicado: sus columnas aún no existen.
+ * Solo añade los filtros activos.
  */
 export function jobFilterCondition(
   filters: JobFilters,
-  { firstParam, withFacets }: { firstParam: number; withFacets: boolean },
+  { firstParam }: { firstParam: number },
 ): SqlCondition {
   const params: unknown[] = [];
   const conditions = ["TRUE"];
@@ -111,23 +111,20 @@ export function jobFilterCondition(
     params.push(value);
   };
 
-  if (filters.q) {
-    add((p) => `strpos(lower(title), lower(${p}::text)) > 0`, filters.q);
+  for (const pattern of searchPatterns(filters.q)) {
+    add((p) => `${SEARCHED_TEXT} ~ ${p}`, pattern);
   }
   if (filters.company) add((p) => `company = ${p}`, filters.company);
   if (filters.country) add((p) => `${p} = ANY(countries)`, filters.country);
   if (filters.selected) conditions.push("selected");
 
-  if (withFacets) {
-    if (filters.zone) add((p) => `${p} = ANY(zones)`, filters.zone);
-    if (filters.family) add((p) => `role_family = ${p}`, filters.family);
-    if (filters.reachable) {
-      add(
-        (p) =>
-          `level IS DISTINCT FROM 'senior' AND COALESCE(min_years, 0) <= ${p}`,
-        REACHABLE_YEARS,
-      );
-    }
+  if (filters.zone) add((p) => `${p} = ANY(zones)`, filters.zone);
+  if (filters.family) add((p) => `role_family = ${p}`, filters.family);
+  if (filters.reachable) {
+    add(
+      (p) => `level IS DISTINCT FROM 'senior' AND COALESCE(min_years, 0) <= ${p}`,
+      REACHABLE_YEARS,
+    );
   }
 
   return { sql: conditions.join("\n  AND "), params };

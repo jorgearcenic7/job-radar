@@ -7,6 +7,7 @@ import { requireUser } from "@/features/panel/auth/session";
 import { ForYou } from "@/features/panel/for-you/for-you";
 import { showHiddenOffers } from "@/features/panel/for-you/actions";
 import { countHidden, getSeen, withoutSeen } from "@/features/panel/for-you/hidden-offers";
+import { getRatings } from "@/features/panel/for-you/ratings";
 import { getCandidates } from "@/features/panel/for-you/repository";
 import { canSearch } from "@/features/panel/profile/profile";
 import { getProfile } from "@/features/panel/profile/repository";
@@ -29,11 +30,12 @@ export default async function PanelPage() {
     );
   }
 
-  const [found, seen, hidden, alerts] = await Promise.all([
+  const [found, seen, hidden, alerts, ratings] = await Promise.all([
     getCandidates(profile),
     getSeen(user.id),
     countHidden(user.id),
     getAlerts(user.id),
+    getRatings(user.id),
   ]);
   const targets = { titles: profile.targetTitles, families: profile.targetFamilies };
 
@@ -43,6 +45,7 @@ export default async function PanelPage() {
         userId={user.id}
         candidates={withoutSeen(found, seen)}
         targets={targets}
+        ratings={ratings}
       >
         <AlertList
           offers={chooseAlerts(alerts, {

@@ -49,9 +49,9 @@ export function CvSection({ userId }: { userId: string }) {
 
       {stored && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm">
-            <strong>{stored.fileName ?? "CV pegado como texto"}</strong>
-            <span className="text-slate-500"> · guardado el {dateFormat.format(new Date(stored.savedAt))}</span>
+          <p className="min-w-0 text-sm">
+            <strong className="block break-words">{stored.fileName ?? "CV pegado como texto"}</strong>
+            <span className="text-muted">Guardado el {dateFormat.format(new Date(stored.savedAt))}</span>
           </p>
           <button
             type="button"
@@ -65,11 +65,11 @@ export function CvSection({ userId }: { userId: string }) {
 
       {stored !== undefined && (
         <div className="grid gap-4">
-          <label className="field">
-            {stored ? "Sustituir por otro archivo" : "Archivo PDF, DOCX o TXT"}
+          <label className="btn relative justify-self-start focus-within:outline-2 focus-within:outline-offset-2">
+            {stored ? "Elegir otro archivo" : "Elegir PDF, DOCX o TXT"}
             <input
               type="file"
-              className="text-sm font-normal"
+              className="absolute inset-0 cursor-pointer opacity-0 file:cursor-pointer"
               accept={`${acceptAttribute},.txt,text/plain`}
               onChange={(event) => {
                 const file = event.currentTarget.files?.[0];
@@ -87,24 +87,24 @@ export function CvSection({ userId }: { userId: string }) {
           )}
           {input.notice && <FormMessage ok={!input.notice.error}>{input.notice.message}</FormMessage>}
           <label className="field">
-            {input.text ? "Revisa el texto antes de guardar" : "O pega aquí el texto"}
+            {input.text ? "Revisa el texto antes de guardar" : stored ? "O pega un texto nuevo" : "O pega aquí el texto"}
             <textarea
-              className="input min-h-36"
+              className={`input ${input.text ? "min-h-60" : "min-h-24"}`}
               value={input.text}
               onChange={(event) => input.editText(event.target.value)}
               spellCheck={false}
             />
           </label>
-          <div>
+          {input.text.trim() && (
             <button
               type="button"
-              className="btn btn-primary"
-              disabled={!input.text.trim() || input.blocked || Boolean(input.importing)}
+              className="btn btn-primary justify-self-start"
+              disabled={input.blocked || Boolean(input.importing)}
               onClick={() => void store()}
             >
               Guardar en este navegador
             </button>
-          </div>
+          )}
         </div>
       )}
       {failed && (

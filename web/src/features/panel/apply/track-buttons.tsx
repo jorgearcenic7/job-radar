@@ -19,7 +19,7 @@ export function TrackButtons({ source, job, status }: { source: string; job: str
         <button className="btn" name="status" value="saved" disabled={pending}>Guardar</button>
       )}
       {canApply && (
-        <button className="btn btn-primary" name="status" value="applied" disabled={pending}>
+        <button className="btn" name="status" value="applied" disabled={pending}>
           Ya la he presentado
         </button>
       )}

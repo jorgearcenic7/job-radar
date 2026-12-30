@@ -14,29 +14,14 @@ import {
 // con STALE_AFTER_DAYS en job_radar/storage/postgres.py.
 const STALE_AFTER_DAYS = 7;
 
-let facetColumnsExist = false;
-
-/**
- * Indica si la migración 007 ya está aplicada. La web se publica al fusionar y
- * la migración es manual: hasta entonces se ocultan los filtros nuevos.
- */
-async function hasFacetColumns(): Promise<boolean> {
-  if (!facetColumnsExist) {
-    const { rows } = await db.query<{ exists: boolean }>(
-      `SELECT EXISTS (
-        SELECT 1 FROM pg_attribute
-        WHERE attrelid = to_regclass('jobs')
-          AND attname = 'facets_version'
-          AND NOT attisdropped
-      ) AS exists`,
-    );
-    facetColumnsExist = rows[0].exists;
-  }
-  return facetColumnsExist;
-}
-
 /** Lo que no depende de los filtros. Solo cambia con cada ingesta. */
 type RadarFacts = {
+  /**
+   * Hay ofertas con zona, puesto y años. La migración 007 crea las columnas
+   * vacías y las rellena la siguiente ingesta: hasta entonces esos filtros no
+   * encontrarían nada, así que se ocultan.
+   */
+  hasFacets: boolean;
   /** En ISO: la caché guarda JSON. */
   updatedAt: string | null;
   totalJobs: number;
@@ -48,16 +33,19 @@ type RadarFacts = {
 const FACTS_SECONDS = 300;
 
 /**
- * Una sola consulta y guardada unos minutos: la ingesta corre cada dos días, y
- * sin caché cada búsqueda repetía el recuento de toda la tabla.
+ * Una sola consulta y guardada unos minutos: solo cambia una vez al día y sin
+ * caché cada búsqueda repetía el recuento de toda la tabla. `period` forma parte
+ * de la clave: al caducar, Next serviría antes el dato viejo, y quien entra una
+ * vez al día vería siempre el recuento y la fecha del día anterior.
  */
-const getRadarFacts = unstable_cache(
-  async (): Promise<RadarFacts> => {
+const cachedRadarFacts = unstable_cache(
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  async (period: number): Promise<RadarFacts> => {
     const { rows } = await db.query<RadarFacts>(
       `WITH latest AS (
         SELECT MAX(last_seen_at) AS seen_at FROM jobs WHERE active
       ), current_jobs AS (
-        SELECT company, countries, selected
+        SELECT company, countries, selected, facets_version
         FROM jobs, latest
         WHERE active
           AND last_seen_at >= latest.seen_at - make_interval(days => $1)
@@ -67,6 +55,7 @@ const getRadarFacts = unstable_cache(
           (SELECT seen_at FROM latest) AT TIME ZONE 'UTC',
           'YYYY-MM-DD"T"HH24:MI:SS"Z"'
         ) AS "updatedAt",
+        COALESCE(BOOL_OR(facets_version IS NOT NULL), FALSE) AS "hasFacets",
         COUNT(*)::int AS "totalJobs",
         COUNT(*) FILTER (WHERE selected)::int AS "selectedJobs",
         COALESCE(ARRAY_AGG(DISTINCT company ORDER BY company), '{}')
@@ -85,6 +74,7 @@ const getRadarFacts = unstable_cache(
   ["radar-facts"],
   { revalidate: FACTS_SECONDS },
 );
+const getRadarFacts = () => cachedRadarFacts(Math.floor(Date.now() / 1000 / FACTS_SECONDS));
 
 export type Job = {
   source: string;
@@ -106,7 +96,6 @@ export type JobBoard = Omit<RadarFacts, "updatedAt"> & {
   secondsSinceUpdate: number | null;
   /** Fichas, con las vacantes repetidas ya agrupadas. */
   totalResults: number;
-  hasFacets: boolean;
   jobs: Job[];
 };
 
@@ -130,8 +119,8 @@ export async function getRadarOfferForAts({ source, job }: RadarOfferKey): Promi
  * muestra la más reciente con el resto agrupado. Primero agrupa con columnas
  * cortas y solo después lee las fichas de la página.
  */
-async function findOffers(filters: JobFilters, offset: number, hasFacets: boolean) {
-  const condition = jobFilterCondition(filters, { firstParam: 4, withFacets: hasFacets });
+async function findOffers(filters: JobFilters, offset: number) {
+  const condition = jobFilterCondition(filters, { firstParam: 4 });
   const { rows } = await db.query<{ total: number; jobs: (Job & { first_seen_at: string })[] }>(
     `WITH roles AS MATERIALIZED (
       SELECT
@@ -166,7 +155,7 @@ async function findOffers(filters: JobFilters, offset: number, hasFacets: boolea
           'company', jobs.company,
           'title', jobs.title,
           'salary_text', jobs.salary_text,
-          'min_years', ${hasFacets ? "jobs.min_years" : "NULL"},
+          'min_years', jobs.min_years,
           'selected', jobs.selected,
           'match_status', jobs.match_status,
           'first_seen_at', jobs.first_seen_at,
@@ -189,10 +178,9 @@ export async function getJobBoard(
   filters: JobFilters,
   offset: number,
 ): Promise<JobBoard> {
-  const hasFacets = await hasFacetColumns();
   const [{ updatedAt, ...facts }, { total, jobs }] = await Promise.all([
     getRadarFacts(),
-    findOffers(filters, offset, hasFacets),
+    findOffers(filters, offset),
   ]);
 
   return {
@@ -201,7 +189,6 @@ export async function getJobBoard(
       ? Math.max(0, Math.round((Date.now() - Date.parse(updatedAt)) / 1000))
       : null,
     totalResults: total,
-    hasFacets,
     jobs,
   };
 }
