@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 
+import type { Offer } from "@/features/offers/repository";
+
 import type { Profile, SavedAnswer } from "../profile/profile";
 import { ApplicationKit } from "./application-kit";
-import type { Offer } from "./repository";
 
 type ApplyWorkspaceProps = {
   userId: string;
@@ -23,10 +24,10 @@ export function ApplyWorkspace({ formUrl, externalUrl, ...kit }: ApplyWorkspaceP
     <div>
       {/* En el móvil no caben a la vez: se alternan sin desmontar el formulario. */}
       <div className="mb-4 flex gap-2 lg:hidden" role="group" aria-label="Vista">
-        <button type="button" className="panel-choice" aria-pressed={tab === "form"} onClick={() => setTab("form")}>
+        <button type="button" className="chip" aria-pressed={tab === "form"} onClick={() => setTab("form")}>
           Formulario
         </button>
-        <button type="button" className="panel-choice" aria-pressed={tab === "kit"} onClick={() => setTab("kit")}>
+        <button type="button" className="chip" aria-pressed={tab === "kit"} onClick={() => setTab("kit")}>
           Tus datos
         </button>
       </div>
@@ -42,24 +43,24 @@ export function ApplyWorkspace({ formUrl, externalUrl, ...kit }: ApplyWorkspaceP
               sandbox="allow-forms allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
             />
           ) : (
-            <div className="panel-card">
-              <h2 className="panel-heading">Esta empresa no deja incrustar su formulario</h2>
-              <p className="panel-note mt-2">
+            <div className="card">
+              <h2 className="heading">Esta empresa no deja incrustar su formulario</h2>
+              <p className="note mt-2">
                 Se abre en otra pestaña. Esta página sigue aquí con tus datos listos para copiar.
               </p>
               {externalUrl ? (
-                <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="primary-button mt-5 inline-flex">
+                <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-5 inline-flex">
                   Abrir el formulario
                 </a>
               ) : (
-                <p className="ats-error mt-5">El enlace de la oferta no es seguro y no se muestra.</p>
+                <p className="notice-error mt-5">El enlace de la oferta no es seguro y no se muestra.</p>
               )}
             </div>
           )}
           {formUrl && externalUrl && (
-            <p className="panel-note mt-3">
+            <p className="note mt-3">
               ¿No carga?{" "}
-              <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-800 underline underline-offset-2">
+              <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="link">
                 Ábrelo en otra pestaña
               </a>
             </p>

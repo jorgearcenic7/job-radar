@@ -35,7 +35,7 @@ export type ReviewProgress =
   | { phase: "reviewing"; kind: ReviewerKind }
   | { phase: "reviewed"; review: HybridReview };
 
-export const defaultReviewTimeoutMs = 30_000;
+const defaultReviewTimeoutMs = 30_000;
 
 // Espacios en blanco y forma Unicode: un salto de línea en el CV y un espacio en la cita valen igual.
 const normalizeQuote = (text: string) =>

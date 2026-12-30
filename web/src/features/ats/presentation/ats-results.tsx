@@ -70,7 +70,7 @@ function RequirementRow({ item, suggestions }: {
       <div className="ats-requirement-body">
         <p>{reason}</p>
         {partial && (
-          <p className="ats-detail-notice"><strong>Indicado en el CV:</strong> {partial.achieved} · <strong>Solicitado:</strong> {partial.required}</p>
+          <p className="notice-warn"><strong>Indicado en el CV:</strong> {partial.achieved} · <strong>Solicitado:</strong> {partial.required}</p>
         )}
         {contribution && <p className="text-xs text-slate-600">{contribution.points} de {contribution.weight} puntos</p>}
         {evidence.length > 0 && (
@@ -149,14 +149,14 @@ function AnalysisReport({ analysis, review, offerHadNavigation }: {
         )}
       </div>
 
-      {offerHadNavigation && <p className="ats-detail-notice">El texto parece incluir menús de LinkedIn. Revisa que solo aparezca la oferta que te interesa.</p>}
+      {offerHadNavigation && <p className="notice-warn">El texto parece incluir menús de LinkedIn. Revisa que solo aparezca la oferta que te interesa.</p>}
       {review && review.reports.length === 0 && (
         <p className="ats-score-note">La revisión semántica no está disponible en este navegador.</p>
       )}
       {review?.reports.map((report) => {
         const message = reviewerMessage(report);
         const label = report.kind === "generative" ? "Qwen" : "e5";
-        if (message) return <p className="ats-detail-notice" key={report.reviewerId}>{message}</p>;
+        if (message) return <p className="notice-warn" key={report.reviewerId}>{message}</p>;
         if (report.status !== "completed") return null;
         return (
           <p className="ats-review-note" key={report.reviewerId}>
@@ -204,7 +204,7 @@ export function AtsResults(props: {
   offerHadNavigation: boolean;
 }) {
   return (
-    <section className="ats-panel ats-results" aria-labelledby="ats-result-title">
+    <section className="card ats-card ats-results" aria-labelledby="ats-result-title">
       {props.analysis ? <AnalysisReport {...props} analysis={props.analysis} /> : (
         <div className="ats-results-empty">
           <div className="ats-empty-symbol" aria-hidden="true"><span /><span /><span /></div>

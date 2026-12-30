@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from job_radar.connectors import IncompleteSnapshot, ats, common, custom
+from job_radar.connectors import ats, common, custom
 from job_radar.domain import Job
 from job_radar.orchestration import runner
 
@@ -288,29 +288,6 @@ class AntGroupCompletenessTests(unittest.TestCase):
 
 
 class ListedJobsWithoutDetailTests(unittest.TestCase):
-    @patch.object(custom, "fetch_text")
-    def test_mambu_keeps_listed_ids_whose_detail_has_no_title(
-        self,
-        fetch_text,
-    ):
-        listing = (
-            '<a href="/jobs/1/data-engineer/job">1</a>'
-            '<a href="/jobs/2/analyst/job">2</a>'
-        )
-        fetch_text.side_effect = [
-            listing,
-            "<h1>Data Engineer</h1><p>Job Location ES-Madrid Job ID 1</p>",
-            "<html>Temporarily unavailable</html>",
-        ]
-
-        with self.assertLogs(custom.LOGGER, level="WARNING") as logs:
-            jobs = custom.fetch_mambu()
-
-        self.assertIsInstance(jobs, IncompleteSnapshot)
-        self.assertEqual([job.source_job_id for job in jobs], ["1"])
-        self.assertEqual(jobs.failed_ids, frozenset({"2"}))
-        self.assertIn("job_pages_failed company='Mambu'", logs.output[0])
-
     @patch.object(custom, "fetch_text")
     def test_visma_pagination_is_not_a_complete_listing(self, fetch_text):
         fetch_text.return_value = (

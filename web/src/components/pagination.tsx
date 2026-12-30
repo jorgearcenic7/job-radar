@@ -11,7 +11,7 @@ type PageLinkProps = {
 function PageLink({ href, children }: PageLinkProps) {
   if (href === null) {
     return (
-      <span className="cursor-not-allowed rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-300">
+      <span className="btn text-slate-400" aria-disabled="true">
         {children}
       </span>
     );
@@ -20,7 +20,7 @@ function PageLink({ href, children }: PageLinkProps) {
   return (
     <Link
       href={href}
-      className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-400 hover:text-slate-950"
+      className="btn"
     >
       {children}
     </Link>
@@ -44,16 +44,16 @@ export function Pagination({ filters, page, totalPages }: PaginationProps) {
 
   return (
     <nav
-      className="mt-8 flex items-center justify-center gap-4"
+      className="mt-6 flex items-center justify-between gap-3 sm:justify-center sm:gap-5"
       aria-label="Paginación de ofertas"
     >
-      <PageLink href={previousHref}>← Anterior</PageLink>
+      <PageLink href={previousHref}>Anterior</PageLink>
 
-      <span className="text-sm text-slate-500">
-        Página {page} de {totalPages}
+      <span className="text-sm text-muted">
+        {page} de {totalPages}
       </span>
 
-      <PageLink href={nextHref}>Siguiente →</PageLink>
+      <PageLink href={nextHref}>Siguiente</PageLink>
     </nav>
   );
 }

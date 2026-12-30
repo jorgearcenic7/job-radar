@@ -100,12 +100,11 @@ def text_fields(description, *, salary_text=None, experience_fallback=None):
     El salario estructurado del ATS prevalece sobre el extraído del texto;
     la experiencia estructurada solo se usa si el texto no la menciona.
     """
+    text = _flat(description)
     return {
         "description": description,
-        "salary_text": salary_text or extract_salary(description),
-        "experience_text": (
-            extract_experience(description) or experience_fallback
-        ),
+        "salary_text": salary_text or extract_salary(text),
+        "experience_text": extract_experience(text) or experience_fallback,
     }
 
 
@@ -128,6 +127,92 @@ def plain_text(html):
     parser = TextExtractor()
     parser.feed(unescape(html or ""))
     return re.sub(r"\s+", " ", " ".join(parser.parts)).strip()
+
+
+_BLOCK_TAGS = frozenset({
+    "address", "article", "blockquote", "br", "div", "dd", "dl", "dt",
+    "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "li",
+    "ol", "p", "pre", "section", "table", "tr", "ul",
+})
+_HIDDEN_TAGS = frozenset({"script", "style"})
+BULLET = "- "
+
+
+class _RichTextExtractor(HTMLParser):
+    """Texto con un renglón por bloque y ``- `` delante de cada elemento."""
+
+    def __init__(self):
+        super().__init__()
+        self.lines = []
+        self._line = []
+        self._bullet = False
+        self._hidden = 0
+
+    def _end_line(self):
+        text = " ".join("".join(self._line).split())
+        self._line = []
+
+        # «<li><p>…» abre dos bloques seguidos: la viñeta espera a su texto.
+        if text:
+            self.lines.append(f"{BULLET}{text}" if self._bullet else text)
+            self._bullet = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag in _HIDDEN_TAGS:
+            self._hidden += 1
+        elif tag in _BLOCK_TAGS:
+            self._end_line()
+            if tag == "li":
+                self._bullet = True
+        elif tag in {"td", "th"}:
+            self._line.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag in _HIDDEN_TAGS:
+            self._hidden = max(0, self._hidden - 1)
+        elif tag in _BLOCK_TAGS:
+            self._end_line()
+            if tag == "li":
+                self._bullet = False
+
+    def handle_data(self, data):
+        if not self._hidden:
+            self._line.append(data)
+
+    def close(self):
+        super().close()
+        self._end_line()
+
+
+def rich_text(*fragments):
+    """Descripción en texto que conserva párrafos, títulos y listas.
+
+    ``plain_text`` lo une todo en un renglón: sirve para un título, pero en una
+    descripción borra dónde empiezan los requisitos, y tanto la persona como el
+    análisis de CV lo necesitan. Cada fragmento empieza en un renglón nuevo.
+    """
+    lines = []
+
+    for fragment in fragments:
+        parser = _RichTextExtractor()
+        parser.feed(unescape(fragment or ""))
+        parser.close()
+        lines.extend(parser.lines)
+
+    return "\n".join(lines)
+
+
+def plain_lines(text):
+    """Texto que ya venía sin HTML, sin renglones vacíos ni espacios de más."""
+    lines = (" ".join(line.split()) for line in (text or "").splitlines())
+    return "\n".join(line for line in lines if line)
+
+
+def _flat(description):
+    # Una viñeta entre dos cifras parecería un rango: «50.000 - 25 días».
+    return " ".join(
+        line.removeprefix(BULLET) for line in (description or "").splitlines()
+    )
 
 
 def is_relevant_title(title):

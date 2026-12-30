@@ -68,7 +68,6 @@ test("la siguiente revisión de e5 vuelve a cargar un worker que se cerró", asy
       if (loads === 1) throw new SemanticEngineError("crashed");
       return { vectors: new Float32Array(1), dimensions: 1 };
     },
-    async removeDownload() {},
   });
   await assert.rejects(model.embedQueries(["test"]), { code: "crashed" });
   await model.embedQueries(["test"]);

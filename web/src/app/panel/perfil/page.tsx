@@ -1,3 +1,4 @@
+import { AccountSection } from "@/features/panel/account/account-section";
 import { requireUser } from "@/features/panel/auth/session";
 import { CvSection } from "@/features/panel/cv/cv-section";
 import { MailSection } from "@/features/panel/mail/mail-section";
@@ -15,12 +16,13 @@ export default async function ProfilePage() {
   ]);
 
   return (
-    <main className="grid grid-cols-[minmax(0,1fr)] gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Tu perfil</h1>
+    <main className="page grid grid-cols-[minmax(0,1fr)] gap-6">
+      <h1 className="page-title">Tu perfil</h1>
       <ProfileForm profile={profile} />
       <CvSection userId={user.id} />
       <AnswersSection answers={answers} />
       <MailSection connection={connection} />
+      <AccountSection userId={user.id} username={user.username} />
     </main>
   );
 }

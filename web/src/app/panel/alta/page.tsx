@@ -8,9 +8,9 @@ export default async function SignUpPage() {
   if (await currentUser()) redirect("/panel");
 
   return (
-    <main className="mx-auto max-w-sm pt-12">
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight">Crea tu cuenta</h1>
-      <div className="panel-card">
+    <main className="page max-w-md">
+      <h1 className="mb-6 page-title">Crea tu cuenta</h1>
+      <div className="card">
         <AuthForm mode="sign-up" />
       </div>
     </main>

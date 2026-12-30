@@ -37,6 +37,14 @@ la aplicación de bandeja. [Configuración oficial](https://docs.ollama.com/faq)
 el modelo. La GTX 1650 puede descargar capas a CPU si falta VRAM. Windows
 ejecuta Ollama con independencia de la RAM reservada a WSL.
 
+## Asistente del panel
+
+Al preparar una solicitud, el asistente resume la oferta, contesta preguntas, escribe un
+mensaje, propone ajustes del CV y prepara la entrevista
+([ADR 0008](adr/0008-local-assistant.md)). Usa la misma instalación, pero deja elegir
+cualquier modelo de conversación instalado en el equipo; los de Ollama en la nube no
+aparecen. La revisión ATS sigue usando `qwen3:4b-instruct`.
+
 ## Navegador y Vercel
 
 Abre la web en Edge o Chrome de Windows. En desarrollo, el navegador puede
