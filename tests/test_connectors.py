@@ -1239,6 +1239,41 @@ class RecruiteeTests(unittest.TestCase):
         self.assertEqual(jobs[0].experience_text, "2 years of experience")
 
 
+class RichTextTests(unittest.TestCase):
+    def test_keeps_headings_paragraphs_and_lists(self):
+        self.assertEqual(
+            common.rich_text(
+                "<h2>Sobre <b>el equipo</b></h2><p>Hacemos&nbsp;pagos.<br>"
+                "En Madrid.</p><ul><li><p>Python</p></li><li> SQL </li>"
+                "<li></li></ul><div>Gracias</div>"
+            ),
+            "Sobre el equipo\nHacemos pagos.\nEn Madrid.\n- Python\n- SQL\n"
+            "Gracias",
+        )
+
+    def test_reads_escaped_html_and_skips_code(self):
+        self.assertEqual(
+            common.rich_text(
+                "&lt;p&gt;Uno&lt;/p&gt;",
+                None,
+                "<style>p{}</style><script>x()</script>Dos",
+            ),
+            "Uno\nDos",
+        )
+
+    def test_structure_does_not_change_salary_or_experience(self):
+        html = (
+            "<ul><li>Salary: €50,000</li><li>25 days off</li>"
+            "<li>3+ years of experience with SQL</li></ul>"
+        )
+        structured = common.text_fields(common.rich_text(html))
+        flat = common.text_fields(common.plain_text(html))
+
+        self.assertIn("50,000", flat["salary_text"])
+        for field in ("salary_text", "experience_text"):
+            self.assertEqual(structured[field], flat[field])
+
+
 class PersonioTests(unittest.TestCase):
     @patch("job_radar.connectors.ats.fetch_text")
     def test_xml_mapping(self, fetch_text):
@@ -1267,7 +1302,7 @@ class PersonioTests(unittest.TestCase):
             jobs[0].url,
             "https://talento.jobs.personio.com/job/2707763",
         )
-        self.assertEqual(jobs[0].description, "SQL")
+        self.assertEqual(jobs[0].description, "Tareas\nSQL")
         self.assertEqual(
             jobs[0].salary_text,
             "24000.00 – 30000.00 EUR / yearly",

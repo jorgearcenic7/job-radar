@@ -53,6 +53,14 @@ const INTERVIEW = [
   /\b(?:agendar|concertar|confirmar) (?:una|la|tu) (?:entrevista|llamada)/i,
 ];
 
+/** Buenas noticias que no son una entrevista: qué estado les toca lo decide la persona. */
+const PROGRESS = [
+  /\b(?:technical|coding|take-?home|online) (?:assessment|challenge|test|assignment|exercise)\b/i,
+  /\b(?:prueba|reto|ejercicio) (?:t[ée]cnic[oa]|de programaci[óo]n)\b/i,
+  /\b(?:pleased|happy|excited|delighted|like) to (?:offer you|extend an offer)\b/i,
+  /\b(?:ofrecerte|ofrecerle) (?:el puesto|la posici[óo]n|unirte)\b/i,
+];
+
 const APPLIED = [
   /\b(?:thanks|thank you)(?: very much| so much| again)? for (?:applying|submitting|your application|sending)\b/i,
   /\b(?:received|receipt of|got) your (?:\w+ (?:and )?)?application\b/i,
@@ -77,6 +85,7 @@ function statusOf({ subject, body }: Mail): MailStatus | null {
   const text = `${subject}. ${body}`;
   if (states(REJECTED, text)) return "rejected";
   if (states(INTERVIEW, text)) return "interview";
+  if (states(PROGRESS, text)) return "unclear";
   const applied = states(APPLIED, text);
   // "Novedades de tu candidatura" no es un acuse, aunque también dé las gracias.
   if (UPDATE_SUBJECT.test(subject) && (applied || APPLICATION.test(text))) return "unclear";
@@ -115,10 +124,16 @@ function companyOf({ subject, fromName, body }: Mail): string {
   return PLATFORMS.test(name) || name.includes("@") ? "" : name;
 }
 
+// El artículo más cercano al puesto: en «invite you to an interview for the Data
+// Engineer role» hay dos y solo el segundo lo introduce.
+const NEAREST = String.raw`(?:(?!\b(?:for|to|in) (?:the|our|an?|this)\b).){3,120}?`;
 const TITLE = [
   /\bapplication to be an? (.{3,120}?) (?:at|with)\b/i,
-  /\b(?:for|to|in) (?:the|our|an?|this) (.{3,120}?) (?:role|position|job|opening|vacancy)\b/i,
-  /\bfor the (?:position|role) (?:of )?(.{3,120}?)(?: (?:at|with|in)\b|[.!,])/i,
+  new RegExp(
+    String.raw`\b(?:for|to|in) (?:the|our|an?|this) (${NEAREST}) (?:role|position|job|opening|vacancy)\b`,
+    "i",
+  ),
+  /\b(?:for|you) the (?:position|role) (?:of )?(.{3,120}?)(?: (?:at|with|in)\b|[.!,])/i,
   /\bapplication (?:for|to)(?: the)? (.{3,120}?) (?:at|with)\b/i,
   /\bapplication for (.{3,120}?)$/i,
   /\bpuesto de (.{3,120}?)(?: en\b| \(|[.!,])/i,

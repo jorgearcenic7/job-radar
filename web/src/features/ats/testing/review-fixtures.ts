@@ -14,7 +14,7 @@ Desarrolladora web · Tienda Ficticia · 2021 – 2024
 FORMACIÓN
 Grado en Ingeniería Informática - Universidad Ficticia`;
 
-export const reviewOffer = `Requisitos
+const reviewOffer = `Requisitos
 - Experiencia con React.
 - Trabajo en equipo.
 - Capacidad para gestionar proveedores.

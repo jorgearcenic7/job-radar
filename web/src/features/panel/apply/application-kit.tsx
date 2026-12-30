@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 
+import type { Offer } from "@/features/offers/repository";
+
 import type { Profile, SavedAnswer } from "../profile/profile";
-import { AnswerDraft } from "./answer-draft";
+import { Assistant } from "../assistant/assistant";
 import { CopyButton } from "./copy-button";
-import type { Offer } from "./repository";
 
 type ApplicationKitProps = {
   userId: string;
@@ -37,23 +38,23 @@ export function ApplicationKit({ userId, offer, profile, answers }: ApplicationK
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
-      <section className="panel-card" aria-labelledby="kit-heading">
-        <h2 id="kit-heading" className="panel-heading">Tus datos</h2>
+      <section className="card" aria-labelledby="kit-heading">
+        <h2 id="kit-heading" className="heading">Tus datos</h2>
         {fields.length > 0 ? (
-          <dl className="mt-3 divide-y divide-slate-200">
+          <ul className="mt-3 divide-y divide-slate-200">
             {fields.map(([label, value]) => (
-              <div key={label} className="flex items-center justify-between gap-3 py-1.5">
+              <li key={label} className="flex items-center justify-between gap-3 py-1.5">
                 <div className="min-w-0">
-                  <dt className="text-xs text-slate-500">{label}</dt>
-                  <dd className="truncate text-sm font-medium">{value}</dd>
+                  <p className="text-xs text-muted">{label}</p>
+                  <p className="truncate text-sm font-medium">{value}</p>
                 </div>
                 <CopyButton value={value} label={label.toLowerCase()} />
-              </div>
+              </li>
             ))}
-          </dl>
+          </ul>
         ) : (
-          <p className="panel-note mt-2">
-            <Link href="/panel/perfil" className="font-semibold text-emerald-800 underline underline-offset-2">
+          <p className="note mt-2">
+            <Link href="/panel/perfil" className="link">
               Completa tu perfil
             </Link>{" "}
             para tener aquí tus datos listos.
@@ -62,12 +63,12 @@ export function ApplicationKit({ userId, offer, profile, answers }: ApplicationK
       </section>
 
       {answers.length > 0 && (
-        <section className="panel-card" aria-labelledby="answers-heading">
-          <h2 id="answers-heading" className="panel-heading">Tus respuestas</h2>
+        <section className="card" aria-labelledby="answers-heading">
+          <h2 id="answers-heading" className="heading">Tus respuestas</h2>
           <div className="mt-2 divide-y divide-slate-200">
             {answers.map(({ id, question, answer }) => (
               <details key={id} className="py-2">
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">{question}</summary>
+                <summary className="flex cursor-pointer items-center text-sm font-semibold">{question}</summary>
                 <p className="text-sm leading-6 break-words whitespace-pre-line text-slate-600">{answer}</p>
                 <CopyButton value={answer} label={`la respuesta a «${question}»`} />
               </details>
@@ -76,7 +77,7 @@ export function ApplicationKit({ userId, offer, profile, answers }: ApplicationK
         </section>
       )}
 
-      <AnswerDraft userId={userId} offer={offer} />
+      <Assistant userId={userId} offer={offer} />
     </div>
   );
 }

@@ -19,6 +19,7 @@ export type PendingMail = {
 };
 
 const MAX_PENDING = 50;
+const BEARER = /^Bearer ([\w-]{43})$/;
 const hashToken = (token: string) => createHash("sha256").update(token).digest();
 
 /** Sustituye la conexión anterior. El token solo se muestra esta vez. */
@@ -52,6 +53,10 @@ export async function getMailConnection(userId: string): Promise<MailConnection 
     [userId],
   );
   return rows[0] ?? null;
+}
+
+export function bearerToken(request: Request): string | undefined {
+  return BEARER.exec(request.headers.get("authorization") ?? "")?.[1];
 }
 
 export async function userOfToken(token: string): Promise<string | null> {

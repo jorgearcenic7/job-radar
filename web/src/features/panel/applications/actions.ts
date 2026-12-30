@@ -3,19 +3,21 @@
 import { revalidatePath } from "next/cache";
 
 import { readRadarOfferKey } from "@/features/ats/presentation/radar-offer";
+import { getOffer } from "@/features/offers/repository";
 import { safeExternalUrl } from "@/lib/urls";
 
-import { getOffer } from "../apply/repository";
 import { requireUser } from "../auth/session";
 import { isUuid } from "../ids";
 import type { FormState } from "../profile/actions";
-import { addDays, isDay, localDay } from "./agenda";
+import { addDays, forgotten, isDay, localDay } from "./agenda";
 import { isStatus, parseNewApplication, STATUSES } from "./application";
 import {
   addApplication,
   changeStatus,
   clearNextStep,
   deleteApplication,
+  getApplications,
+  markSilent,
   postpone,
   saveNotes,
   trackJob,
@@ -83,6 +85,15 @@ export async function postponeReminder(form: FormData): Promise<void> {
   const id = form.get("id");
   if (!isUuid(id)) return;
   await postpone(user.id, id, addDays(localDay(new Date()), SNOOZE_DAYS));
+  refresh();
+}
+
+/** Se recalcula aquí: puede haber llegado una respuesta desde que se abrió la página. */
+export async function closeForgotten(): Promise<void> {
+  const user = await requireUser();
+  const applications = forgotten(await getApplications(user.id), localDay(new Date()));
+  if (applications.length === 0) return;
+  await markSilent(user.id, applications.map(({ id }) => id));
   refresh();
 }
 

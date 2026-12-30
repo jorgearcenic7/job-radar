@@ -9,20 +9,23 @@ export function Field({
   ...input
 }: { label: string; hint?: string } & ComponentProps<"input">) {
   return (
-    <label className="panel-field">
+    <label className="field">
       {label}
-      <input className="panel-input" {...input} />
+      <input className="input" {...input} />
       {hint && <span className="font-normal text-slate-500">{hint}</span>}
     </label>
   );
 }
 
-export function SubmitButton({ children }: { children: ReactNode }) {
+export function SubmitButton({
+  children,
+  pendingLabel = "Guardando…",
+}: { children: ReactNode; pendingLabel?: string }) {
   const { pending } = useFormStatus();
 
   return (
-    <button className="primary-button min-h-11" disabled={pending} aria-busy={pending}>
-      {pending ? "Guardando…" : children}
+    <button className="btn btn-primary" disabled={pending} aria-busy={pending}>
+      {pending ? pendingLabel : children}
     </button>
   );
 }

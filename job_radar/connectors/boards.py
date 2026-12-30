@@ -22,6 +22,7 @@ from .common import (
     RECOVERABLE_FETCH_ERRORS,
     fetch_json,
     plain_text,
+    rich_text,
     source_context,
     text_fields,
 )
@@ -47,7 +48,7 @@ HIMALAYAS_QUERIES = (
 # 20 ofertas por página, de la más reciente a la más antigua.
 HIMALAYAS_PAGES = 4
 # Horario de España, con una hora de margen a cada lado.
-WORKABLE_UTC_OFFSETS = range(0, 4)
+WORKABLE_UTC_OFFSETS = range(4)
 
 JOBICY_URL = "https://jobicy.com/api/jobs"
 JOBICY_INDUSTRIES = ("data-science", "engineering")
@@ -172,7 +173,7 @@ def _himalayas_job(item, followed: Collection[str], now: float) -> Job | None:
         "location": location,
         "url": item["applicationLink"],
         **text_fields(
-            plain_text(item.get("description")),
+            rich_text(item.get("description")),
             salary_text=_salary(
                 item.get("minSalary"),
                 item.get("maxSalary"),
@@ -239,7 +240,7 @@ def _jobicy_job(item, followed: Collection[str]) -> Job | None:
         "location": location,
         "url": item["url"],
         **text_fields(
-            plain_text(item.get("jobDescription")),
+            rich_text(item.get("jobDescription")),
             salary_text=_salary(
                 item.get("salaryMin"),
                 item.get("salaryMax"),

@@ -6,7 +6,5 @@ export type LocalChatModel = {
     data: string;
     format: Record<string, unknown>;
     signal: AbortSignal;
-    /** Tokens de contexto y de respuesta. Por defecto, los de la revisión ATS. */
-    limits?: { context: number; output: number };
   }): Promise<unknown>;
 };
