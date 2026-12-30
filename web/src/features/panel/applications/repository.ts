@@ -1,6 +1,8 @@
 import "server-only";
 import type { PoolClient } from "pg";
 
+import { db } from "@/lib/db";
+
 import { panelDb } from "../db";
 import type { Application, NewApplication, Status } from "./application";
 
@@ -15,8 +17,13 @@ export type RadarJob = NewApplication & {
 export async function getApplications(userId: string): Promise<Application[]> {
   const { rows } = await panelDb().query<Application>(
     `SELECT
-      a.id, a.company, a.title, a.location, a.url, a.status, a.notes,
+      a.id, a.company, a.title,
+      CASE WHEN a.source IS NOT NULL THEN
+        json_build_object('source', a.source, 'job', a.source_job_id)
+      END AS offer,
+      a.location, a.url, a.status, a.notes,
       a.next_step AS "nextStep",
+      a.next_step_on::text AS "nextStepOn",
       a.updated_at AS "updatedAt",
       COALESCE(e.events, '[]') AS events
     FROM personal.applications AS a
@@ -125,17 +132,87 @@ export async function changeStatus(
   });
 }
 
+export async function markSilent(userId: string, ids: string[]): Promise<void> {
+  await panelDb().query(
+    `WITH changed AS (
+      UPDATE personal.applications
+      SET status = 'silent', updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = $1 AND id = ANY($2::uuid[]) AND status = 'applied'
+      RETURNING id
+    )
+    INSERT INTO personal.application_events (application_id, status, origin)
+    SELECT id, 'silent', 'manual' FROM changed`,
+    [userId, ids],
+  );
+}
+
 export async function saveNotes(
   userId: string,
   id: string,
-  { nextStep, notes }: { nextStep: string; notes: string },
+  { nextStep, nextStepOn, notes }: Pick<Application, "nextStep" | "nextStepOn" | "notes">,
 ): Promise<void> {
   await panelDb().query(
     `UPDATE personal.applications
-    SET next_step = $3, notes = $4
+    SET next_step = $3, next_step_on = $4, notes = $5
     WHERE user_id = $1 AND id = $2`,
-    [userId, id, nextStep, notes],
+    [userId, id, nextStep, nextStepOn, notes],
   );
+}
+
+export async function postpone(userId: string, id: string, day: string): Promise<void> {
+  await panelDb().query(
+    `UPDATE personal.applications
+    SET next_step_on = $3
+    WHERE user_id = $1 AND id = $2`,
+    [userId, id, day],
+  );
+}
+
+export async function getNextStep(
+  userId: string,
+  id: string,
+): Promise<(Pick<Application, "id" | "company" | "title" | "nextStep"> & { nextStepOn: string }) | null> {
+  const { rows } = await panelDb().query(
+    `SELECT id, company, title,
+      next_step AS "nextStep",
+      next_step_on::text AS "nextStepOn"
+    FROM personal.applications
+    WHERE user_id = $1 AND id = $2 AND next_step_on IS NOT NULL`,
+    [userId, id],
+  );
+  return rows[0] ?? null;
+}
+
+export async function clearNextStep(userId: string, id: string): Promise<void> {
+  await panelDb().query(
+    `UPDATE personal.applications
+    SET next_step = '', next_step_on = NULL
+    WHERE user_id = $1 AND id = $2`,
+    [userId, id],
+  );
+}
+
+/**
+ * Candidaturas guardadas cuya oferta cerró el radar. Son dos consultas porque
+ * el rol del panel no puede leer `jobs` ni el de la web, el schema privado.
+ */
+export async function findClosedOffers(userId: string): Promise<Set<string>> {
+  const { rows: saved } = await panelDb().query<{ id: string; source: string; job: string }>(
+    `SELECT id, source, source_job_id AS job
+    FROM personal.applications
+    WHERE user_id = $1 AND status = 'saved' AND source IS NOT NULL`,
+    [userId],
+  );
+  if (saved.length === 0) return new Set();
+
+  const { rows: closed } = await db.query<{ id: string }>(
+    `SELECT wanted.id
+    FROM unnest($1::text[], $2::text[], $3::text[]) AS wanted(id, source, source_job_id)
+    JOIN jobs USING (source, source_job_id)
+    WHERE NOT jobs.active`,
+    [saved.map(({ id }) => id), saved.map(({ source }) => source), saved.map(({ job }) => job)],
+  );
+  return new Set(closed.map(({ id }) => id));
 }
 
 export async function deleteApplication(userId: string, id: string): Promise<void> {

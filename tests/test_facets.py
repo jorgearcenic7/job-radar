@@ -101,6 +101,7 @@ class ZoneTests(FacetTestCase):
             ("Remote, Europe", ("remote",)),
             ("Remote - EMEA", ("remote",)),
             ("Remote", ("remote_unconfirmed",)),
+            ("Remote - Worldwide", ("remote",)),
             ("Madrid, Spain; Remote - US", ("madrid",)),
             ("Madrid / Remote Spain", ("madrid", "remote")),
             ("Spain", ("spain",)),

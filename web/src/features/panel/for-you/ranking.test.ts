@@ -4,7 +4,9 @@ import { test } from "node:test";
 import {
   candidateKey,
   closest,
+  isExcluded,
   matchesTargets,
+  offerIdentity,
   orderByFit,
   splitByTargets,
   type Candidate,
@@ -29,6 +31,7 @@ const fit = (percentage: number | null, representative = true): Fit => ({
   representative,
   supported: [],
   missing: [],
+  gaps: [],
 });
 
 test("compara puestos por palabras completas, sin acentos ni orden", () => {
@@ -75,4 +78,18 @@ test("a igualdad, primero las nuevas", () => {
   const old = candidate("a");
   const recent = candidate("b", { isNew: true });
   assert.deepEqual(orderByFit([old, recent], new Map()), [recent, old]);
+});
+
+test("la misma vacante en otra ciudad se reconoce por empresa y puesto", () => {
+  const madrid = { company: "Faro Labs", title: "Data Engineer" };
+  assert.equal(offerIdentity(madrid), offerIdentity({ company: "faro labs ", title: "DATA ENGINEER" }));
+  assert.notEqual(offerIdentity(madrid), offerIdentity({ ...madrid, title: "AI Engineer" }));
+});
+
+test("descarta por empresa o título, con palabras completas", () => {
+  const offer = { company: "Consultora Ficticia", title: "Data Analyst, Power BI" };
+  assert.ok(isExcluded(offer, ["consultora ficticia"]));
+  assert.ok(isExcluded(offer, ["Power BI"]));
+  assert.ok(!isExcluded(offer, ["Power Automate", "Ficticia Consultora"]));
+  assert.ok(!isExcluded({ company: "Mobi", title: "Mobile Engineer" }, ["BI", "Mob", " "]));
 });

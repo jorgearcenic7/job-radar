@@ -92,7 +92,7 @@ Umbrales provisionales y no validados: con al menos el 80 % de lo detectado eval
 porcentaje resume la oferta; por debajo del 50 %, o con menos de tres requisitos evaluados, solo
 habla de una parte pequeña y no debe presentarse como el resultado de toda la oferta.
 */
-export const representativenessThresholds = {
+const representativenessThresholds = {
   sufficient: 0.8,
   limited: 0.5,
   minimumEvaluated: 3,

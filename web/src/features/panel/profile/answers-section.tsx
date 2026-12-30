@@ -10,10 +10,10 @@ export function AnswersSection({ answers }: { answers: SavedAnswer[] }) {
   const [state, action] = useActionState(createAnswer, null);
 
   return (
-    <section className="panel-card grid gap-6">
+    <section className="card grid gap-6">
       <div>
-        <h2 className="panel-heading">Respuestas guardadas</h2>
-        <p className="panel-note mt-1">
+        <h2 className="heading">Respuestas guardadas</h2>
+        <p className="note mt-1">
           Las preguntas que se repiten en los formularios, como «¿Por qué te interesa este
           puesto?», ya contestadas por ti.
         </p>
@@ -29,7 +29,7 @@ export function AnswersSection({ answers }: { answers: SavedAnswer[] }) {
               </div>
               <form action={removeAnswer}>
                 <input type="hidden" name="id" value={id} />
-                <button className="panel-quiet px-2" aria-label={`Borrar la respuesta a «${question}»`}>
+                <button className="btn-quiet px-2" aria-label={`Borrar la respuesta a «${question}»`}>
                   Borrar
                 </button>
               </form>
@@ -40,9 +40,9 @@ export function AnswersSection({ answers }: { answers: SavedAnswer[] }) {
 
       <form action={action} className="grid gap-4">
         <Field label="Pregunta" name="question" maxLength={200} required />
-        <label className="panel-field">
+        <label className="field">
           Tu respuesta
-          <textarea className="panel-input min-h-28" name="answer" maxLength={4000} required />
+          <textarea className="input min-h-28" name="answer" maxLength={4000} required />
         </label>
         <div className="flex flex-wrap items-center gap-4">
           <SubmitButton>Añadir respuesta</SubmitButton>

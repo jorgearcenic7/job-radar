@@ -5,7 +5,12 @@ from .feedback import (
     FeedbackRepository,
     MissingMatchMetadataError,
 )
-from .postgres import close_retired_companies, get_active_matches, save_jobs
+from .postgres import (
+    close_retired_companies,
+    get_active_matches,
+    save_board_jobs,
+    save_jobs,
+)
 from .runs import RunRepository, SourceRunRecord, SourceSnapshot
 
 __all__ = [
@@ -19,5 +24,6 @@ __all__ = [
     "SourceSnapshot",
     "close_retired_companies",
     "get_active_matches",
+    "save_board_jobs",
     "save_jobs",
 ]

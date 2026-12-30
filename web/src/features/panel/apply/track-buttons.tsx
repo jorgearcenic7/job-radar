@@ -14,12 +14,12 @@ export function TrackButtons({ source, job, status }: { source: string; job: str
     <form action={action} className="flex shrink-0 flex-wrap items-center gap-3">
       <input type="hidden" name="source" value={source} />
       <input type="hidden" name="job" value={job} />
-      {status && <span className="openings-badge">{STATUSES[status]}</span>}
+      {status && <span className="tag">{STATUSES[status]}</span>}
       {status === null && (
-        <button className="ats-quiet-button" name="status" value="saved" disabled={pending}>Guardar</button>
+        <button className="btn" name="status" value="saved" disabled={pending}>Guardar</button>
       )}
       {canApply && (
-        <button className="primary-button min-h-11" name="status" value="applied" disabled={pending}>
+        <button className="btn btn-primary" name="status" value="applied" disabled={pending}>
           Ya la he presentado
         </button>
       )}

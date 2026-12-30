@@ -17,25 +17,25 @@ export function NewApplicationForm() {
 
   return (
     <>
-      <button type="button" className="ats-quiet-button" onClick={() => dialog.current?.showModal()}>
+      <button type="button" className="btn" onClick={() => dialog.current?.showModal()}>
         Añadir otra
       </button>
       <dialog ref={dialog} aria-labelledby="new-application" className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl p-6 backdrop:bg-slate-950/50">
-        <h2 id="new-application" className="panel-heading">Añadir candidatura</h2>
+        <h2 id="new-application" className="heading">Añadir candidatura</h2>
         <form action={action} className="mt-5 grid gap-4">
           <Field label="Empresa" name="company" maxLength={120} required />
           <Field label="Puesto" name="title" maxLength={200} required />
           <Field label="Enlace (opcional)" name="url" type="url" />
-          <label className="panel-field">
+          <label className="field">
             Estado
-            <select name="status" defaultValue="applied" className="panel-input">
+            <select name="status" defaultValue="applied" className="input">
               {ACTIVE_STATUSES.map((status) => <option key={status} value={status}>{STATUSES[status]}</option>)}
             </select>
           </label>
           {state && !state.ok && <FormMessage ok={false}>{state.message}</FormMessage>}
           <div className="flex items-center gap-4">
             <SubmitButton>Añadir</SubmitButton>
-            <button type="button" className="panel-quiet" onClick={() => dialog.current?.close()}>Cancelar</button>
+            <button type="button" className="btn-quiet" onClick={() => dialog.current?.close()}>Cancelar</button>
           </div>
         </form>
       </dialog>
