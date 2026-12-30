@@ -5,7 +5,7 @@ on:
 
   schedule:
     # Fuera de la hora en punto: a las 06:00 GitHub la retrasaba casi 6 horas.
-    - cron: "23 4 */2 * *"
+    - cron: "23 4 * * *"
       timezone: "Europe/Madrid"
 
 permissions:
