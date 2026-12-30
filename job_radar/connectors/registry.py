@@ -131,6 +131,7 @@ ASHBY_COMPANIES = {
     "PostHog": "posthog",
     "Primer": "primer",
     "Nubank": "nubank",
+    "HappyRobot": "happyrobot.ai",
 }
 
 WORKDAY_COMPANIES = {
@@ -191,6 +192,14 @@ TEAMTAILOR_COMPANIES = {
     "Civitatis": ("https://civitatis.teamtailor.com", "teamtailor:civitatis"),
     "idealista": ("https://careers.idealista.com", "teamtailor:idealista"),
     "Ironhack": ("https://ironhackers.teamtailor.com", "teamtailor:ironhack"),
+    "CONVOTIS Iberia": (
+        "https://convotisiberia.teamtailor.com",
+        "teamtailor:convotisiberia",
+    ),
+    "knowmad mood": (
+        "https://knowmadmood.teamtailor.com",
+        "teamtailor:knowmadmood",
+    ),
 }
 
 

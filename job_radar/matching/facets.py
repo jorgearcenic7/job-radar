@@ -15,10 +15,11 @@ from .rules import (
     normalize,
     required_experience_years,
 )
+from .spanish import translate_title
 
 
 # Incrementar con cada cambio que altere los valores calculados.
-FACETS_VERSION = 2
+FACETS_VERSION = 3
 
 # Gana la primera familia que aparece en el título: "AI Software Engineer" es
 # IA y "Data Platform Engineer" es ingeniería de datos.
@@ -33,19 +34,19 @@ _ROLE_FAMILIES = tuple(
             "data_engineering",
             r"\b(?:data|analytics|etl|elt|dataops|bi|business intelligence|"
             r"data (?:platform|infrastructure|warehouse|ops))\s+engineer"
-            r"(?:ing)?\b|\bdata platform\b|\bingenier[oa] de datos\b",
+            r"(?:ing)?\b|\bdata platform\b|\bingenier[íi]a de datos\b",
         ),
         (
             "ai_ml",
             r"\b(?:ai|ml|mlops|llm|genai|machine learning|"
             r"artificial intelligence|deep learning|nlp|computer vision)\b"
             r".*\b(?:engineer|engineering|developer|scientist|researcher)\b|"
-            r"\bdata scien(?:tist|ce)\b|\bcient[íi]fic[oa] de datos\b",
+            r"\bdata scien(?:tist|ce)\b|\bciencia de datos\b",
         ),
         (
             "data_analytics",
             r"\b(?:data|analytics|product|business intelligence|bi|insights?)"
-            r"(?:\s+\w+)?\s+analyst\b|\banalista de datos\b",
+            r"(?:\s+\w+)?\s+analyst\b",
         ),
         (
             "design_engineering",
@@ -55,7 +56,7 @@ _ROLE_FAMILIES = tuple(
         (
             "frontend",
             r"\bfront[ -]?end\b.*\b(?:engineer|developer)\b|"
-            r"\b(?:engineer|developer|desarrollador[a]?)\b.*\bfront[ -]?end\b",
+            r"\b(?:engineer|developer)\b.*\bfront[ -]?end\b",
         ),
         (
             "platform",
@@ -67,8 +68,7 @@ _ROLE_FAMILIES = tuple(
             r"\b(?:software|back[ -]?end|full[ -]?stack|product|web|python|"
             r"java|integrations?)\b.*\b(?:engineer|developer)\b|"
             r"\b(?:engineer|developer)\b.*\b(?:back[ -]?end|full[ -]?stack|"
-            r"software|python|java)\b|"
-            r"\bdesarrollador[a]?\b|\bingenier[oa] de software\b",
+            r"software|python|java)\b",
         ),
     )
 )
@@ -87,11 +87,11 @@ _SENIOR = re.compile(
 )
 _EARLY = re.compile(
     r"\b(?:junior|jr|graduate|new grad|entry|associate|early career|"
-    r"intern|internship|trainee|apprentice\w*|working student|becari[oa]|"
-    r"pr[áa]cticas)\b|\bengineer\s+(?:i|1)\b"
+    r"intern|internship|trainee|apprentice\w*|"
+    r"working student)\b|\bengineer\s+(?:i|1)\b"
 )
 _MID = re.compile(
-    r"\b(?:mid|mid-level|intermediate|ii|iii)\b|\bengineer\s+[23]\b"
+    r"\b(?:mid|middle|mid-level|intermediate|ii|iii)\b|\bengineer\s+[23]\b"
 )
 
 _MADRID = re.compile(
@@ -117,7 +117,7 @@ _SPAIN_ONLY = re.compile(
 
 
 def role_family(title: str) -> str | None:
-    value = normalize(title)
+    value = translate_title(normalize(title))
 
     if _OTHER_JOB.search(value):
         return None
@@ -129,7 +129,7 @@ def role_family(title: str) -> str | None:
 
 
 def level(title: str) -> str:
-    value = normalize(title)
+    value = translate_title(normalize(title))
 
     for name, pattern in (
         ("senior", _SENIOR),

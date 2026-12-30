@@ -158,7 +158,7 @@ class ExtractExperienceTests(CaseTableTestCase):
             ),
             (
                 "Más de 5 años de experiencia en Python",
-                "5 años de experiencia",
+                "Más de 5 años de experiencia",
             ),
             (
                 "More than 4 years of experience with Airflow",
@@ -257,7 +257,7 @@ class MatchMetadataTests(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertIsInstance(result, MatchResult)
         self.assertEqual(result.status, status)
-        self.assertEqual(MATCH_RULES_VERSION, 2)
+        self.assertEqual(MATCH_RULES_VERSION, 3)
         self.assertEqual(result.rules_version, MATCH_RULES_VERSION)
         self.assertEqual(result.reason_codes, reason_codes)
 

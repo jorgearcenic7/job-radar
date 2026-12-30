@@ -6,7 +6,7 @@ parámetros, orden y flags.
 ## Catálogo
 
 <!-- BEGIN GENERATED SOURCE CATALOG -->
-El registro actual contiene **113 fuentes**.
+El registro actual contiene **116 fuentes**.
 
 | Empresa | Tipo / `source` | Modo | `catch_all` |
 | --- | --- | --- | --- |
@@ -79,6 +79,7 @@ El registro actual contiene **113 fuentes**.
 | PostHog | `ashby` | required | no |
 | Primer | `ashby` | required | no |
 | Nubank | `ashby` | required | no |
+| HappyRobot | `ashby` | required | no |
 | Mastercard | `workday` | opcional | no |
 | BBVA | `workday` | opcional | no |
 | Santander | `workday` | opcional | no |
@@ -107,6 +108,8 @@ El registro actual contiene **113 fuentes**.
 | Civitatis | `teamtailor` | required | no |
 | idealista | `teamtailor` | required | no |
 | Ironhack | `teamtailor` | required | no |
+| CONVOTIS Iberia | `teamtailor` | required | no |
+| knowmad mood | `teamtailor` | required | no |
 | Ant Group / Ant International | `portal propio` | required | sí |
 | Spendesk | `teamtailor` | required | sí |
 | ThetaRay | `comeet` | required | sí |
