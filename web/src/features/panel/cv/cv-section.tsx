@@ -1,0 +1,117 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { acceptAttribute } from "@/features/ats/cv-import/index";
+import { useCvInput } from "@/features/ats/presentation/use-cv-input";
+
+import { FormMessage } from "../form-controls";
+import { loadCv, removeCv, saveCv, type StoredCv } from "./cv-store";
+
+const dateFormat = new Intl.DateTimeFormat("es", { dateStyle: "long" });
+const ignoreChange = () => undefined;
+
+export function CvSection({ userId }: { userId: string }) {
+  const input = useCvInput(ignoreChange);
+  // undefined mientras se lee el almacenamiento del navegador.
+  const [stored, setStored] = useState<StoredCv | null | undefined>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    void loadCv(userId).then(setStored);
+  }, [userId]);
+
+  async function store() {
+    const cv: StoredCv = {
+      text: input.text.trim(),
+      fileName: input.fileName ?? null,
+      savedAt: new Date().toISOString(),
+    };
+    try {
+      await saveCv(userId, cv);
+      setStored(cv);
+      setFailed(false);
+      input.clear();
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  return (
+    <section className="card grid gap-5" aria-labelledby="cv-heading">
+      <div>
+        <h2 id="cv-heading" className="heading">Tu CV</h2>
+        <p className="note mt-1">
+          Se guarda solo en este navegador y no se envía a Job Radar. En otro dispositivo tendrás
+          que añadirlo una vez.
+        </p>
+      </div>
+
+      {stored && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm">
+            <strong>{stored.fileName ?? "CV pegado como texto"}</strong>
+            <span className="text-slate-500"> · guardado el {dateFormat.format(new Date(stored.savedAt))}</span>
+          </p>
+          <button
+            type="button"
+            className="btn-quiet"
+            onClick={() => void removeCv(userId).then(() => setStored(null), () => setFailed(true))}
+          >
+            Quitar de este navegador
+          </button>
+        </div>
+      )}
+
+      {stored !== undefined && (
+        <div className="grid gap-4">
+          <label className="field">
+            {stored ? "Sustituir por otro archivo" : "Archivo PDF, DOCX o TXT"}
+            <input
+              type="file"
+              className="text-sm font-normal"
+              accept={`${acceptAttribute},.txt,text/plain`}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                if (file) void input.importFile(file);
+              }}
+            />
+          </label>
+          {input.importing && <FormMessage ok>Leyendo {input.importing}…</FormMessage>}
+          {input.confirmation && (
+            <div className="flex flex-wrap items-center gap-4 text-sm">
+              <p>El PDF tiene {input.confirmation.pageCount} páginas. ¿Lo leo entero?</p>
+              <button type="button" className="btn" onClick={() => void input.confirmImport()}>Leer PDF</button>
+              <button type="button" className="btn-quiet" onClick={input.cancelImport}>Cancelar</button>
+            </div>
+          )}
+          {input.notice && <FormMessage ok={!input.notice.error}>{input.notice.message}</FormMessage>}
+          <label className="field">
+            {input.text ? "Revisa el texto antes de guardar" : "O pega aquí el texto"}
+            <textarea
+              className="input min-h-36"
+              value={input.text}
+              onChange={(event) => input.editText(event.target.value)}
+              spellCheck={false}
+            />
+          </label>
+          <div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!input.text.trim() || input.blocked || Boolean(input.importing)}
+              onClick={() => void store()}
+            >
+              Guardar en este navegador
+            </button>
+          </div>
+        </div>
+      )}
+      {failed && (
+        <FormMessage ok={false}>
+          Este navegador no permite guardarlo. Comprueba que no estés en modo privado.
+        </FormMessage>
+      )}
+    </section>
+  );
+}

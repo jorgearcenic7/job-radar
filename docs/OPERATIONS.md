@@ -6,9 +6,9 @@ El workflow `.github/workflows/job-radar.yml`, llamado **Daily Job Radar**,
 ofrece:
 
 - `workflow_dispatch` para ejecución manual;
-- cron `0 6 */2 * *` con timezone `Europe/Madrid`.
+- cron `23 4 */2 * *` con timezone `Europe/Madrid`.
 
-Ese cron se evalúa a las 06:00 en los días del mes seleccionados por `*/2`; no
+Ese cron se evalúa a las 04:23 en los días del mes seleccionados por `*/2`; no
 debe describirse como una garantía exacta de 48 horas entre ejecuciones. La
 concurrencia usa un único grupo y no cancela una ingesta ya iniciada. El job
 tiene timeout de 30 minutos.
@@ -321,9 +321,22 @@ GitHub, y anota la fecha de la última verificación.
 4. Abre `/panel/alta` y crea las cuentas, dos como máximo.
 5. Retira `PANEL_SETUP_CODE` y vuelve a desplegar.
 
-Para borrar una cuenta con todos sus datos:
-`DELETE FROM personal.users WHERE username = '…';`. Si se olvida la contraseña,
-borra la cuenta y créala de nuevo, o sustituye `password_hash`.
+Cada persona cambia su contraseña, descarga sus datos o borra su cuenta desde
+Perfil. Si olvida la contraseña, borra la cuenta con
+`DELETE FROM personal.users WHERE username = '…';` y créala de nuevo, o sustituye
+`password_hash`.
+
+### Conectar el correo de una cuenta
+
+Cada persona lo hace desde su perfil, en «Seguimiento y avisos en Gmail»: copia el
+código, lo pega en un proyecto de Apps Script y ejecuta `activar` una vez. La
+primera ejecución importa 120 días; después revisa los tres últimos cada hora.
+
+- **401 en el script:** el token ya no vale. Crea un código nuevo y sustitúyelo.
+- **Desconectar:** pulsa «Desconectar» y borra el proyecto de Apps Script; si no,
+  Google seguirá avisando de que falla.
+- **Un correo mal clasificado:** cambia el estado en el panel y añade la frase,
+  con una empresa inventada, a `web/src/features/panel/mail/classify.test.ts`.
 
 ### Rol de solo lectura de `WEB_DATABASE_URL`
 

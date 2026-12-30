@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { loadCv } from "@/features/panel/cv/cv-store";
 import {
   acceptAttribute, extractionCaution, formatMegabytes, importLimits, issueMessage,
 } from "../cv-import/index.ts";
@@ -17,9 +18,23 @@ const progressLabels = {
   advanced: "Revisando evidencias con Qwen…",
 };
 
-export function AtsWorkspace({ offer, offerNotice }: { offer: RadarOffer | null; offerNotice?: string }) {
+export function AtsWorkspace({ offer, offerNotice, cvOwner }: {
+  offer: RadarOffer | null;
+  offerNotice?: string;
+  /** Cuenta con la sesión abierta: su CV guardado en este navegador se propone al entrar. */
+  cvOwner?: string;
+}) {
   const ats = useAtsReview();
   const cv = useCvInput(ats.reset);
+  const { restore } = cv;
+  useEffect(() => {
+    if (!cvOwner) return;
+    let active = true;
+    void loadCv(cvOwner).then((stored) => {
+      if (active && stored) restore(stored.text, stored.fileName);
+    });
+    return () => { active = false; };
+  }, [cvOwner, restore]);
   const [offerText, setOfferText] = useState(offer?.description ?? "");
   const [submitted, setSubmitted] = useState(false);
   const cvField = useRef<HTMLTextAreaElement>(null);
@@ -47,12 +62,12 @@ export function AtsWorkspace({ offer, offerNotice }: { offer: RadarOffer | null;
   return (
     <div className="ats-workspace">
       <form className="ats-inputs" onSubmit={submit} noValidate>
-        <div className="ats-panel">
+        <div className="card ats-card">
           <section aria-labelledby="ats-cv-heading" className="ats-input-section">
             <div className="ats-section-heading">
               <h2 id="ats-cv-heading">Tu currículum</h2>
               {(cv.text || cv.fileName) && (
-                <button className="ats-text-button" type="button" onClick={cv.clear} disabled={Boolean(cv.importing || cv.confirmation)}>
+                <button className="btn-quiet" type="button" onClick={cv.clear} disabled={Boolean(cv.importing || cv.confirmation)}>
                   Borrar CV
                 </button>
               )}
@@ -96,20 +111,20 @@ export function AtsWorkspace({ offer, offerNotice }: { offer: RadarOffer | null;
             {cv.importing && (
               <div className="ats-status">
                 <p role="status">Leyendo {cv.importing}…</p>
-                <button className="ats-text-button" type="button" onClick={cv.cancelImport}>Cancelar importación</button>
+                <button className="btn-quiet" type="button" onClick={cv.cancelImport}>Cancelar importación</button>
               </div>
             )}
             {cv.confirmation && (
-              <div className="ats-detail-notice">
+              <div className="notice-warn">
                 <p role="status">El PDF tiene {cv.confirmation.pageCount} páginas. ¿Quieres leer el documento completo?</p>
                 <div className="mt-2 flex flex-wrap gap-3">
-                  <button className="ats-quiet-button" type="button" onClick={() => void cv.confirmImport()}>Leer PDF</button>
-                  <button className="ats-text-button" type="button" onClick={cv.cancelImport}>Cancelar importación</button>
+                  <button className="btn" type="button" onClick={() => void cv.confirmImport()}>Leer PDF</button>
+                  <button className="btn-quiet" type="button" onClick={cv.cancelImport}>Cancelar importación</button>
                 </div>
               </div>
             )}
             {cv.notice && (
-              <p className={cv.notice.error ? "ats-error" : "ats-detail-notice"} role={cv.notice.error ? "alert" : "status"}>
+              <p className={cv.notice.error ? "notice-error" : "notice-warn"} role={cv.notice.error ? "alert" : "status"}>
                 {cv.notice.message}
               </p>
             )}
@@ -117,7 +132,7 @@ export function AtsWorkspace({ offer, offerNotice }: { offer: RadarOffer | null;
               <>
                 <p className="ats-description">{extractionCaution}</p>
                 {cv.document.issues.length > 0 && (
-                  <ul className="ats-detail-notice list-disc pl-7">
+                  <ul className="notice-warn list-disc pl-7">
                     {cv.document.issues.map((issue) => <li key={issue.code}>{issueMessage(issue)}</li>)}
                   </ul>
                 )}
@@ -126,7 +141,7 @@ export function AtsWorkspace({ offer, offerNotice }: { offer: RadarOffer | null;
             <label className="ats-label" htmlFor="ats-cv-text">{cv.fileName ? "Texto del CV" : "O pega el texto del CV"}</label>
             <textarea
               id="ats-cv-text"
-              className="ats-textarea"
+              className="input"
               rows={5}
               ref={cvField}
               value={cv.text}
@@ -138,7 +153,7 @@ export function AtsWorkspace({ offer, offerNotice }: { offer: RadarOffer | null;
               aria-describedby={cvError ? "ats-cv-error" : undefined}
             />
             {cvError && (
-              <p id="ats-cv-error" role="alert" className="ats-error">
+              <p id="ats-cv-error" role="alert" className="notice-error">
                 {cv.blocked ? "Corrige el texto extraído o pega un CV legible." : "Añade el texto de tu CV."}
               </p>
             )}
@@ -147,21 +162,21 @@ export function AtsWorkspace({ offer, offerNotice }: { offer: RadarOffer | null;
           <section aria-labelledby="ats-offer-heading" className="ats-input-section">
             <div className="ats-section-heading">
               <h2 id="ats-offer-heading">Oferta</h2>
-              <Link href="/" className="ats-text-button">Buscar en el radar</Link>
+              <Link href="/" className="btn-quiet">Buscar en el radar</Link>
             </div>
             {offer && (
-              <div className="ats-offer-context">
+              <div className="notice">
                 <p className="ats-quote-label">{offerChanged ? "Descripción editada" : "Oferta del radar"}</p>
                 <p className="font-semibold">{offer.title}</p>
                 <p className="ats-description">{offer.company}</p>
                 {!offer.description?.trim() && <p className="ats-description">El radar no dispone de la descripción. Pégala debajo.</p>}
               </div>
             )}
-            {offerNotice && <p className="ats-detail-notice" role="status">{offerNotice}</p>}
+            {offerNotice && <p className="notice-warn" role="status">{offerNotice}</p>}
             <label className="ats-label" htmlFor="ats-offer-text">Descripción de la oferta</label>
             <textarea
               id="ats-offer-text"
-              className="ats-textarea"
+              className="input"
               rows={5}
               ref={offerField}
               value={offerText}
@@ -172,7 +187,7 @@ export function AtsWorkspace({ offer, offerNotice }: { offer: RadarOffer | null;
               aria-invalid={offerError}
               aria-describedby={offerError ? "ats-offer-error" : undefined}
             />
-            {offerError && <p id="ats-offer-error" role="alert" className="ats-error">Añade la descripción de la oferta.</p>}
+            {offerError && <p id="ats-offer-error" role="alert" className="notice-error">Añade la descripción de la oferta.</p>}
           </section>
 
           <div className="ats-input-section">
@@ -191,8 +206,8 @@ export function AtsWorkspace({ offer, offerNotice }: { offer: RadarOffer | null;
             </label>
             {ats.ollama === "checking" && <p className="ats-description" role="status">Comprobando Ollama…</p>}
             {ats.ollama === "ready" && <p className="ats-review-note" role="status">Ollama conectado.</p>}
-            {ats.ollamaIssue && <p className="ats-detail-notice" role="status">{ats.ollamaIssue}</p>}
-            <button type="submit" className="primary-button ats-submit" disabled={Boolean(ats.phase || cv.importing || cv.confirmation || ats.ollama === "checking")}>
+            {ats.ollamaIssue && <p className="notice-warn" role="status">{ats.ollamaIssue}</p>}
+            <button type="submit" className="btn btn-primary w-full" disabled={Boolean(ats.phase || cv.importing || cv.confirmation || ats.ollama === "checking")}>
               Analizar compatibilidad
             </button>
             <p className="ats-description">Tu CV se procesa en este dispositivo.</p>
@@ -202,7 +217,7 @@ export function AtsWorkspace({ offer, offerNotice }: { offer: RadarOffer | null;
 
       <div className="min-w-0">
         {ats.phase && (
-          <div className="ats-status ats-live-status">
+          <div className="notice ats-status mb-3">
             <div className="min-w-0 flex-1">
               <p role="status">{progressLabels[ats.phase]}</p>
               {ats.phase === "semantic" && ats.download && ats.download.total > 0 && (
@@ -214,11 +229,11 @@ export function AtsWorkspace({ offer, offerNotice }: { offer: RadarOffer | null;
                 </div>
               )}
             </div>
-            <button type="button" className="ats-text-button" onClick={ats.cancel}>Cancelar análisis</button>
+            <button type="button" className="btn-quiet" onClick={ats.cancel}>Cancelar análisis</button>
           </div>
         )}
-        {ats.cancelled && <p className="ats-detail-notice mb-3" role="status">Análisis cancelado. Se conserva el resultado disponible.</p>}
-        {ats.issue && <p className="ats-error mb-3" role="alert">{ats.issue}</p>}
+        {ats.cancelled && <p className="notice-warn mb-3" role="status">Análisis cancelado. Se conserva el resultado disponible.</p>}
+        {ats.issue && <p className="notice-error mb-3" role="alert">{ats.issue}</p>}
         <AtsResults analysis={ats.analysis} review={ats.review} offerHadNavigation={ats.offerHadNavigation} />
       </div>
     </div>

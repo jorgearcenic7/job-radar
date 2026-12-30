@@ -14,15 +14,15 @@ export default function Error({
   }, [error]);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl items-center px-5">
-      <div className="empty-state w-full">
-        <h3>No se pudieron cargar las ofertas</h3>
-        <p>
+    <main className="page">
+      <div className="empty">
+        <h1 className="heading">No se pudo cargar esta página</h1>
+        <p className="note mx-auto mt-1">
           Si la base de datos estaba en reposo, suele resolverse al reintentar
           en unos segundos.
         </p>
-        {error.digest && <p>Referencia: {error.digest}</p>}
-        <button className="primary-button mt-5" onClick={() => retry()}>
+        {error.digest && <p className="note mx-auto">Referencia: {error.digest}</p>}
+        <button className="btn btn-primary mt-5" onClick={() => retry()}>
           Reintentar
         </button>
       </div>
