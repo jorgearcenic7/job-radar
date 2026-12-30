@@ -33,6 +33,8 @@ token del propio workflow. Si alguna vez aparece desactivado, reactívalo desde
 | --- | --- | --- |
 | `DATABASE_URL` | Pipeline, migrador, health, feedback; fallback web fuera de Vercel | Conexión PostgreSQL. |
 | `WEB_DATABASE_URL` | Web | Obligatoria cuando `VERCEL=1`; preferida siempre. |
+| `APP_DATABASE_URL` | Panel privado | Rol con escritura solo en el schema `personal`. Sin ella no hay panel. |
+| `PANEL_SETUP_CODE` | Panel privado | Código para crear cuentas. Retirarlo cierra el alta. |
 | `RESEND_API_KEY` | Pipeline | Sin ella la notificación local se omite; el workflow la exige. |
 | `NOTIFICATION_EMAIL` | Pipeline | Requerida si hay API key y por el workflow. |
 | `NOTIFICATION_FROM` | Pipeline | Opcional; fallback a `Job Radar <onboarding@resend.dev>`. |
@@ -61,6 +63,14 @@ migradores simultáneos; si ya está ocupado, el segundo falla sin esperar.
 
 Si no existe tracking pero el schema ya contiene tablas, el modo normal se
 niega a ejecutar SQL y exige revisar si corresponde hacer baseline.
+
+También puedes aplicarlas desde GitHub: **Actions → Apply database migrations →
+Run workflow**, sobre `main`. Usa el secreto `DATABASE_URL`, aplica solo las
+pendientes y se puede repetir.
+
+La web detecta si la `007` está aplicada: hasta entonces oculta los filtros de
+zona, puesto y experiencia. El pipeline sí la necesita: aplícala antes de su
+siguiente ejecución. Los datos nuevos aparecen tras esa ingesta.
 
 ### Base existente sin tracking
 
@@ -289,6 +299,44 @@ se pueden confirmar desde este código.
 Esta sección explica cómo comprobar lo que el repositorio no puede garantizar.
 No afirma que nada de esto esté configurado: hazlo con acceso a Neon, Vercel y
 GitHub, y anota la fecha de la última verificación.
+
+### Activar el panel privado
+
+1. Aplica las migraciones pendientes.
+2. En el editor SQL de Neon, con el rol propietario, crea el rol del panel.
+   Sustituye la contraseña por una generada y no la guardes en el repo:
+
+   ```sql
+   CREATE ROLE job_radar_app LOGIN PASSWORD 'CAMBIAR';
+   GRANT USAGE ON SCHEMA personal TO job_radar_app;
+   GRANT SELECT, INSERT, UPDATE, DELETE
+     ON ALL TABLES IN SCHEMA personal TO job_radar_app;
+   ALTER DEFAULT PRIVILEGES IN SCHEMA personal
+     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO job_radar_app;
+   ```
+
+3. En Vercel, añade `APP_DATABASE_URL` (la conexión con ese rol) y
+   `PANEL_SETUP_CODE` (un código largo inventado por ti), como sensibles y solo
+   en **Production**. Vuelve a desplegar.
+4. Abre `/panel/alta` y crea las cuentas, dos como máximo.
+5. Retira `PANEL_SETUP_CODE` y vuelve a desplegar.
+
+Cada persona cambia su contraseña, descarga sus datos o borra su cuenta desde
+Perfil. Si olvida la contraseña, borra la cuenta con
+`DELETE FROM personal.users WHERE username = '…';` y créala de nuevo, o sustituye
+`password_hash`.
+
+### Conectar el correo de una cuenta
+
+Cada persona lo hace desde su perfil, en «Seguimiento y avisos en Gmail»: copia el
+código, lo pega en un proyecto de Apps Script y ejecuta `activar` una vez. La
+primera ejecución importa 120 días; después revisa los tres últimos cada hora.
+
+- **401 en el script:** el token ya no vale. Crea un código nuevo y sustitúyelo.
+- **Desconectar:** pulsa «Desconectar» y borra el proyecto de Apps Script; si no,
+  Google seguirá avisando de que falla.
+- **Un correo mal clasificado:** cambia el estado en el panel y añade la frase,
+  con una empresa inventada, a `web/src/features/panel/mail/classify.test.ts`.
 
 ### Rol de solo lectura de `WEB_DATABASE_URL`
 

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { embeddableFormOrigins } from "./features/panel/apply/application-form.ts";
 import { ollamaOrigin } from "./features/ats/review/generative/ollama.ts";
 
 export function proxy(request: NextRequest) {
@@ -13,6 +14,7 @@ export function proxy(request: NextRequest) {
     font-src 'self';
     worker-src 'self';
     connect-src 'self' ${ollamaOrigin};
+    frame-src ${embeddableFormOrigins.join(" ")};
     object-src 'none';
     base-uri 'self';
     form-action 'self';

@@ -1,48 +1,112 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 
 import type { RadarOffer, RadarOfferKey } from "@/features/ats/presentation/radar-offer";
 import { db } from "@/lib/db";
-import { PAGE_SIZE, type JobFilters } from "@/lib/job-search";
+import {
+  jobFilterCondition,
+  PAGE_SIZE,
+  type JobFilters,
+} from "@/lib/job-search";
 
 // Ofertas sin ver en este tiempo respecto a la última ingesta pertenecen a
 // fuentes que fallan: su enlace ya no está verificado. Mantener sincronizado
 // con STALE_AFTER_DAYS en job_radar/storage/postgres.py.
 const STALE_AFTER_DAYS = 7;
-const NEW_JOB_DAYS = 3;
 
-// Condiciones de los filtros del usuario. Ocupan siempre $1-$4 en el orden de
-// filterParams(); cada consulta numera a partir de $5 sus propios parámetros.
-const USER_FILTERS_SQL = `
-  ($1 = '' OR strpos(lower(title), lower($1)) > 0)
-  AND ($2 = '' OR company = $2)
-  AND ($3 = '' OR $3 = ANY(COALESCE(countries, ARRAY[]::text[])))
-  AND ($4::boolean = false OR selected = true)`;
+let facetColumnsExist = false;
 
-function filterParams(filters: JobFilters): [string, string, string, boolean] {
-  return [filters.q, filters.company, filters.country, filters.selected];
+/**
+ * Indica si la migración 007 ya está aplicada. La web se publica al fusionar y
+ * la migración es manual: hasta entonces se ocultan los filtros nuevos.
+ */
+async function hasFacetColumns(): Promise<boolean> {
+  if (!facetColumnsExist) {
+    const { rows } = await db.query<{ exists: boolean }>(
+      `SELECT EXISTS (
+        SELECT 1 FROM pg_attribute
+        WHERE attrelid = to_regclass('jobs')
+          AND attname = 'facets_version'
+          AND NOT attisdropped
+      ) AS exists`,
+    );
+    facetColumnsExist = rows[0].exists;
+  }
+  return facetColumnsExist;
 }
+
+/** Lo que no depende de los filtros. Solo cambia con cada ingesta. */
+type RadarFacts = {
+  /** En ISO: la caché guarda JSON. */
+  updatedAt: string | null;
+  totalJobs: number;
+  selectedJobs: number;
+  companies: string[];
+  countries: string[];
+};
+
+const FACTS_SECONDS = 300;
+
+/**
+ * Una sola consulta y guardada unos minutos: la ingesta corre cada dos días, y
+ * sin caché cada búsqueda repetía el recuento de toda la tabla.
+ */
+const getRadarFacts = unstable_cache(
+  async (): Promise<RadarFacts> => {
+    const { rows } = await db.query<RadarFacts>(
+      `WITH latest AS (
+        SELECT MAX(last_seen_at) AS seen_at FROM jobs WHERE active
+      ), current_jobs AS (
+        SELECT company, countries, selected
+        FROM jobs, latest
+        WHERE active
+          AND last_seen_at >= latest.seen_at - make_interval(days => $1)
+      )
+      SELECT
+        to_char(
+          (SELECT seen_at FROM latest) AT TIME ZONE 'UTC',
+          'YYYY-MM-DD"T"HH24:MI:SS"Z"'
+        ) AS "updatedAt",
+        COUNT(*)::int AS "totalJobs",
+        COUNT(*) FILTER (WHERE selected)::int AS "selectedJobs",
+        COALESCE(ARRAY_AGG(DISTINCT company ORDER BY company), '{}')
+          AS companies,
+        ARRAY(
+          SELECT DISTINCT country
+          FROM current_jobs, unnest(countries) AS country
+          WHERE country <> ''
+          ORDER BY country
+        ) AS countries
+      FROM current_jobs`,
+      [STALE_AFTER_DAYS],
+    );
+    return rows[0];
+  },
+  ["radar-facts"],
+  { revalidate: FACTS_SECONDS },
+);
 
 export type Job = {
   source: string;
   source_job_id: string;
   company: string;
   title: string;
-  location: string | null;
-  url: string;
   salary_text: string | null;
-  experience_text: string | null;
+  min_years: number | null;
   selected: boolean;
   match_status: string | null;
-  is_new: boolean;
+  first_seen_at: Date;
+  /** Vacantes de la misma empresa y título agrupadas en esta ficha. */
+  openings: number;
+  /** Ubicaciones distintas del grupo, sin repetir. */
+  locations: string[];
 };
 
-export type JobBoard = {
+export type JobBoard = Omit<RadarFacts, "updatedAt"> & {
   secondsSinceUpdate: number | null;
-  totalJobs: number;
-  selectedJobs: number;
-  companies: string[];
-  countries: string[];
+  /** Fichas, con las vacantes repetidas ya agrupadas. */
   totalResults: number;
+  hasFacets: boolean;
   jobs: Job[];
 };
 
@@ -61,99 +125,83 @@ export async function getRadarOfferForAts({ source, job }: RadarOfferKey): Promi
   return rows[0] ?? null;
 }
 
+/**
+ * Una empresa publica el mismo puesto una vez por ciudad o por vacante: se
+ * muestra la más reciente con el resto agrupado. Primero agrupa con columnas
+ * cortas y solo después lee las fichas de la página.
+ */
+async function findOffers(filters: JobFilters, offset: number, hasFacets: boolean) {
+  const condition = jobFilterCondition(filters, { firstParam: 4, withFacets: hasFacets });
+  const { rows } = await db.query<{ total: number; jobs: (Job & { first_seen_at: string })[] }>(
+    `WITH roles AS MATERIALIZED (
+      SELECT
+        (ARRAY_AGG(ctid ORDER BY selected DESC, first_seen_at DESC, source_job_id))[1]
+          AS shown,
+        BOOL_OR(selected) AS selected,
+        MAX(first_seen_at) FILTER (WHERE selected) AS selected_at,
+        MAX(first_seen_at) AS seen_at,
+        COUNT(*)::int AS openings,
+        COALESCE(
+          ARRAY_AGG(DISTINCT location) FILTER (WHERE location <> ''), '{}'
+        ) AS locations
+      FROM jobs
+      WHERE active
+        AND last_seen_at >= (
+          SELECT MAX(last_seen_at) FROM jobs WHERE active
+        ) - make_interval(days => $1)
+        AND ${condition.sql}
+      GROUP BY company, lower(title)
+    ), page AS (
+      SELECT * FROM roles
+      ORDER BY selected DESC, COALESCE(selected_at, seen_at) DESC, shown
+      LIMIT $2
+      OFFSET $3
+    )
+    SELECT
+      (SELECT COUNT(*)::int FROM roles) AS total,
+      COALESCE((
+        SELECT json_agg(json_build_object(
+          'source', jobs.source,
+          'source_job_id', jobs.source_job_id,
+          'company', jobs.company,
+          'title', jobs.title,
+          'salary_text', jobs.salary_text,
+          'min_years', ${hasFacets ? "jobs.min_years" : "NULL"},
+          'selected', jobs.selected,
+          'match_status', jobs.match_status,
+          'first_seen_at', jobs.first_seen_at,
+          'openings', page.openings,
+          'locations', page.locations
+        ) ORDER BY page.selected DESC, COALESCE(selected_at, seen_at) DESC, shown)
+        FROM page
+        JOIN jobs ON jobs.ctid = page.shown
+      ), '[]') AS jobs`,
+    [STALE_AFTER_DAYS, PAGE_SIZE, offset, ...condition.params],
+  );
+  const [{ total, jobs }] = rows;
+  return {
+    total,
+    jobs: jobs.map((job) => ({ ...job, first_seen_at: new Date(job.first_seen_at) })),
+  };
+}
+
 export async function getJobBoard(
   filters: JobFilters,
   offset: number,
 ): Promise<JobBoard> {
-  const freshness = await db.query<{
-    cutoff: Date | null;
-    seconds_since_update: number | null;
-  }>(
-    `SELECT
-      MAX(last_seen_at) - make_interval(days => $1) AS cutoff,
-      EXTRACT(EPOCH FROM CURRENT_TIMESTAMP - MAX(last_seen_at))::int
-        AS seconds_since_update
-    FROM jobs
-    WHERE active = true`,
-    [STALE_AFTER_DAYS],
-  );
-  const { cutoff, seconds_since_update: secondsSinceUpdate } =
-    freshness.rows[0];
-
-  const [summary, companies, countries, resultCount, results] =
-    await Promise.all([
-      db.query<{ total: number; selected: number }>(
-        `SELECT
-          COUNT(*)::int AS total,
-          COUNT(*) FILTER (WHERE selected)::int AS selected
-        FROM jobs
-        WHERE active = true
-          AND last_seen_at >= $1`,
-        [cutoff],
-      ),
-
-      db.query<{ company: string }>(
-        `SELECT DISTINCT company
-        FROM jobs
-        WHERE active = true
-          AND last_seen_at >= $1
-        ORDER BY company`,
-        [cutoff],
-      ),
-
-      db.query<{ country: string }>(
-        `SELECT DISTINCT country
-        FROM jobs
-        CROSS JOIN LATERAL
-          unnest(COALESCE(countries, ARRAY[]::text[])) AS c(country)
-        WHERE active = true
-          AND last_seen_at >= $1
-          AND country <> ''
-        ORDER BY country`,
-        [cutoff],
-      ),
-
-      db.query<{ total: number }>(
-        `SELECT COUNT(*)::int AS total
-        FROM jobs
-        WHERE active = true
-          AND last_seen_at >= $5
-          AND ${USER_FILTERS_SQL}`,
-        [...filterParams(filters), cutoff],
-      ),
-
-      db.query<Job>(
-        `SELECT
-          source,
-          source_job_id,
-          company,
-          title,
-          location,
-          url,
-          salary_text,
-          experience_text,
-          selected,
-          match_status,
-          first_seen_at >= CURRENT_TIMESTAMP - make_interval(days => $8)
-            AS is_new
-        FROM jobs
-        WHERE active = true
-          AND last_seen_at >= $7
-          AND ${USER_FILTERS_SQL}
-        ORDER BY selected DESC, company, title, source_job_id
-        LIMIT $5
-        OFFSET $6`,
-        [...filterParams(filters), PAGE_SIZE, offset, cutoff, NEW_JOB_DAYS],
-      ),
-    ]);
+  const hasFacets = await hasFacetColumns();
+  const [{ updatedAt, ...facts }, { total, jobs }] = await Promise.all([
+    getRadarFacts(),
+    findOffers(filters, offset, hasFacets),
+  ]);
 
   return {
-    secondsSinceUpdate,
-    totalJobs: summary.rows[0].total,
-    selectedJobs: summary.rows[0].selected,
-    companies: companies.rows.map((row) => row.company),
-    countries: countries.rows.map((row) => row.country),
-    totalResults: resultCount.rows[0].total,
-    jobs: results.rows,
+    ...facts,
+    secondsSinceUpdate: updatedAt
+      ? Math.max(0, Math.round((Date.now() - Date.parse(updatedAt)) / 1000))
+      : null,
+    totalResults: total,
+    hasFacets,
+    jobs,
   };
 }

@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from job_radar.connectors import IncompleteSnapshot, ats, common, custom
+from job_radar.connectors import ats, common, custom
 from job_radar.domain import Job
 from job_radar.orchestration import runner
 

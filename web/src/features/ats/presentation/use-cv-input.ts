@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   analysisInput,
   failureMessage,
@@ -141,6 +141,12 @@ export function useCvInput(onDocumentChange: () => void) {
     setNotice({ message: "Importación cancelada." });
   }
 
+  /** Recupera un CV ya revisado, sin pisar lo que la persona haya escrito mientras tanto. */
+  const restore = useCallback((stored: string, fileName: string | null) => {
+    setText((current) => current || stored);
+    setTextFile((current) => current ?? fileName ?? undefined);
+  }, []);
+
   function editText(value: string) {
     onDocumentChange();
     setText(value);
@@ -167,6 +173,7 @@ export function useCvInput(onDocumentChange: () => void) {
     confirmImport,
     cancelImport,
     editText,
+    restore,
     clear,
   };
 }

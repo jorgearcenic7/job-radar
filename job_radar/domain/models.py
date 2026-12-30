@@ -1,5 +1,6 @@
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any
 
 
 @dataclass(slots=True)
@@ -32,6 +33,17 @@ class Job:
 
 
 @dataclass(frozen=True, slots=True)
+class JobFacets:
+    """Facts about a job that do not depend on any candidate profile."""
+
+    role_family: str | None
+    zones: tuple[str, ...]
+    level: str
+    min_years: int | None
+    version: int
+
+
+@dataclass(frozen=True, slots=True)
 class PreparedJob:
     """Normalized job plus values derived before persistence."""
 
@@ -42,3 +54,4 @@ class PreparedJob:
     match_reason: str | None
     match_rules_version: int | None
     match_reason_codes: tuple[str, ...] | None
+    facets: JobFacets | None = None

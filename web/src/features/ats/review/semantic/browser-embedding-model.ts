@@ -57,6 +57,13 @@ export function subscribeEmbeddingDownload(listener: DownloadListener) {
   return () => { downloadListeners.delete(listener); };
 }
 
+/** Si el modelo ya está en el dispositivo, usarlo no descarga nada. */
+export async function isEmbeddingModelReady(): Promise<boolean> {
+  if (!semanticEngine.supported) return false;
+  const manifest = await semanticEngine.manifest();
+  return manifest !== null && semanticEngine.isDownloaded(manifest);
+}
+
 export function defaultBrowserEmbeddings() {
   if (typeof window !== "undefined" && semanticEngine.supported) {
     return browserEmbeddings;

@@ -35,6 +35,11 @@ _UPSERT_JOB = """
         match_reason,
         match_rules_version,
         match_reason_codes,
+        role_family,
+        zones,
+        level,
+        min_years,
+        facets_version,
         active,
         closed_at
     )
@@ -42,6 +47,7 @@ _UPSERT_JOB = """
         %s, %s, %s, %s, %s, %s,
         %s, %s, %s, %s, %s, %s, %s,
         %s, %s,
+        %s, %s, %s, %s, %s,
         TRUE, NULL
     )
     ON CONFLICT (source, source_job_id) DO UPDATE SET
@@ -58,6 +64,11 @@ _UPSERT_JOB = """
         match_reason = EXCLUDED.match_reason,
         match_rules_version = EXCLUDED.match_rules_version,
         match_reason_codes = EXCLUDED.match_reason_codes,
+        role_family = EXCLUDED.role_family,
+        zones = EXCLUDED.zones,
+        level = EXCLUDED.level,
+        min_years = EXCLUDED.min_years,
+        facets_version = EXCLUDED.facets_version,
         active = TRUE,
         closed_at = NULL,
         last_seen_at = CURRENT_TIMESTAMP
@@ -95,7 +106,7 @@ def get_active_matches() -> list[dict[str, Any]]:
             (STALE_AFTER_DAYS,),
         )
         fields = [column.name for column in cursor.description]
-        rows = [dict(zip(fields, row)) for row in cursor.fetchall()]
+        rows = [dict(zip(fields, row, strict=True)) for row in cursor.fetchall()]
 
     matches = [row for row in rows if row.pop("fresh")]
     hidden = len(rows) - len(matches)
@@ -113,6 +124,7 @@ def get_active_matches() -> list[dict[str, Any]]:
 def _job_row(prepared: PreparedJob) -> tuple[Any, ...]:
     job = prepared.job
     reason_codes = prepared.match_reason_codes
+    facets = prepared.facets
 
     return (
         job.source,
@@ -130,7 +142,68 @@ def _job_row(prepared: PreparedJob) -> tuple[Any, ...]:
         prepared.match_reason,
         prepared.match_rules_version,
         list(reason_codes) if reason_codes is not None else None,
+        facets.role_family if facets else None,
+        list(facets.zones) if facets else [],
+        facets.level if facets else None,
+        facets.min_years if facets else None,
+        facets.version if facets else None,
     )
+
+
+def _upsert_jobs(cursor, source: str, prepared_jobs: list[PreparedJob]) -> int:
+    """Guarda las ofertas y devuelve cuántas no se conocían.
+
+    La identidad es ``(source, source_job_id)``: una oferta ya guardada con un
+    nombre anterior de la empresa no es nueva.
+    """
+    current_ids = {prepared.job.source_job_id for prepared in prepared_jobs}
+    cursor.execute(
+        """
+        SELECT source_job_id
+        FROM jobs
+        WHERE source = %s
+          AND source_job_id = ANY(%s)
+        """,
+        (source, list(current_ids)),
+    )
+    existing_ids = {row[0] for row in cursor.fetchall()}
+    cursor.executemany(
+        _UPSERT_JOB,
+        [_job_row(prepared) for prepared in prepared_jobs],
+    )
+    return len(current_ids - existing_ids)
+
+
+def save_board_jobs(
+    prepared_jobs: list[PreparedJob],
+    source: str,
+) -> tuple[int, int]:
+    """Guarda ofertas de una bolsa y devuelve ``(nuevas, cerradas)``.
+
+    La bolsa solo se lee en parte, así que faltar en una lectura no cierra
+    nada. Una oferta se cierra tras ``STALE_AFTER_DAYS`` sin verse, justo
+    cuando la web deja de mostrarla.
+    """
+    if not prepared_jobs:
+        return 0, 0
+
+    if any(prepared.job.source != source for prepared in prepared_jobs):
+        raise ValueError(f"{source}: la lectura contiene otra fuente")
+
+    with open_cursor() as cursor:
+        new_count = _upsert_jobs(cursor, source, prepared_jobs)
+        cursor.execute(
+            """
+            UPDATE jobs
+            SET active = FALSE,
+                closed_at = CURRENT_TIMESTAMP
+            WHERE source = %s
+              AND active = TRUE
+              AND last_seen_at < CURRENT_TIMESTAMP - make_interval(days => %s)
+            """,
+            (source, STALE_AFTER_DAYS),
+        )
+        return new_count, cursor.rowcount
 
 
 def save_jobs(
@@ -176,24 +249,7 @@ def save_jobs(
     closed_count = 0
 
     with open_cursor() as cursor:
-        # Una oferta ya guardada con un nombre anterior de la empresa no es
-        # nueva: la identidad es (source, source_job_id), no la empresa.
-        cursor.execute(
-            """
-            SELECT source_job_id
-            FROM jobs
-            WHERE source = %s
-              AND source_job_id = ANY(%s)
-            """,
-            (source, list(current_ids)),
-        )
-        existing_ids = {row[0] for row in cursor.fetchall()}
-        new_count = len(current_ids - existing_ids)
-
-        cursor.executemany(
-            _UPSERT_JOB,
-            [_job_row(prepared) for prepared in prepared_jobs],
-        )
+        new_count = _upsert_jobs(cursor, source, prepared_jobs)
 
         # El cierre abarca toda la empresa y no solo esta fuente: si la
         # empresa cambió de ATS (Nubank pasó de Greenhouse a Ashby) o de
@@ -221,12 +277,17 @@ def save_jobs(
     return new_count, closed_count
 
 
-def close_retired_companies(configured_companies: Iterable[str]) -> int:
+def close_retired_companies(
+    configured_companies: Iterable[str],
+    board_sources: Collection[str] = (),
+) -> int:
     """Cierra las ofertas activas de empresas que ya no están en el registry.
 
     Sin esto, las ofertas de una fuente retirada (Revolut) seguirían activas
     para siempre, porque ningún conector vuelve a verlas ni a cerrarlas. Si la
-    empresa vuelve al registry, el siguiente upsert las reactiva.
+    empresa vuelve al registry, el siguiente upsert las reactiva. Las ofertas
+    de una bolsa vigente llevan el nombre de su empresa, que no está en el
+    registry: se conservan por su fuente.
     """
     companies = sorted(set(configured_companies))
 
@@ -242,9 +303,10 @@ def close_retired_companies(configured_companies: Iterable[str]) -> int:
                 closed_at = CURRENT_TIMESTAMP
             WHERE active = TRUE
               AND NOT (company = ANY(%s))
+              AND NOT (source = ANY(%s))
             RETURNING company
             """,
-            (companies,),
+            (companies, list(board_sources)),
         )
         closed = Counter(row[0] for row in cursor.fetchall())
 

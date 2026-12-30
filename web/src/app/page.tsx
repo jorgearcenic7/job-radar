@@ -1,12 +1,13 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { FilterForm } from "@/components/filter-form";
-import { Hero } from "@/components/hero";
-import { JobList } from "@/components/job-list";
+import { OfferList } from "@/components/offer-list";
 import { Pagination } from "@/components/pagination";
-import { StatsGrid } from "@/components/stats-grid";
+import { UpdateStatus } from "@/components/update-status";
 import {
   PAGE_SIZE,
+  hasActiveFilters,
   jobSearchHref,
   parseFilters,
   parsePage,
@@ -14,6 +15,8 @@ import {
 import { getJobBoard } from "@/lib/jobs";
 
 export const dynamic = "force-dynamic";
+
+const number = new Intl.NumberFormat("es");
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
@@ -29,56 +32,39 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     redirect(jobSearchHref(filters, totalPages));
   }
 
-  const firstResult = offset + 1;
-  const lastResult = Math.min(offset + jobs.length, totalResults);
-
   return (
-    <main className="min-h-screen">
-      <Hero secondsSinceUpdate={board.secondsSinceUpdate} />
+    <main className="page">
+      <header className="mb-5">
+        <h1 className="page-title">Ofertas de datos, IA y software</h1>
+        <div className="mt-1.5 flex flex-wrap gap-x-5 text-sm text-muted">
+          <p>
+            {number.format(board.totalJobs)} ofertas activas de {number.format(board.companies.length)}{" "}
+            empresas
+          </p>
+          <UpdateStatus secondsSinceUpdate={board.secondsSinceUpdate} />
+        </div>
+      </header>
 
-      <div className="mx-auto max-w-6xl px-5 pb-16 sm:px-8">
-        <StatsGrid
-          totalJobs={board.totalJobs}
-          selectedJobs={board.selectedJobs}
-          companyCount={board.companies.length}
-        />
+      <FilterForm
+        filters={filters}
+        companies={board.companies}
+        countries={board.countries}
+        hasFacets={board.hasFacets}
+      />
 
-        <section className="mt-12">
-          <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-            <div>
-              <p className="section-kicker">Radar</p>
-              <h2 className="section-title">Oportunidades</h2>
-            </div>
-
-            <p className="text-sm text-slate-500">
-              {totalResults === 0
-                ? "0 resultados"
-                : `${firstResult}-${lastResult} de ${totalResults} resultados`}
-            </p>
-          </div>
-
-          <FilterForm
-            filters={filters}
-            companies={board.companies}
-            countries={board.countries}
-          />
-
-          <div className="mt-5 flex items-center gap-2 text-xs text-slate-500">
-            <span className="info-dot" />
-            Las coincidencias son una selección preliminar y requieren revisión.
-          </div>
-        </section>
-
-        <section className="mt-7">
-          <JobList jobs={jobs} />
-          <Pagination filters={filters} page={page} totalPages={totalPages} />
-        </section>
-
-        <footer className="mt-14 flex flex-col justify-between gap-2 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row">
-          <p>Job Radar · Personal Data Engineering Job Monitor</p>
-          <p>{PAGE_SIZE} ofertas por página</p>
-        </footer>
-      </div>
+      <section className="mt-7" aria-labelledby="results-heading">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
+          <h2 id="results-heading" className="text-sm font-semibold" aria-live="polite">
+            {totalResults === 1 ? "1 oferta" : `${number.format(totalResults)} ofertas`}
+            {page > 1 && <span className="font-normal text-muted">, página {page} de {totalPages}</span>}
+          </h2>
+          {hasActiveFilters(filters) && (
+            <Link href="/" scroll={false} className="btn-quiet">Quitar los filtros</Link>
+          )}
+        </div>
+        <OfferList jobs={jobs} />
+        <Pagination filters={filters} page={page} totalPages={totalPages} />
+      </section>
     </main>
   );
 }

@@ -28,8 +28,6 @@ export type SemanticEngine = {
   embed(
     texts: string[],
   ): Promise<{ vectors: Float32Array; dimensions: number }>;
-  /** Borra el modelo del dispositivo y cierra el worker. */
-  removeDownload(): Promise<void>;
 };
 
 export class SemanticEngineError extends Error {

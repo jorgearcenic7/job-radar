@@ -9,7 +9,7 @@ try:
 except ModuleNotFoundError:
     psycopg = None
 
-from job_radar.domain import Job, PreparedJob
+from job_radar.domain import Job, JobFacets, PreparedJob
 from job_radar.matching import (
     MATCH_RULES_VERSION,
     MatchReasonCode,
@@ -19,6 +19,7 @@ from job_radar.notifications import build_match_email
 from job_radar.storage import (
     close_retired_companies,
     get_active_matches,
+    save_board_jobs,
     save_jobs,
 )
 from job_radar.storage.postgres import STALE_AFTER_DAYS
@@ -105,6 +106,17 @@ class LifecycleTests(unittest.TestCase):
                     (source, job_id),
                 )
                 return cursor.fetchone()
+
+    def age_job(self, job_id, days):
+        with psycopg.connect(TEST_DATABASE_URL) as connection:
+            connection.execute(
+                """
+                UPDATE jobs
+                SET last_seen_at = CURRENT_TIMESTAMP - make_interval(days => %s)
+                WHERE source_job_id = %s
+                """,
+                (days, job_id),
+            )
 
     def other_active_companies(self):
         with psycopg.connect(TEST_DATABASE_URL) as connection:
@@ -417,6 +429,34 @@ class LifecycleTests(unittest.TestCase):
         save_jobs(prepare_jobs(retired), RETIRED_COMPANY)
         self.assertEqual(self.job_state("job-retired"), (True, None))
 
+    def test_board_jobs_close_by_age_and_survive_retirement(self):
+        first = self.make_job("board-1", "Data Engineer", source="test:board")
+        second = self.make_job("board-2", "AI Engineer", source="test:board")
+        self.assertEqual(
+            save_board_jobs(prepare_jobs(first, second), "test:board"),
+            (2, 0),
+        )
+
+        # Faltar en una lectura no demuestra que se haya cerrado.
+        self.assertEqual(
+            save_board_jobs(prepare_jobs(first), "test:board"),
+            (0, 0),
+        )
+        self.assertTrue(self.job_state("board-2", "test:board")[0])
+
+        close_retired_companies(
+            self.other_active_companies() or ["Otra"],
+            board_sources=["test:board"],
+        )
+        self.assertTrue(self.job_state("board-2", "test:board")[0])
+
+        self.age_job("board-2", STALE_AFTER_DAYS + 1)
+        self.assertEqual(
+            save_board_jobs(prepare_jobs(first), "test:board"),
+            (0, 1),
+        )
+        self.assertFalse(self.job_state("board-2", "test:board")[0])
+
     def test_matching_metadata_is_persisted_and_refreshed(self):
         job = self.make_job(
             "job-metadata",
@@ -670,6 +710,7 @@ class LifecycleWithoutDatabaseTests(unittest.TestCase):
             match_reason="human reason",
             match_rules_version=7,
             match_reason_codes=("CODE",),
+            facets=JobFacets("software", ("madrid", "remote"), "mid", 2, 1),
         )
         rejected = PreparedJob(
             job=self.make_job("job-2"),
@@ -693,12 +734,13 @@ class LifecycleWithoutDatabaseTests(unittest.TestCase):
                     SOURCE, "job-1", COMPANY, job.title, job.location,
                     ["Spain"], job.url, job.description, None,
                     job.experience_text, True, "Stretch", "human reason",
-                    7, ["CODE"],
+                    7, ["CODE"], "software", ["madrid", "remote"], "mid", 2, 1,
                 ),
                 (
                     SOURCE, "job-2", COMPANY, job.title, job.location,
                     [], rejected.job.url, job.description, None,
                     job.experience_text, False, None, None, None, None,
+                    None, [], None, None, None,
                 ),
             ],
         )
@@ -748,9 +790,9 @@ class LifecycleWithoutDatabaseTests(unittest.TestCase):
             statement,
             "UPDATE jobs SET active = FALSE, closed_at = CURRENT_TIMESTAMP "
             "WHERE active = TRUE AND NOT (company = ANY(%s)) "
-            "RETURNING company",
+            "AND NOT (source = ANY(%s)) RETURNING company",
         )
-        self.assertEqual(parameters, (["Adyen", "Stripe"],))
+        self.assertEqual(parameters, (["Adyen", "Stripe"], []))
         self.assertEqual(
             logs.output,
             [
