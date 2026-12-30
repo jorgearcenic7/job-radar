@@ -81,7 +81,14 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
   });
 
   await test.step("preparar y marcar como presentada", async () => {
-    await page.getByRole("link", { name: /Preparar la solicitud de Data Engineer/ }).click();
+    // «Me interesa» la guarda y se puede deshacer.
+    const interested = page.getByRole("button", { name: "Me interesa Data Engineer en Faro Pagos", exact: true });
+    await interested.click();
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await interested.click();
+    await expect(page.getByText("Has valorado 1 de 20 ofertas.")).toBeVisible();
+    await page.getByRole("link", { name: "Preparar solicitud" }).click();
+    await expect(page.getByText("Guardada", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Ya la he presentado" }).click();
     await expect(page.getByText("Presentada", { exact: true })).toBeVisible();
 

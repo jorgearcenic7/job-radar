@@ -23,11 +23,12 @@ erratas.
 | [0009](0009-new-offer-alerts.md) | Aviso de ofertas nuevas desde el script de Gmail | Accepted |
 | [0010](0010-linkedin-alerts.md) | Ofertas de LinkedIn desde sus alertas por correo | Accepted |
 | [0011](0011-company-pages.md) | Ficha de empresa con sus ofertas y Wikidata | Accepted |
+| [0012](0012-recommendation-accuracy.md) | Medir los aciertos de «Para ti» | Accepted |
 
 ## Añadir un ADR
 
 1. Crea `NNNN-titulo-en-kebab-case.md` con el siguiente número libre; el
-   próximo es `0012-...md`.
+   próximo es `0013-...md`.
 2. Usa las secciones `Status`, `Context`, `Decision` y `Consequences`.
 3. Describe el estado real del repositorio y separa consecuencias positivas y
    trade-offs.

@@ -12,12 +12,15 @@ import { offerHref } from "@/lib/offer-link";
 
 import { panelOfferHref } from "../apply/application-form";
 
-import { excludeCompany, setOfferHidden } from "./actions";
+import { excludeCompany, rateOffer, type Verdict } from "./actions";
+import type { Rating } from "./accuracy";
+import { AccuracyReport } from "./accuracy-report";
 import { commonGaps } from "./gaps";
 import { candidateKey, offerIdentity, type Candidate, type Fit, type Targets } from "./ranking";
 import { useRanking } from "./use-ranking";
 
-const PAGE = 15;
+const PAGE = 10;
+const MAX_FRESH = 10;
 
 function FitSummary({ fit }: { fit: Fit }) {
   if (fit.percentage === null) {
@@ -25,43 +28,43 @@ function FitSummary({ fit }: { fit: Fit }) {
   }
   return (
     <p className="text-sm text-muted">
-      <strong className={fit.representative ? "text-brand" : "text-slate-700"}>
-        {fit.percentage} % de compatibilidad
-      </strong>
-      {!fit.representative && " con pocos requisitos reconocidos"}
+      {fit.representative
+        ? <strong className="text-brand">{fit.percentage} % de compatibilidad</strong>
+        : "Detalla pocos requisitos para dar un porcentaje fiable"}
       {fit.missing.length > 0 && <>. No aparece en tu CV: {fit.missing.join(", ")}</>}
     </p>
   );
 }
 
-function CandidateRow({ candidate, fit, heading: Heading = "h2", onHide }: {
+function CandidateRow({ candidate, tagNew, fit, onRate }: {
   candidate: Candidate;
+  /** Innecesaria dentro de la lista de nuevas. */
+  tagNew: boolean;
   fit?: Fit | null;
-  heading?: "h2" | "h3";
-  onHide: () => void;
+  onRate: (verdict: Exclude<Verdict, null>) => void;
 }) {
   const { company, title, locations, minYears, salary, isNew, source, job } = candidate;
 
   return (
     <li className="offer-row">
       <div className="grid min-w-0 gap-1.5">
-        <Heading className="offer-title">
+        <h3 className="offer-title">
           <IntentLink href={offerHref({ source, job })} className="offer-link">{title}</IntentLink>
-        </Heading>
+        </h3>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
           <CompanyLink name={company} />
           <JobBoardCredit source={source} />
-          {isNew && <span className="tag tag-good">Nueva</span>}
+          {tagNew && isNew && <span className="tag tag-good">Nueva</span>}
           {candidate.zones.includes("remote_unconfirmed") && <span className="tag">España por confirmar</span>}
         </p>
         <OfferFacts locations={locations} years={describeYears(minYears)} salary={salary} />
         {fit && <FitSummary fit={fit} />}
       </div>
       <div className="flex items-center gap-4 sm:flex-col sm:gap-0">
-        <IntentLink href={panelOfferHref(source, job)} className="btn" aria-label={`Preparar la solicitud de ${title} en ${company}`}>
-          Preparar solicitud
-        </IntentLink>
-        <button type="button" className="btn-quiet" aria-label={`No me interesa ${title} en ${company}`} onClick={onHide}>
+        <button type="button" className="btn" aria-label={`Me interesa ${title} en ${company}`} onClick={() => onRate("interested")}>
+          Me interesa
+        </button>
+        <button type="button" className="btn-quiet" aria-label={`No me interesa ${title} en ${company}`} onClick={() => onRate("dismissed")}>
           No me interesa
         </button>
       </div>
@@ -95,20 +98,25 @@ function CommonGaps({ candidates, fits }: { candidates: Candidate[]; fits: Reado
   );
 }
 
+type Decision = { candidate: Candidate; verdict: Exclude<Verdict, null> };
+
 /** Quita la oferta al momento; si el servidor falla, vuelve a la lista. */
-function useHidden() {
-  const [hiding, addHiding] = useOptimistic<string[], string>([], (list, name) => [...list, name]);
-  const [last, setLast] = useState<Candidate>();
+function useDecisions(fits: ReadonlyMap<string, Fit | null>) {
+  const [decided, addDecided] = useOptimistic<string[], string>([], (list, name) => [...list, name]);
+  const [last, setLast] = useState<Decision>();
   const [failed, setFailed] = useState(false);
   const [, startTransition] = useTransition();
 
-  const change = (candidate: Candidate, hide: boolean) =>
+  const change = (candidate: Candidate, verdict: Verdict) =>
     startTransition(async () => {
-      if (hide) addHiding(offerIdentity(candidate));
-      setLast(hide ? candidate : undefined);
+      if (verdict) addDecided(offerIdentity(candidate));
+      setLast(verdict ? { candidate, verdict } : undefined);
       setFailed(false);
+      const fit = fits.get(candidateKey(candidate));
+      // Solo el porcentaje que se ha enseñado.
+      const shown = fit?.representative ? fit.percentage : null;
       try {
-        await setOfferHidden({ company: candidate.company, title: candidate.title }, hide);
+        await rateOffer({ source: candidate.source, job: candidate.job, fit: shown }, verdict);
       } catch {
         setLast(undefined);
         setFailed(true);
@@ -130,24 +138,34 @@ function useHidden() {
     last,
     failed,
     hideCompany,
-    isHidden: (candidate: Candidate) => hiding.includes(offerIdentity(candidate)),
-    hide: (candidate: Candidate) => change(candidate, true),
-    restore: (candidate: Candidate) => change(candidate, false),
+    isDecided: (candidate: Candidate) => decided.includes(offerIdentity(candidate)),
+    rate: change,
+    undo: (candidate: Candidate) => change(candidate, null),
   };
 }
 
-export function ForYou({ userId, candidates, targets, children }: {
+export function ForYou({ userId, candidates, targets, ratings, children }: {
   userId: string;
   candidates: Candidate[];
   targets: Targets;
+  ratings: Rating[];
   /** Otras ofertas, después de la lista principal. */
   children?: ReactNode;
 }) {
   const { cv, settling, failed, fits, canSuggest, ai, suggest, ...ranking } = useRanking(userId, candidates, targets);
-  const { last, isHidden, hide, restore, hideCompany, failed: hideFailed } = useHidden();
-  const ranked = ranking.ranked.filter((candidate) => !isHidden(candidate));
-  const suggested = ranking.suggested.filter((candidate) => !isHidden(candidate));
+  const { last, isDecided, rate, undo, hideCompany, failed: rateFailed } = useDecisions(fits);
+  const ranked = ranking.ranked.filter((candidate) => !isDecided(candidate));
+  const suggested = ranking.suggested.filter((candidate) => !isDecided(candidate));
+  const fresh = ranked.filter(({ isNew }) => isNew).slice(0, MAX_FRESH);
+  const rest = ranked.filter((candidate) => !fresh.includes(candidate));
   const [visible, setVisible] = useState(PAGE);
+  const rows = (offers: Candidate[], tagNew = true) => (
+    <ul className="offer-list">
+      {offers.map((candidate) => (
+        <CandidateRow key={candidateKey(candidate)} candidate={candidate} tagNew={tagNew} fit={fits.get(candidateKey(candidate))} onRate={(verdict) => rate(candidate, verdict)} />
+      ))}
+    </ul>
+  );
 
   return (
     <div className="grid gap-9">
@@ -156,7 +174,7 @@ export function ForYou({ userId, candidates, targets, children }: {
         <p className="note mt-1.5 mb-5" role="status">
           {ranked.length === 0
             ? "Ahora mismo no hay ofertas con tu perfil."
-            : `${ranked.length} ofertas de los puestos que buscas, desde tus zonas y sin pedir más años de los que indicas.`}
+            : "De los puestos y zonas de tu perfil, sin pedir más años de los que indicas."}
         </p>
         {cv === null && ranked.length > 0 && (
           <p className="notice-warn mb-5">
@@ -166,14 +184,21 @@ export function ForYou({ userId, candidates, targets, children }: {
         )}
         {failed && <p role="alert" className="notice-error mb-5">No se pudo comparar tu CV. Recarga la página para volver a intentarlo.</p>}
         {settling && ranked.length > 0 && <OfferListSkeleton rows={Math.min(ranked.length, PAGE)} />}
-        {!settling && ranked.length > 0 && (
-          <ul className="offer-list">
-            {ranked.slice(0, visible).map((candidate) => (
-              <CandidateRow key={candidateKey(candidate)} candidate={candidate} fit={fits.get(candidateKey(candidate))} onHide={() => hide(candidate)} />
-            ))}
-          </ul>
+        {!settling && fresh.length > 0 && (
+          <>
+            <h2 className="heading mb-3">Nuevas</h2>
+            {rows(fresh, false)}
+          </>
         )}
-        {!settling && ranked.length > visible && (
+        {!settling && rest.length > 0 && (
+          <>
+            <h2 className={`heading mb-3 ${fresh.length > 0 ? "mt-8" : ""}`}>
+              {fresh.length > 0 ? "Las demás" : "Por compatibilidad"}
+            </h2>
+            {rows(rest.slice(0, visible))}
+          </>
+        )}
+        {!settling && rest.length > visible && (
           <button type="button" className="btn mt-5" onClick={() => setVisible(visible + PAGE)}>
             Ver más ofertas
           </button>
@@ -198,25 +223,34 @@ export function ForYou({ userId, candidates, targets, children }: {
           )}
           {ai === "unavailable" && <p role="alert" className="notice-error mt-5">La IA no está disponible en este navegador. El resto de ofertas no cambia.</p>}
           {ai === "ready" && (
-            <ul className="offer-list mt-5">
-              {suggested.map((candidate) => <CandidateRow key={candidateKey(candidate)} candidate={candidate} heading="h3" onHide={() => hide(candidate)} />)}
-            </ul>
+            <div className="mt-5">{rows(suggested)}</div>
           )}
         </section>
       )}
 
+      <AccuracyReport ratings={ratings} />
+
       <div role="status" className="sticky bottom-20 z-20 justify-self-center md:bottom-4">
-        {hideFailed ? (
+        {rateFailed ? (
           <p className="toast">No se pudo guardar. Vuelve a intentarlo.</p>
         ) : last && (
           <p className="toast">
-            <span className="truncate">Oculta<span className="max-sm:sr-only">: {last.title}</span></span>
-            <button type="button" className="min-h-10 shrink-0 cursor-pointer px-2 font-semibold underline underline-offset-2" onClick={() => restore(last)}>
+            <span className="truncate">
+              {last.verdict === "interested" ? "Guardada" : "Oculta"}
+              <span className="max-sm:sr-only">: {last.candidate.title}</span>
+            </span>
+            <button type="button" className="toast-action" onClick={() => undo(last.candidate)}>
               Deshacer
             </button>
-            <button type="button" className="min-h-10 shrink-0 cursor-pointer px-2 font-semibold underline underline-offset-2" aria-label={`No ver más ofertas de ${last.company}`} onClick={() => hideCompany(last.company)}>
-              Ocultar la empresa
-            </button>
+            {last.verdict === "interested" ? (
+              <IntentLink href={panelOfferHref(last.candidate.source, last.candidate.job)} className="toast-action">
+                Preparar solicitud
+              </IntentLink>
+            ) : (
+              <button type="button" className="toast-action" aria-label={`No ver más ofertas de ${last.candidate.company}`} onClick={() => hideCompany(last.candidate.company)}>
+                Ocultar la empresa
+              </button>
+            )}
           </p>
         )}
       </div>
