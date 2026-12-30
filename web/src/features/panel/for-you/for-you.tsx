@@ -30,7 +30,7 @@ function FitSummary({ fit }: { fit: Fit }) {
     <p className="text-sm text-muted">
       {fit.representative
         ? <strong className="text-brand">{fit.percentage} % de compatibilidad</strong>
-        : "Detalla pocos requisitos para dar un porcentaje fiable"}
+        : "Pocos requisitos para comparar con tu CV"}
       {fit.missing.length > 0 && <>. No aparece en tu CV: {fit.missing.join(", ")}</>}
     </p>
   );

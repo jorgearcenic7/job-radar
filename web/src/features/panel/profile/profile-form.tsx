@@ -62,7 +62,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         <Choices legend="Desde dónde" name="zones" options={ZONES} selected={profile.zones} />
         <div className="max-w-60">
           <Field
-            label="Máximo de años que te pueden pedir"
+            label="Máximo de años de experiencia"
             name="maxYears"
             type="number"
             min={0}

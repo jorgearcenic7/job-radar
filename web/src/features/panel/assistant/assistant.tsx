@@ -118,7 +118,7 @@ export function Assistant({ userId, offer }: { userId: string; offer: Offer }) {
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="btn btn-primary" disabled={Boolean(running) || (task === "answer" && !question.trim())} onClick={() => void run(task, question.trim())}>
+        <button type="button" className="btn" disabled={Boolean(running) || (task === "answer" && !question.trim())} onClick={() => void run(task, question.trim())}>
           {running ? "Pensando…" : action}
         </button>
         {running && <button type="button" className="btn-quiet" onClick={stop}>Parar</button>}
