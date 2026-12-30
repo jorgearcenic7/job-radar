@@ -62,7 +62,7 @@ navegador hacia un proceso del mismo equipo, nunca hacia Vercel ni internet,
 y su tratamiento depende de la configuración de Ollama. Por eso la guía fija
 loopback, `OLLAMA_NO_CLOUD` y orígenes concretos.
 
-En la web, la página `/ats` ofrece la casilla «Revisión avanzada con Qwen»:
+En la web, la página `/ats` ofrece la casilla «Revisión avanzada con Ollama»:
 al marcarla comprueba Ollama y el modelo, y solo entonces lo usa en el
 siguiente análisis. Cada oferta del radar enlaza a esa página con «Analizar
 mi CV».
