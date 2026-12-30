@@ -64,7 +64,7 @@ lleva datos del CV, y el CV nunca llega al servidor: ver
 Las consultas:
 
 - muestran solo `jobs.active = TRUE`;
-- buscan por título y filtran por zona, familia, años, empresa y `selected`;
+- buscan por puesto, empresa y ciudad (`text-search.ts`) y filtran por zona, familia, años, empresa y `selected`;
 - seleccionan España por defecto;
 - agrupan una vacante publicada en varias ciudades y ordenan primero las
   coincidencias;

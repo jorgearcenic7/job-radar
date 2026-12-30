@@ -427,7 +427,7 @@ Lo que no existe y conviene decidir:
 
 - **Ingesta que no se ejecuta.** Si el workflow no arranca, no llega correo y
   nadie avisa de su ausencia. Opciones: un heartbeat externo al final del
-  workflow, o revisar que llega el correo cada 2 días.
+  workflow, o revisar que llega el correo cada día.
 - **Disponibilidad de la web.** No hay monitor externo; Vercel muestra logs y
   errores de funciones en su panel.
 
