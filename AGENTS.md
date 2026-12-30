@@ -2,10 +2,10 @@
 
 ## Propósito
 
-Job Radar ingiere ofertas de career sites, las normaliza, aplica reglas
-explícitas para un perfil de Data Engineering y conserva su lifecycle en
-PostgreSQL. Una web Next.js consulta las ofertas activas y el pipeline puede
-enviar coincidencias por Resend.
+Job Radar ingiere ofertas de career sites y bolsas remotas, las normaliza, las
+clasifica con reglas explícitas y conserva su lifecycle en PostgreSQL. Una web
+Next.js publica las ofertas activas, analiza el CV en el navegador y ofrece un
+panel privado para presentar y seguir candidaturas.
 
 ## Mapa del repositorio
 
@@ -13,6 +13,7 @@ enviar coincidencias por Resend.
 | --- | --- |
 | Punto de entrada | `main.py` |
 | Conectores y utilidades HTTP | `job_radar/connectors/` |
+| Bolsas de empleo remoto (ADR 0007) | `job_radar/connectors/boards.py` |
 | Empresas y orden de ejecución | `job_radar/connectors/registry.py` |
 | Modelo `Job` | `job_radar/domain/models.py` |
 | Matching, salario, experiencia y países | `job_radar/matching/rules.py` |
@@ -25,6 +26,7 @@ enviar coincidencias por Resend.
 | Correo | `job_radar/notifications/` |
 | Schema y migraciones | `sql/` |
 | Aplicación web | `web/` |
+| Panel privado (ADR 0005) | `web/src/features/panel/` |
 | CI y ejecución programada | `.github/workflows/` |
 
 Para cualquier cambio bajo `web/`, lee además `web/AGENTS.md`. Sus reglas de
@@ -43,6 +45,9 @@ Next.js son específicas y no se duplican aquí.
 - Mantén SQL parametrizado. Todo cambio de schema requiere una migración nueva,
   incremental y posterior al último número en `sql/`; nunca edites una
   migración histórica aplicada, porque su checksum es inmutable.
+- El panel es privado: salvo `/panel/correo` y sus subrutas, que validan un
+  token propio (ADR 0006, 0009 y 0010), cada página, acción y ruta empieza por
+  `requireUser()` y toda consulta filtra por su `user_id`. El CV no se envía al servidor.
 - No añadas secretos, `.env`, datos personales ni credenciales. La web debe
   seguir usando variables server-side sin prefijo `NEXT_PUBLIC_`.
 - Conserva la semántica de fuentes `required`, opcionales y `catch_all`; revisa
@@ -128,7 +133,12 @@ npm audit --omit=dev --audit-level=high
 npm run lint
 npm test
 npm run build
+npm run test:e2e
 ```
+
+Los recorridos (`web/e2e/`) usan el build, el Chrome instalado y una base
+desechable que vacían al empezar: `E2E_DATABASE_URL`, por defecto
+`job_radar_e2e` en local. Nunca la apuntes a una base con datos.
 
 Las pruebas de PostgreSQL requieren `TEST_DATABASE_URL`; CI proporciona una
 base desechable. Antes de entregar, revisa el diff completo y confirma que no

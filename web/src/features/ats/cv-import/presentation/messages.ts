@@ -1,11 +1,4 @@
-import type {
-  ExtractionFailure,
-  ExtractionIssue,
-  IssueLevel,
-} from "../domain/types.ts";
-
-/** Tone of the notice that shows a message to the user. */
-export type NoticeTone = "danger" | "warning" | "info";
+import type { ExtractionFailure, ExtractionIssue } from "../domain/types.ts";
 
 export function formatMegabytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
@@ -59,13 +52,6 @@ export function issueMessage(issue: ExtractionIssue): string {
       return "Se ha extraído poco texto. Si tu CV es breve es normal; si no, revisa que no falte nada.";
   }
 }
-
-// Tono del aviso según la gravedad de la incidencia; una duda se presenta como información.
-export const issueTones: Record<IssueLevel, NoticeTone> = {
-  error: "danger",
-  warning: "warning",
-  uncertain: "info",
-};
 
 /** Shown with every imported document: extraction is never guaranteed to be complete. */
 export const extractionCaution =

@@ -162,15 +162,4 @@ export const semanticEngine: SemanticEngine = {
       post(target, { type: "embed", id, texts });
     });
   },
-
-  async removeDownload() {
-    failAll(new SemanticEngineError("not-loaded"));
-    worker?.terminate();
-    worker = null;
-    try {
-      await caches.delete(CACHE_NAME);
-    } catch {
-      // Sin Cache API no había nada guardado.
-    }
-  },
 };

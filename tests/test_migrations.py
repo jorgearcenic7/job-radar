@@ -28,19 +28,13 @@ PROJECT_MIGRATIONS = Path("sql")
 )
 class MigrationTests(unittest.TestCase):
     def setUp(self):
-        self.schema = f"migration_test_{uuid.uuid4().hex}"
-
-        with psycopg.connect(TEST_DATABASE_URL) as connection:
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    sql.SQL("CREATE SCHEMA {}").format(
-                        sql.Identifier(self.schema)
-                    )
-                )
-
+        # Una base propia y no un schema: `personal` tiene nombre fijo y el
+        # search_path no lo aislaría de las demás pruebas.
+        self.database = f"migration_test_{uuid.uuid4().hex}"
+        self.administer("CREATE DATABASE {}")
         self.database_url = make_conninfo(
             TEST_DATABASE_URL,
-            options=f"-c search_path={self.schema}",
+            dbname=self.database,
         )
         self.temporary_directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary_directory.cleanup)
@@ -51,13 +45,13 @@ class MigrationTests(unittest.TestCase):
             destination.write_bytes(source.read_bytes())
 
     def tearDown(self):
-        with psycopg.connect(TEST_DATABASE_URL) as connection:
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(
-                        sql.Identifier(self.schema)
-                    )
-                )
+        self.administer("DROP DATABASE IF EXISTS {} WITH (FORCE)")
+
+    def administer(self, statement):
+        with psycopg.connect(TEST_DATABASE_URL, autocommit=True) as connection:
+            connection.execute(
+                sql.SQL(statement).format(sql.Identifier(self.database))
+            )
 
     def fetchall(self, query, parameters=None):
         with psycopg.connect(self.database_url) as connection:

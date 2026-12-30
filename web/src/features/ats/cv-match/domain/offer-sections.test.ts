@@ -10,7 +10,7 @@ import {
 } from "../../testing/support.ts";
 import { analyzeMatch } from "./analyze-match.ts";
 import { extractOfferRequirements } from "./offer-requirements.ts";
-import { sampleOffer } from "../sample-texts.ts";
+import { sampleOffer } from "../../testing/sample-texts.ts";
 
 import {
   listWithoutHeadingsOffer,

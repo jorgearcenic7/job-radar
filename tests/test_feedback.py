@@ -76,19 +76,13 @@ def make_prepared(
 class FeedbackRepositoryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.schema = f"feedback_test_{uuid.uuid4().hex}"
-
-        with psycopg.connect(TEST_DATABASE_URL) as connection:
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    sql.SQL("CREATE SCHEMA {}").format(
-                        sql.Identifier(cls.schema)
-                    )
-                )
-
+        # Una base propia y no un schema: `personal` tiene nombre fijo y el
+        # search_path no lo aislaría de las demás pruebas.
+        cls.database = f"feedback_test_{uuid.uuid4().hex}"
+        cls.administer("CREATE DATABASE {}")
         cls.database_url = make_conninfo(
             TEST_DATABASE_URL,
-            options=f"-c search_path={cls.schema}",
+            dbname=cls.database,
         )
         apply_pending(cls.database_url)
 
@@ -102,13 +96,14 @@ class FeedbackRepositoryTests(unittest.TestCase):
         else:
             os.environ["DATABASE_URL"] = cls.previous_database_url
 
-        with psycopg.connect(TEST_DATABASE_URL) as connection:
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(
-                        sql.Identifier(cls.schema)
-                    )
-                )
+        cls.administer("DROP DATABASE IF EXISTS {} WITH (FORCE)")
+
+    @classmethod
+    def administer(cls, statement):
+        with psycopg.connect(TEST_DATABASE_URL, autocommit=True) as connection:
+            connection.execute(
+                sql.SQL(statement).format(sql.Identifier(cls.database))
+            )
 
     def setUp(self):
         self.execute("TRUNCATE job_feedback, jobs")

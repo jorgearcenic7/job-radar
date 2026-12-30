@@ -1,14 +1,13 @@
-import { RadarLogo } from "@/components/radar-logo";
+import { OfferListSkeleton } from "@/components/offer-list-skeleton";
 
 export default function Loading() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-6xl items-center justify-center px-5">
-      <div
-        role="status"
-        className="flex items-center gap-3 text-sm text-slate-500"
-      >
-        <RadarLogo />
-        Cargando oportunidades…
+    <main className="page">
+      <p role="status" className="sr-only">Cargando…</p>
+      <div aria-hidden="true" className="grid gap-3">
+        <div className="skeleton h-8 w-64 max-w-full" />
+        <div className="skeleton h-11 w-full" />
+        <OfferListSkeleton />
       </div>
     </main>
   );
