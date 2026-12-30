@@ -104,6 +104,7 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
   let token: string | undefined;
   await test.step("un correo cambia el estado", async () => {
     await page.goto("/panel/perfil");
+    await page.getByText("Avisos en Gmail").click();
     await page.getByRole("button", { name: "Conectar Gmail" }).click();
     const script = await page.getByLabel("Código del script").inputValue();
     token = /TOKEN = "(.+)"/.exec(script)?.[1];
@@ -213,6 +214,7 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
   await test.step("cambiar la contraseña, llevarse los datos y borrar la cuenta", async () => {
     const newPassword = `${crypto.randomUUID()}-nueva`;
     await page.goto("/panel/perfil");
+    await page.getByText("Tu cuenta", { exact: true }).click();
     await page.getByLabel("Contraseña actual").fill("no es esta");
     await page.getByLabel("Contraseña nueva").fill(newPassword);
     await page.getByRole("button", { name: "Cambiar contraseña" }).click();

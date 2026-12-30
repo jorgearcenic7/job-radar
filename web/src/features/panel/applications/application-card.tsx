@@ -49,7 +49,7 @@ export function ApplicationCard({
           <strong>Siguiente:</strong> {nextStep || "revisar"}
           {nextStepOn && (
             <>
-              {` · ${dayFormat.format(new Date(nextStepOn))}. `}
+              {`, ${dayFormat.format(new Date(nextStepOn))}. `}
               <a href={`/panel/calendario?id=${id}`} className="link">
                 Añadir al calendario
               </a>
@@ -93,7 +93,7 @@ export function ApplicationCard({
         <ol className="mt-4 grid gap-2 text-xs text-slate-600">
           {events.map((event, index) => (
             <li key={index}>
-              <strong>{STATUSES[event.status]}</strong> · {dateFormat.format(new Date(event.occurredAt))}
+              <strong>{STATUSES[event.status]}</strong>, {dateFormat.format(new Date(event.occurredAt))}
               {event.origin === "email" && ` · correo: ${event.evidence}`}
             </li>
           ))}

@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 
+import { Fold } from "../fold";
 import { Field, FormMessage, SubmitButton } from "../form-controls";
 import { createAnswer, removeAnswer } from "./actions";
 import type { SavedAnswer } from "./profile";
@@ -10,14 +11,11 @@ export function AnswersSection({ answers }: { answers: SavedAnswer[] }) {
   const [state, action] = useActionState(createAnswer, null);
 
   return (
-    <section className="card grid gap-6">
-      <div>
-        <h2 className="heading">Respuestas guardadas</h2>
-        <p className="note mt-1">
-          Las preguntas que se repiten en los formularios, como «¿Por qué te interesa este
-          puesto?», ya contestadas por ti.
-        </p>
-      </div>
+    <Fold title="Respuestas guardadas" status={answers.length > 0 ? String(answers.length) : "Ninguna"}>
+      <p className="note">
+        Las preguntas que se repiten en los formularios, como «¿Por qué te interesa este
+        puesto?», ya contestadas por ti.
+      </p>
 
       {answers.length > 0 && (
         <ul className="divide-y divide-slate-200">
@@ -49,6 +47,6 @@ export function AnswersSection({ answers }: { answers: SavedAnswer[] }) {
           {state && <FormMessage ok={state.ok}>{state.message}</FormMessage>}
         </div>
       </form>
-    </section>
+    </Fold>
   );
 }

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useRef } from "react";
 
 import { removeCv } from "../cv/cv-store";
+import { Fold } from "../fold";
 import { Field, FormMessage, SubmitButton } from "../form-controls";
 import type { FormState } from "../profile/actions";
 import { changePassword, deleteAccount } from "./actions";
@@ -12,9 +13,7 @@ export function AccountSection({ userId, username }: { userId: string; username:
   const [state, action] = useActionState(changePassword, null);
 
   return (
-    <section className="card grid gap-6" aria-labelledby="account-heading">
-      <h2 id="account-heading" className="heading">Tu cuenta</h2>
-
+    <Fold title="Tu cuenta">
       <form action={action} className="grid gap-4">
         {/* El gestor de contraseñas necesita saber de qué usuario es. */}
         <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
@@ -32,7 +31,7 @@ export function AccountSection({ userId, username }: { userId: string; username:
         <a href="/panel/datos" download className="btn">Descargar mis datos</a>
         <DeleteAccount userId={userId} />
       </div>
-    </section>
+    </Fold>
   );
 }
 

@@ -19,15 +19,15 @@ function connectionMessage(code?: string) {
   if (code === "ollama-model-missing" || code === "ollama-model-mismatch") {
     return "Ollama necesita el modelo qwen3:4b-instruct cuantizado en Q4_K_M.";
   }
-  return "Qwen no está disponible. Comprueba Ollama y el permiso de conexión local. Puedes continuar con e5.";
+  return "Ollama no está disponible. Comprueba que está abierto y el permiso de conexión local. Puedes continuar sin él.";
 }
 
 export function reviewerMessage(report: ReviewerReport): string | undefined {
   if (report.status !== "failed" && report.status !== "timed-out") return;
-  const label = report.kind === "generative" ? "Qwen" : "La revisión e5";
+  const label = report.kind === "generative" ? "Ollama" : "La revisión con IA";
   if (report.status === "timed-out") return `${label} agotó el tiempo de revisión. Se conserva el análisis disponible.`;
   if (report.kind === "generative") return connectionMessage(report.errorCode);
-  return "No se pudo completar la revisión e5. Se conserva el resultado del análisis.";
+  return "No se pudo completar la revisión con IA. Se conserva el resultado del análisis.";
 }
 
 export function useAtsReview() {

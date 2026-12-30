@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { CopyButton } from "../apply/copy-button";
+import { Fold } from "../fold";
 import { FormMessage } from "../form-controls";
 import { startMailConnection, stopMailConnection } from "./actions";
 import { gmailScript } from "./gmail-script";
@@ -27,17 +28,13 @@ export function MailSection({ connection }: { connection: MailConnection | null 
     });
 
   return (
-    <section className="card grid gap-5" aria-labelledby="mail-heading">
-      <div>
-        <h2 id="mail-heading" className="heading">Seguimiento y avisos en Gmail</h2>
-        <p className="note mt-1">
-          Un script tuyo, dentro de tu cuenta de Google, busca cada hora los correos de tus
-          candidaturas y envía el principio de cada uno a tu panel. Se clasifica al momento y
-          solo se guardan la fecha, el asunto y el resultado. También trae a «Para
-          ti» las ofertas de tus alertas de LinkedIn y te escribe cuando hay otras nuevas en el
-          radar.
-        </p>
-      </div>
+    <Fold title="Avisos en Gmail" status={connection?.lastUsedAt ? "Conectado" : "Sin conectar"}>
+      <p className="note">
+        Un script tuyo, dentro de tu cuenta de Google, busca cada hora los correos de tus
+        candidaturas y envía el principio de cada uno a tu panel. Se clasifica al momento y
+        solo se guardan la fecha, el asunto y el resultado. También trae a «Para ti» las
+        ofertas de tus alertas de LinkedIn y te escribe cuando hay otras nuevas en el radar.
+      </p>
 
       {connection && !script && (
         <p className="text-sm">
@@ -85,6 +82,6 @@ export function MailSection({ connection }: { connection: MailConnection | null 
           </button>
         )}
       </div>
-    </section>
+    </Fold>
   );
 }

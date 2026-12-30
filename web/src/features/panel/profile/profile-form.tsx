@@ -4,6 +4,7 @@ import { useActionState } from "react";
 
 import { ROLE_FAMILIES, ZONES } from "@/lib/job-facets";
 
+import { Fold } from "../fold";
 import { Field, FormMessage, SubmitButton } from "../form-controls";
 import { updateProfile } from "./actions";
 import type { Profile } from "./profile";
@@ -83,14 +84,11 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         </label>
       </section>
 
-      <section className="card grid gap-6">
-        <div>
-          <h2 className="heading">Tus datos para las solicitudes</h2>
-          <p className="note mt-1">
-            Se guardan en tu cuenta para copiarlos al rellenar un formulario. No escribas aquí tu
-            DNI ni datos bancarios.
-          </p>
-        </div>
+      <Fold title="Tus datos" status={profile.fullName ? undefined : "Sin rellenar"}>
+        <p className="note">
+          Se guardan en tu cuenta para copiarlos al rellenar un formulario. No escribas aquí tu
+          DNI ni datos bancarios.
+        </p>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Nombre y apellidos" name="fullName" autoComplete="name" defaultValue={profile.fullName} />
           <Field label="Titular profesional" name="headline" defaultValue={profile.headline} />
@@ -104,7 +102,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           <Field label="Preaviso" name="noticePeriod" defaultValue={profile.noticePeriod} />
           <Field label="Permiso de trabajo" name="workPermit" defaultValue={profile.workPermit} />
         </div>
-      </section>
+      </Fold>
 
       <div className="flex flex-wrap items-center gap-4">
         <SubmitButton>Guardar perfil</SubmitButton>

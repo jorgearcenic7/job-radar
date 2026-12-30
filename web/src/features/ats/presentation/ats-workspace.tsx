@@ -14,8 +14,8 @@ import { useCvInput } from "./use-cv-input";
 
 const progressLabels = {
   analysis: "Comparando el CV con la oferta…",
-  semantic: "Revisando evidencias con e5…",
-  advanced: "Revisando evidencias con Qwen…",
+  semantic: "Buscando más evidencias con IA…",
+  advanced: "Buscando más evidencias con Ollama…",
 };
 
 export function AtsWorkspace({ offer, offerNotice, cvOwner }: {
@@ -111,7 +111,7 @@ export function AtsWorkspace({ offer, offerNotice, cvOwner }: {
                 <span className="min-w-0">
                   <strong className="block">{cv.fileName ?? "Elegir archivo"}</strong>
                   <span className="ats-description" id="ats-file-hint">
-                    PDF, DOCX o TXT · Hasta {formatMegabytes(importLimits.maxFileBytes)}
+                    PDF, DOCX o TXT de hasta {formatMegabytes(importLimits.maxFileBytes)}
                   </span>
                 </span>
               </label>
@@ -209,8 +209,8 @@ export function AtsWorkspace({ offer, offerNotice, cvOwner }: {
                 onChange={(event) => void ats.toggleOllama(event.target.checked)}
               />
               <span>
-                <strong className="block">Revisión avanzada con Qwen</strong>
-                <span className="ats-description" id="ats-ollama-hint">Opcional · Envía fragmentos del CV a Ollama en este equipo.</span>
+                <strong className="block">Revisión avanzada con Ollama</strong>
+                <span className="ats-description" id="ats-ollama-hint">Opcional. Envía fragmentos del CV a Ollama en este equipo.</span>
               </span>
             </label>
             {ats.ollama === "checking" && <p className="ats-description" role="status">Comprobando Ollama…</p>}
@@ -231,7 +231,7 @@ export function AtsWorkspace({ offer, offerNotice, cvOwner }: {
               <p role="status">{progressLabels[ats.phase]}</p>
               {ats.phase === "semantic" && ats.download && ats.download.total > 0 && (
                 <div className="mt-2">
-                  <progress aria-label="Descarga del modelo e5" max={ats.download.total} value={ats.download.loaded} className="ats-meter" />
+                  <progress aria-label="Descarga del modelo de IA" max={ats.download.total} value={ats.download.loaded} className="ats-meter" />
                   <p className="ats-description">
                     {formatMegabytes(ats.download.loaded)} de {formatMegabytes(ats.download.total)}
                   </p>

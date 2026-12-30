@@ -115,6 +115,28 @@ la capa components para que una utilidad de Tailwind pueda ajustarlas.
     }
   }
 
+  .fold > summary {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 12px;
+    margin: -10px 0;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .fold > summary > svg {
+    color: var(--color-muted);
+  }
+
+  .fold[open] > summary > svg {
+    transform: rotate(180deg);
+  }
+
   /* Acciones: una principal por zona; las demás, secundarias o de texto. */
   .btn {
     display: inline-flex;

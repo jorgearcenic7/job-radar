@@ -80,7 +80,7 @@ test("analiza un CV sin sesión y sin enviarlo", async ({ page, isMobile }) => {
   });
   await page.goto("/ats?source=prueba&job=1");
   // Ollama solo existe en un ordenador.
-  await expect(page.getByLabel("Revisión avanzada con Qwen")).toBeVisible({ visible: !isMobile });
+  await expect(page.getByLabel("Revisión avanzada con Ollama")).toBeVisible({ visible: !isMobile });
   await page.getByLabel("O pega el texto del CV").fill(
     "EXPERIENCIA\nData Engineer en Empresa Ficticia (2023 – actualidad)\n- Pipelines en Python y SQL.",
   );
