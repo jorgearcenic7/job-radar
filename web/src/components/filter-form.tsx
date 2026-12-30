@@ -59,9 +59,14 @@ export function FilterForm({ filters, companies, countries, hasFacets }: FilterF
     "": "Todo el mundo",
   };
   const place = placeValue(current);
-  const [showMore, setShowMore] = useState(
-    Boolean(current.family || current.company || !(place in places)),
-  );
+  const [showMore, setShowMore] = useState(false);
+  const active = [
+    current.reachable,
+    current.selected,
+    current.family,
+    current.company,
+    !(place in places),
+  ].filter(Boolean).length;
 
   return (
     <Form action="/" onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)] gap-3" aria-busy={searching}>
@@ -80,7 +85,12 @@ export function FilterForm({ filters, companies, countries, hasFacets }: FilterF
             className="input pl-10"
           />
         </label>
-        <button className="btn btn-primary">{searching ? "Buscando…" : "Buscar"}</button>
+        {/* En el móvil busca la tecla del teclado: el sitio es para «Filtros». */}
+        <button className="btn btn-primary max-sm:sr-only">{searching ? "Buscando…" : "Buscar"}</button>
+        <button type="button" className="btn" aria-expanded={showMore} aria-controls="more-filters" onClick={() => setShowMore(!showMore)}>
+          <FilterIcon />
+          Filtros{active > 0 && ` (${active})`}
+        </button>
       </div>
 
       <fieldset className="-mx-5 flex min-w-0 gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
@@ -93,24 +103,19 @@ export function FilterForm({ filters, companies, countries, hasFacets }: FilterF
         ))}
       </fieldset>
 
-      <div className="-mx-5 flex items-center gap-2 overflow-x-auto px-5 sm:mx-0 sm:px-0">
-        <button type="button" className="chip" aria-expanded={showMore} aria-controls="more-filters" onClick={() => setShowMore(!showMore)}>
-          <FilterIcon />
-          Filtros
-        </button>
-        {hasFacets && (
+      <div id="more-filters" hidden={!showMore} className="card gap-4 sm:grid-cols-3 [&:not([hidden])]:grid">
+        <div className="flex flex-wrap gap-2 sm:col-span-3">
+          {hasFacets && (
+            <label className="chip">
+              <input type="checkbox" name="reachable" value="1" checked={current.reachable} onChange={(event) => change({ reachable: event.target.checked })} />
+              Hasta {REACHABLE_YEARS} años de experiencia
+            </label>
+          )}
           <label className="chip">
-            <input type="checkbox" name="reachable" value="1" checked={current.reachable} onChange={(event) => change({ reachable: event.target.checked })} />
-            Hasta {REACHABLE_YEARS} años
+            <input type="checkbox" name="selected" value="1" checked={current.selected} onChange={(event) => change({ selected: event.target.checked })} />
+            Solo las que encajan
           </label>
-        )}
-        <label className="chip">
-          <input type="checkbox" name="selected" value="1" checked={current.selected} onChange={(event) => change({ selected: event.target.checked })} />
-          Solo coincidencias
-        </label>
-      </div>
-
-      <div id="more-filters" hidden={!showMore} className="gap-3 sm:grid-cols-3 [&:not([hidden])]:grid">
+        </div>
         {hasFacets && (
           <label className="field">
             Tipo de puesto

@@ -204,7 +204,7 @@ export function AtsResults(props: {
   offerHadNavigation: boolean;
 }) {
   return (
-    <section className="card ats-card ats-results" aria-labelledby="ats-result-title">
+    <section className={`card ats-card ats-results ${props.analysis ? "" : "max-[959px]:hidden"}`} aria-labelledby="ats-result-title">
       {props.analysis ? <AnalysisReport {...props} analysis={props.analysis} /> : (
         <div className="ats-results-empty">
           <div className="ats-empty-symbol" aria-hidden="true"><span /><span /><span /></div>

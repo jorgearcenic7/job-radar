@@ -165,23 +165,14 @@ test("parseFilters distingue zonas de países y descarta valores ajenos", () => 
 test("jobFilterCondition numera solo los filtros activos", () => {
   const none = jobFilterCondition(
     { ...DEFAULT_FILTERS, country: "" },
-    { firstParam: 2, withFacets: true },
+    { firstParam: 2 },
   );
   assert.deepEqual(none, { sql: "TRUE", params: [] });
 
   const { sql, params } = jobFilterCondition(
     { ...DEFAULT_FILTERS, q: "data", country: "", zone: "remote", reachable: true },
-    { firstParam: 5, withFacets: true },
+    { firstParam: 5 },
   );
   assert.deepEqual(params, ["data", "remote", 3]);
   assert.match(sql, /\$5::text[\s\S]*\$6 = ANY\(zones\)[\s\S]*<= \$7/);
-});
-
-test("jobFilterCondition no usa columnas que aún no existen", () => {
-  const { sql, params } = jobFilterCondition(
-    { ...DEFAULT_FILTERS, zone: "madrid", family: "ai_ml", reachable: true },
-    { firstParam: 1, withFacets: false },
-  );
-  assert.deepEqual(params, ["Spain"]);
-  assert.doesNotMatch(sql, /zones|role_family|min_years/);
 });

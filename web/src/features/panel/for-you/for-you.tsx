@@ -104,6 +104,7 @@ type Decision = { candidate: Candidate; verdict: Exclude<Verdict, null> };
 function useDecisions(fits: ReadonlyMap<string, Fit | null>) {
   const [decided, addDecided] = useOptimistic<string[], string>([], (list, name) => [...list, name]);
   const [last, setLast] = useState<Decision>();
+  const [hiddenCompany, setHiddenCompany] = useState<string>();
   const [failed, setFailed] = useState(false);
   const [, startTransition] = useTransition();
 
@@ -111,6 +112,7 @@ function useDecisions(fits: ReadonlyMap<string, Fit | null>) {
     startTransition(async () => {
       if (verdict) addDecided(offerIdentity(candidate));
       setLast(verdict ? { candidate, verdict } : undefined);
+      setHiddenCompany(undefined);
       setFailed(false);
       const fit = fits.get(candidateKey(candidate));
       // Solo el porcentaje que se ha enseñado.
@@ -129,6 +131,7 @@ function useDecisions(fits: ReadonlyMap<string, Fit | null>) {
       setFailed(false);
       try {
         await excludeCompany(company);
+        setHiddenCompany(company);
       } catch {
         setFailed(true);
       }
@@ -136,6 +139,7 @@ function useDecisions(fits: ReadonlyMap<string, Fit | null>) {
 
   return {
     last,
+    hiddenCompany,
     failed,
     hideCompany,
     isDecided: (candidate: Candidate) => decided.includes(offerIdentity(candidate)),
@@ -153,7 +157,7 @@ export function ForYou({ userId, candidates, targets, ratings, children }: {
   children?: ReactNode;
 }) {
   const { cv, settling, failed, fits, canSuggest, ai, suggest, ...ranking } = useRanking(userId, candidates, targets);
-  const { last, isDecided, rate, undo, hideCompany, failed: rateFailed } = useDecisions(fits);
+  const { last, hiddenCompany, isDecided, rate, undo, hideCompany, failed: rateFailed } = useDecisions(fits);
   const ranked = ranking.ranked.filter((candidate) => !isDecided(candidate));
   const suggested = ranking.suggested.filter((candidate) => !isDecided(candidate));
   const fresh = ranked.filter(({ isNew }) => isNew).slice(0, MAX_FRESH);
@@ -233,6 +237,11 @@ export function ForYou({ userId, candidates, targets, ratings, children }: {
       <div role="status" className="sticky bottom-20 z-20 justify-self-center md:bottom-4">
         {rateFailed ? (
           <p className="toast">No se pudo guardar. Vuelve a intentarlo.</p>
+        ) : hiddenCompany ? (
+          <p className="toast">
+            <span className="truncate">Ya no verás ofertas de {hiddenCompany}</span>
+            <Link href="/panel/perfil" className="toast-action">Cambiar en Perfil</Link>
+          </p>
         ) : last && (
           <p className="toast">
             <span className="truncate">

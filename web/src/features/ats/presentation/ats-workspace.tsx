@@ -39,6 +39,14 @@ export function AtsWorkspace({ offer, offerNotice, cvOwner }: {
   const [submitted, setSubmitted] = useState(false);
   const cvField = useRef<HTMLTextAreaElement>(null);
   const offerField = useRef<HTMLTextAreaElement>(null);
+  const results = useRef<HTMLDivElement>(null);
+  const analyzed = ats.analysis !== undefined;
+  useEffect(() => {
+    // En una columna el resultado queda debajo del formulario, fuera de la vista.
+    if (analyzed && results.current && results.current.getBoundingClientRect().top > window.innerHeight / 2) {
+      results.current.scrollIntoView({ block: "start" });
+    }
+  }, [analyzed]);
   const missing = missingInputs(cv.text, offerText);
   const cvError = submitted && (missing.includes("cv") || cv.blocked);
   const offerError = submitted && missing.includes("offer");
@@ -216,7 +224,7 @@ export function AtsWorkspace({ offer, offerNotice, cvOwner }: {
         </div>
       </form>
 
-      <div className="min-w-0">
+      <div ref={results} className="min-w-0 scroll-mt-20">
         {ats.phase && (
           <div className="notice ats-status mb-3">
             <div className="min-w-0 flex-1">

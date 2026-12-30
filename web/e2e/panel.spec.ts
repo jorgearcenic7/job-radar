@@ -10,11 +10,15 @@ Data Engineer en Empresa Ficticia (2023 – actualidad)
 
 const section = (page: Page, name: string) => page.locator("section", { has: page.getByRole("heading", { name }) });
 
-/** El panel admite dos cuentas: sin esto, un reintento no podría crear la suya. */
+/**
+ * El panel admite dos cuentas y limita los intentos de acceso: sin esto, un
+ * reintento no podría crear la suya y agotaría los intentos de la prueba siguiente.
+ */
 test.beforeEach(async () => {
   const client = new Client({ connectionString: databaseUrl });
   await client.connect();
   await client.query("DELETE FROM personal.users");
+  await client.query("DELETE FROM personal.login_attempts");
   await client.end();
 });
 
@@ -70,6 +74,7 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
 
     await page.getByRole("button", { name: "No me interesa Software Engineer en Costa Norte" }).click();
     await page.getByRole("button", { name: "No ver más ofertas de Costa Norte" }).click();
+    await expect(page.getByText("Ya no verás ofertas de Costa Norte")).toBeVisible();
     await page.goto("/panel/perfil");
     await expect(page.getByLabel(/Lo que no quieres ver/)).toHaveValue("Orbital\nCosta Norte");
     await page.getByLabel(/Lo que no quieres ver/).fill("Orbital");

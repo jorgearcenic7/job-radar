@@ -97,12 +97,11 @@ export type SqlCondition = { sql: string; params: unknown[] };
 
 /**
  * Condición SQL de los filtros, con parámetros numerados desde `firstParam`.
- * Solo añade los filtros activos. `withFacets` es false mientras la migración
- * 007 no se ha aplicado: sus columnas aún no existen.
+ * Solo añade los filtros activos.
  */
 export function jobFilterCondition(
   filters: JobFilters,
-  { firstParam, withFacets }: { firstParam: number; withFacets: boolean },
+  { firstParam }: { firstParam: number },
 ): SqlCondition {
   const params: unknown[] = [];
   const conditions = ["TRUE"];
@@ -118,16 +117,13 @@ export function jobFilterCondition(
   if (filters.country) add((p) => `${p} = ANY(countries)`, filters.country);
   if (filters.selected) conditions.push("selected");
 
-  if (withFacets) {
-    if (filters.zone) add((p) => `${p} = ANY(zones)`, filters.zone);
-    if (filters.family) add((p) => `role_family = ${p}`, filters.family);
-    if (filters.reachable) {
-      add(
-        (p) =>
-          `level IS DISTINCT FROM 'senior' AND COALESCE(min_years, 0) <= ${p}`,
-        REACHABLE_YEARS,
-      );
-    }
+  if (filters.zone) add((p) => `${p} = ANY(zones)`, filters.zone);
+  if (filters.family) add((p) => `role_family = ${p}`, filters.family);
+  if (filters.reachable) {
+    add(
+      (p) => `level IS DISTINCT FROM 'senior' AND COALESCE(min_years, 0) <= ${p}`,
+      REACHABLE_YEARS,
+    );
   }
 
   return { sql: conditions.join("\n  AND "), params };
