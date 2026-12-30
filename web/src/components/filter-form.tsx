@@ -72,7 +72,7 @@ export function FilterForm({ filters, companies, countries, hasFacets }: FilterF
     <Form action="/" onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)] gap-3" aria-busy={searching}>
       <div className="flex gap-2">
         <label className="relative min-w-0 flex-1">
-          <span className="sr-only">Buscar por puesto</span>
+          <span className="sr-only">Buscar por puesto, empresa o ciudad</span>
           <SearchIcon className="pointer-events-none absolute top-3 left-3 h-5 w-5 text-slate-400" />
           <input
             ref={query}
@@ -81,7 +81,7 @@ export function FilterForm({ filters, companies, countries, hasFacets }: FilterF
             type="search"
             enterKeyHint="search"
             defaultValue={filters.q}
-            placeholder="Buscar un puesto"
+            placeholder="Puesto, empresa o ciudad"
             className="input pl-10"
           />
         </label>

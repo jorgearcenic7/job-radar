@@ -5,6 +5,7 @@ import {
   type RoleFamily,
   type Zone,
 } from "./job-facets.ts";
+import { SEARCHED_TEXT, searchPatterns } from "./text-search.ts";
 
 export const DEFAULT_COUNTRY = "Spain";
 export const PAGE_SIZE = 20;
@@ -110,8 +111,8 @@ export function jobFilterCondition(
     params.push(value);
   };
 
-  if (filters.q) {
-    add((p) => `strpos(lower(title), lower(${p}::text)) > 0`, filters.q);
+  for (const pattern of searchPatterns(filters.q)) {
+    add((p) => `${SEARCHED_TEXT} ~ ${p}`, pattern);
   }
   if (filters.company) add((p) => `company = ${p}`, filters.company);
   if (filters.country) add((p) => `${p} = ANY(countries)`, filters.country);

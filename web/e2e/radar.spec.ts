@@ -17,7 +17,7 @@ test("filtra al tocar y vuelve atrás", async ({ page }) => {
   await page.getByRole("button", { name: "Filtros" }).click();
   await page.getByLabel(/Hasta 3 años/).click();
   await expect(offers(page)).toHaveCount(3);
-  await page.getByRole("searchbox", { name: "Buscar por puesto" }).fill("software");
+  await page.getByRole("searchbox", { name: /Buscar por puesto/ }).fill("ingeniero software gijon");
   await page.keyboard.press("Enter");
   await expect(offers(page)).toHaveText(["Software Engineer"]);
   await expect(page.getByRole("button", { name: "Filtros (1)" })).toBeVisible();

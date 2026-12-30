@@ -174,5 +174,5 @@ test("jobFilterCondition numera solo los filtros activos", () => {
     { firstParam: 5 },
   );
   assert.deepEqual(params, ["data", "remote", 3]);
-  assert.match(sql, /\$5::text[\s\S]*\$6 = ANY\(zones\)[\s\S]*<= \$7/);
+  assert.match(sql, /~ \$5[\s\S]*\$6 = ANY\(zones\)[\s\S]*<= \$7/);
 });
