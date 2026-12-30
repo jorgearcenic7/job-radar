@@ -1035,8 +1035,8 @@ class NewCompanyConfigurationTests(unittest.TestCase):
                 self.assertEqual(registry.ASHBY_COMPANIES[company], slug)
 
         self.assertEqual(
-            len(registry.CONNECTORS),
-            99 + len(greenhouse_companies) + len(ashby_companies),
+            len(registry.COMPANY_CONNECTORS),
+            98 + len(greenhouse_companies) + len(ashby_companies),
         )
 
     def test_verified_public_career_boards_are_registered_once(self):
@@ -1134,17 +1134,35 @@ class NewCompanyConfigurationTests(unittest.TestCase):
 
         self.assertEqual(
             registry.OPTIONAL_COMPANIES,
-            {"Mastercard", "BBVA", "Santander", "AVEVA", "PayPal", "Mambu"},
+            {
+                "Mastercard",
+                "BBVA",
+                "Santander",
+                "Amadeus",
+                "AVEVA",
+                "PayPal",
+            },
         )
-        self.assertTrue(connectors["Amadeus"].required)
-        self.assertTrue(connectors["Mambu"].catch_all)
         self.assertEqual(
             [
                 connector.company
-                for connector in registry.CONNECTORS
+                for connector in registry.COMPANY_CONNECTORS
                 if not connector.required
             ],
-            ["Mastercard", "BBVA", "Santander", "AVEVA", "PayPal", "Mambu"],
+            [
+                "Mastercard",
+                "BBVA",
+                "Santander",
+                "Amadeus",
+                "AVEVA",
+                "PayPal",
+            ],
+        )
+
+    def test_mambu_is_retired_after_its_portal_disappeared(self):
+        self.assertNotIn(
+            "Mambu",
+            {connector.company for connector in registry.CONNECTORS},
         )
 
     def test_requested_companies_are_configured(self):
@@ -1221,6 +1239,41 @@ class RecruiteeTests(unittest.TestCase):
         self.assertEqual(jobs[0].experience_text, "2 years of experience")
 
 
+class RichTextTests(unittest.TestCase):
+    def test_keeps_headings_paragraphs_and_lists(self):
+        self.assertEqual(
+            common.rich_text(
+                "<h2>Sobre <b>el equipo</b></h2><p>Hacemos&nbsp;pagos.<br>"
+                "En Madrid.</p><ul><li><p>Python</p></li><li> SQL </li>"
+                "<li></li></ul><div>Gracias</div>"
+            ),
+            "Sobre el equipo\nHacemos pagos.\nEn Madrid.\n- Python\n- SQL\n"
+            "Gracias",
+        )
+
+    def test_reads_escaped_html_and_skips_code(self):
+        self.assertEqual(
+            common.rich_text(
+                "&lt;p&gt;Uno&lt;/p&gt;",
+                None,
+                "<style>p{}</style><script>x()</script>Dos",
+            ),
+            "Uno\nDos",
+        )
+
+    def test_structure_does_not_change_salary_or_experience(self):
+        html = (
+            "<ul><li>Salary: €50,000</li><li>25 days off</li>"
+            "<li>3+ years of experience with SQL</li></ul>"
+        )
+        structured = common.text_fields(common.rich_text(html))
+        flat = common.text_fields(common.plain_text(html))
+
+        self.assertIn("50,000", flat["salary_text"])
+        for field in ("salary_text", "experience_text"):
+            self.assertEqual(structured[field], flat[field])
+
+
 class PersonioTests(unittest.TestCase):
     @patch("job_radar.connectors.ats.fetch_text")
     def test_xml_mapping(self, fetch_text):
@@ -1249,7 +1302,7 @@ class PersonioTests(unittest.TestCase):
             jobs[0].url,
             "https://talento.jobs.personio.com/job/2707763",
         )
-        self.assertEqual(jobs[0].description, "SQL")
+        self.assertEqual(jobs[0].description, "Tareas\nSQL")
         self.assertEqual(
             jobs[0].salary_text,
             "24000.00 – 30000.00 EUR / yearly",
@@ -2004,41 +2057,6 @@ class ThetaRayTests(unittest.TestCase):
                 url="https://comeet.example/4",
             ),
         ])
-
-
-class MambuTests(unittest.TestCase):
-    @patch("job_radar.connectors.custom.fetch_text")
-    def test_listing_and_detail_pages(self, fetch_text):
-        pages = {
-            "search": (
-                '<a href="/jobs/12/data-engineer/job">x</a>'
-                '<a href="/jobs/12/data-engineer/job?x">x</a>'
-                "<a href='/jobs/7/ops/job'>y</a>"
-            ),
-            "/jobs/12/": (
-                "<h1>Data <b>Engineer</b></h1>"
-                "<div>Job Locations ES-Madrid Posted Date 1 day ago</div>"
-            ),
-            "/jobs/7/": "<html>no title</html>",
-        }
-        fetch_text.side_effect = lambda url, **_kwargs: next(
-            body for key, body in pages.items() if key in url
-        )
-
-        jobs = custom.fetch_mambu()
-
-        url = "https://careers-mambu.icims.com/jobs/12/job?in_iframe=1"
-        self.assertEqual(jobs, [make_job(
-            source="icims:mambu",
-            source_job_id="12",
-            company="Mambu",
-            title="Data Engineer",
-            location="ES-Madrid",
-            url=url,
-            description=(
-                "Data Engineer Job Locations ES-Madrid Posted Date 1 day ago"
-            ),
-        )])
 
 
 if __name__ == "__main__":

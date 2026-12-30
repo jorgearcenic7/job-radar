@@ -14,7 +14,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
   return (
     <button
       type="button"
-      className="panel-quiet shrink-0 px-2"
+      className="btn-quiet shrink-0 px-2"
       aria-label={`Copiar ${label}`}
       onClick={() => navigator.clipboard.writeText(value).then(() => setResult("copied"), () => setResult("failed"))}
     >
