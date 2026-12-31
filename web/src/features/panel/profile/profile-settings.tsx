@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 
 import { AccountSection } from "../account/account-section";
 import { CvSection } from "../cv/cv-section";
-import { loadCv, type StoredCv } from "../cv/cv-store";
+import { activeCv, type CvLibrary } from "../cv/cv-library";
+import { loadLibrary } from "../cv/cv-store";
 import { MailSection } from "../mail/mail-section";
 import type { MailConnection } from "../mail/repository";
 import { AnswersSection } from "./answers-section";
@@ -25,9 +26,9 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 export function ProfileSettings({ user, profile, answers, connection, siteUrl }: Props) {
   const [tab, setTab] = useState<Tab>("busqueda");
   // undefined mientras se lee el almacenamiento del navegador.
-  const [cv, setCv] = useState<StoredCv | null | undefined>();
+  const [library, setLibrary] = useState<CvLibrary>();
   useEffect(() => {
-    void loadCv(user.id).then(setCv);
+    void loadLibrary(user.id).then(setLibrary);
   }, [user.id]);
 
   const { targetTitles, targetFamilies } = profile;
@@ -37,7 +38,7 @@ export function ProfileSettings({ user, profile, answers, connection, siteUrl }:
   // `missing` marca lo que hace falta para que las recomendaciones funcionen.
   const tabs: { id: Tab; label: string; status: string; missing?: boolean }[] = [
     { id: "busqueda", label: "Qué buscas", status: search || "Sin rellenar", missing: !search },
-    { id: "cv", label: "CV", status: cv === undefined ? "" : cv ? "Guardado" : "Sin añadir", missing: cv === null },
+    { id: "cv", label: "CV", status: !library ? "" : library.cvs.length > 0 ? plural(library.cvs.length, "guardado", "guardados") : "Sin añadir", missing: library?.cvs.length === 0 },
     { id: "datos", label: "Tus datos", status: profile.fullName ? "Rellenados" : "Sin rellenar" },
     { id: "respuestas", label: "Respuestas", status: answers.length > 0 ? plural(answers.length, "guardada", "guardadas") : "Ninguna" },
     { id: "gmail", label: "Gmail", status: connection?.lastUsedAt ? "Conectado" : "Sin conectar" },
@@ -59,11 +60,11 @@ export function ProfileSettings({ user, profile, answers, connection, siteUrl }:
       <div className="min-w-0">
         <ProfileForm
           profile={profile}
-          cvText={cv?.text}
+          cvText={library && activeCv(library)?.text}
           section={tab === "busqueda" || tab === "datos" ? tab : undefined}
           onInvalid={() => setTab("datos")}
         />
-        <div hidden={tab !== "cv"}><CvSection userId={user.id} stored={cv} onChange={setCv} /></div>
+        <div hidden={tab !== "cv"}><CvSection userId={user.id} library={library} onChange={setLibrary} /></div>
         <div hidden={tab !== "respuestas"}><AnswersSection answers={answers} /></div>
         <div hidden={tab !== "gmail"}><MailSection connection={connection} siteUrl={siteUrl} /></div>
         <div hidden={tab !== "cuenta"}><AccountSection userId={user.id} username={user.username} /></div>
