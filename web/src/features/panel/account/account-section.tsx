@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useActionState, useRef } from "react";
 
 import { removeCv } from "../cv/cv-store";
-import { Fold } from "../fold";
 import { Field, FormMessage, SubmitButton } from "../form-controls";
+import { Setting, SettingsHeader } from "../setting";
 import type { FormState } from "../profile/actions";
 import { changePassword, deleteAccount } from "./actions";
 
@@ -13,25 +13,29 @@ export function AccountSection({ userId, username }: { userId: string; username:
   const [state, action] = useActionState(changePassword, null);
 
   return (
-    <Fold title="Tu cuenta">
+    <section className="card">
+      <SettingsHeader title="Cuenta">Has entrado como {username}.</SettingsHeader>
+      <Setting title="Contraseña" hint="Al menos 12 caracteres.">
       <form action={action} className="grid gap-4">
         {/* El gestor de contraseñas necesita saber de qué usuario es. */}
         <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Contraseña actual" name="password" type="password" autoComplete="current-password" required />
-          <Field label="Contraseña nueva" name="newPassword" type="password" autoComplete="new-password" minLength={12} hint="Al menos 12 caracteres." required />
+          <Field label="Contraseña nueva" name="newPassword" type="password" autoComplete="new-password" minLength={12} required />
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <SubmitButton>Cambiar contraseña</SubmitButton>
           {state && <FormMessage ok={state.ok}>{state.message}</FormMessage>}
         </div>
       </form>
-
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-slate-200 pt-5">
+      </Setting>
+      <Setting title="Tus datos" hint="Todo lo que guarda tu cuenta, en un archivo.">
         <a href="/panel/datos" download className="btn">Descargar mis datos</a>
+      </Setting>
+      <Setting title="Borrar la cuenta" hint="No se puede deshacer.">
         <DeleteAccount userId={userId} />
-      </div>
-    </Fold>
+      </Setting>
+    </section>
   );
 }
 
@@ -50,7 +54,7 @@ function DeleteAccount({ userId }: { userId: string }) {
 
   return (
     <>
-      <button type="button" className="btn-quiet" onClick={() => dialog.current?.showModal()}>
+      <button type="button" className="btn btn-danger" onClick={() => dialog.current?.showModal()}>
         Borrar mi cuenta
       </button>
       <dialog ref={dialog} aria-labelledby="delete-account" className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl p-6 backdrop:bg-slate-950/50">

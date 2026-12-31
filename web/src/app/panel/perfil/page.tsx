@@ -1,11 +1,10 @@
-import { AccountSection } from "@/features/panel/account/account-section";
 import { requireUser } from "@/features/panel/auth/session";
-import { CvSection } from "@/features/panel/cv/cv-section";
-import { MailSection } from "@/features/panel/mail/mail-section";
 import { getMailConnection } from "@/features/panel/mail/repository";
-import { AnswersSection } from "@/features/panel/profile/answers-section";
-import { ProfileForm } from "@/features/panel/profile/profile-form";
+import { ProfileSettings } from "@/features/panel/profile/profile-settings";
 import { getAnswers, getProfile } from "@/features/panel/profile/repository";
+
+/** La pone Vercel. Cada despliegue tiene además su propia dirección, que no sirve para el correo. */
+const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
 export default async function ProfilePage() {
   const user = await requireUser();
@@ -18,11 +17,13 @@ export default async function ProfilePage() {
   return (
     <main className="page grid grid-cols-[minmax(0,1fr)] gap-6">
       <h1 className="page-title">Tu perfil</h1>
-      <ProfileForm profile={profile} />
-      <CvSection userId={user.id} />
-      <AnswersSection answers={answers} />
-      <MailSection connection={connection} />
-      <AccountSection userId={user.id} username={user.username} />
+      <ProfileSettings
+        user={{ id: user.id, username: user.username }}
+        profile={profile}
+        answers={answers}
+        connection={connection}
+        siteUrl={productionHost && `https://${productionHost}`}
+      />
     </main>
   );
 }

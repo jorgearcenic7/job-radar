@@ -329,7 +329,7 @@ Perfil. Si olvida la contraseña, borra la cuenta con
 
 ### Conectar el correo de una cuenta
 
-Cada persona lo hace desde su perfil, en «Avisos en Gmail»: copia el
+Cada persona lo hace desde su perfil, en «Gmail»: copia el
 código, lo pega en un proyecto de Apps Script y ejecuta `activar` una vez. La
 primera ejecución importa 120 días; después revisa los tres últimos cada hora.
 
