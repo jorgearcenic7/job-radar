@@ -38,23 +38,32 @@ test("sin sesión no se entra en el panel", async ({ page, request }) => {
   expect((await request.post("/panel/correo", { data: {} })).status()).toBe(401);
 });
 
+const openSection = (page: Page, name: string) =>
+  page.getByRole("navigation", { name: "Apartados del perfil" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
+
 test("del perfil a la candidatura, y del correo al tablero", async ({ page, request }, info) => {
   const username = `prueba-${info.project.name === "móvil" ? "movil" : "ordenador"}`;
   const password = `${crypto.randomUUID()}-prueba`;
   await signUp(page, username, password);
 
   await test.step("perfil y CV", async () => {
-    await page.getByLabel("Puestos, uno por línea").fill("Data Engineer\nSoftware Engineer");
+    const titles = page.getByRole("textbox", { name: "Puestos" });
+    await titles.fill("Data Engineer");
+    await titles.press("Enter");
+    // Sin pulsar Intro también se guarda.
+    await titles.fill("Software Engineer");
     for (const zone of ["Madrid", "Asturias", "Remoto desde España"]) {
       await page.getByLabel(zone, { exact: true }).check();
     }
-    await page.getByLabel(/Máximo de años/).fill("3");
-    await page.getByLabel(/Lo que no quieres ver/).fill("Orbital");
-    await page.getByRole("button", { name: "Guardar perfil" }).click();
+    await page.getByRole("combobox", { name: "Experiencia que piden" }).selectOption("3");
+    await page.getByRole("textbox", { name: "No quiero ver" }).fill("Orbital");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText("Perfil guardado.")).toBeVisible();
 
-    await page.getByLabel("O pega aquí el texto").fill(CV);
-    await page.getByRole("button", { name: "Guardar en este navegador" }).click();
+    await openSection(page, "CV");
+    await page.getByRole("button", { name: "Prefiero pegar el texto" }).click();
+    await page.getByLabel("Pega aquí el texto").fill(CV);
+    await page.getByRole("button", { name: "Guardar CV" }).click();
     await expect(page.getByText("CV pegado como texto")).toBeVisible();
   });
 
@@ -76,9 +85,9 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
     await page.getByRole("button", { name: "No ver más ofertas de Costa Norte" }).click();
     await expect(page.getByText("Ya no verás ofertas de Costa Norte")).toBeVisible();
     await page.goto("/panel/perfil");
-    await expect(page.getByLabel(/Lo que no quieres ver/)).toHaveValue("Orbital\nCosta Norte");
-    await page.getByLabel(/Lo que no quieres ver/).fill("Orbital");
-    await page.getByRole("button", { name: "Guardar perfil" }).click();
+    await page.getByRole("button", { name: "Quitar Costa Norte" }).click();
+    await expect(page.getByRole("button", { name: "Quitar Orbital" })).toBeVisible();
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByText("Perfil guardado.")).toBeVisible();
     await page.goto("/panel");
     await page.getByRole("button", { name: "Volver a mostrarlas" }).click();
@@ -107,7 +116,7 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
   let token: string | undefined;
   await test.step("un correo cambia el estado", async () => {
     await page.goto("/panel/perfil");
-    await page.getByText("Avisos en Gmail").click();
+    await openSection(page, "Gmail");
     await page.getByRole("button", { name: "Conectar Gmail" }).click();
     const script = await page.getByLabel("Código del script").inputValue();
     token = /TOKEN = "(.+)"/.exec(script)?.[1];
@@ -217,7 +226,7 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
   await test.step("cambiar la contraseña, llevarse los datos y borrar la cuenta", async () => {
     const newPassword = `${crypto.randomUUID()}-nueva`;
     await page.goto("/panel/perfil");
-    await page.getByText("Tu cuenta", { exact: true }).click();
+    await openSection(page, "Cuenta");
     await page.getByLabel("Contraseña actual").fill("no es esta");
     await page.getByLabel("Contraseña nueva").fill(newPassword);
     await page.getByRole("button", { name: "Cambiar contraseña" }).click();

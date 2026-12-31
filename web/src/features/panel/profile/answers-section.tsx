@@ -2,8 +2,8 @@
 
 import { useActionState } from "react";
 
-import { Fold } from "../fold";
 import { Field, FormMessage, SubmitButton } from "../form-controls";
+import { SettingsHeader } from "../setting";
 import { createAnswer, removeAnswer } from "./actions";
 import type { SavedAnswer } from "./profile";
 
@@ -11,11 +11,11 @@ export function AnswersSection({ answers }: { answers: SavedAnswer[] }) {
   const [state, action] = useActionState(createAnswer, null);
 
   return (
-    <Fold title="Respuestas guardadas" status={answers.length > 0 ? String(answers.length) : "Ninguna"}>
-      <p className="note">
-        Las preguntas que se repiten en los formularios, como «¿Por qué te interesa este
-        puesto?», ya contestadas por ti.
-      </p>
+    <section className="card grid gap-5">
+      <SettingsHeader title="Respuestas">
+        Contesta una vez las preguntas que se repiten, como «¿Por qué te interesa este puesto?», y
+        cópialas en cada solicitud.
+      </SettingsHeader>
 
       {answers.length > 0 && (
         <ul className="divide-y divide-slate-200">
@@ -36,7 +36,7 @@ export function AnswersSection({ answers }: { answers: SavedAnswer[] }) {
         </ul>
       )}
 
-      <form action={action} className="grid gap-4">
+      <form action={action} className={`grid gap-4 ${answers.length > 0 ? "border-t border-line pt-5" : ""}`}>
         <Field label="Pregunta" name="question" maxLength={200} required />
         <label className="field">
           Tu respuesta
@@ -47,6 +47,6 @@ export function AnswersSection({ answers }: { answers: SavedAnswer[] }) {
           {state && <FormMessage ok={state.ok}>{state.message}</FormMessage>}
         </div>
       </form>
-    </Fold>
+    </section>
   );
 }

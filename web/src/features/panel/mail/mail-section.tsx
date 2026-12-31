@@ -3,15 +3,15 @@
 import { useState, useTransition } from "react";
 
 import { CopyButton } from "../apply/copy-button";
-import { Fold } from "../fold";
 import { FormMessage } from "../form-controls";
+import { Setting, SettingsHeader } from "../setting";
 import { startMailConnection, stopMailConnection } from "./actions";
 import { gmailScript } from "./gmail-script";
 import type { MailConnection } from "./repository";
 
 const dateFormat = new Intl.DateTimeFormat("es", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Madrid" });
 
-export function MailSection({ connection }: { connection: MailConnection | null }) {
+export function MailSection({ connection, siteUrl }: { connection: MailConnection | null; siteUrl?: string }) {
   const [script, setScript] = useState<string>();
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -20,7 +20,7 @@ export function MailSection({ connection }: { connection: MailConnection | null 
     startTransition(async () => {
       try {
         const token = await startMailConnection();
-        setScript(gmailScript({ endpoint: `${window.location.origin}/panel/correo`, token }));
+        setScript(gmailScript({ endpoint: `${siteUrl ?? window.location.origin}/panel/correo`, token }));
         setFailed(false);
       } catch {
         setFailed(true);
@@ -28,13 +28,24 @@ export function MailSection({ connection }: { connection: MailConnection | null 
     });
 
   return (
-    <Fold title="Avisos en Gmail" status={connection?.lastUsedAt ? "Conectado" : "Sin conectar"}>
-      <p className="note">
-        Un script tuyo, dentro de tu cuenta de Google, busca cada hora los correos de tus
-        candidaturas y envía el principio de cada uno a tu panel. Se clasifica al momento y
-        solo se guardan la fecha, el asunto y el resultado. También trae a «Para ti» las
-        ofertas de tus alertas de LinkedIn y te escribe cuando hay otras nuevas en el radar.
-      </p>
+    <section className="card grid gap-5">
+      <SettingsHeader title="Gmail">
+        Un script tuyo, dentro de tu cuenta de Google, revisa tu correo cada hora.
+      </SettingsHeader>
+      <div>
+        <Setting title="Tus candidaturas al día">
+          <p className="text-sm leading-6">Lee las respuestas de las empresas y mueve cada candidatura a su estado.</p>
+        </Setting>
+        <Setting title="Alertas de LinkedIn">
+          <p className="text-sm leading-6">Sus ofertas aparecen en «Para ti», con las demás.</p>
+        </Setting>
+        <Setting title="Aviso de ofertas nuevas">
+          <p className="text-sm leading-6">Te escribe cuando el radar encuentra algo que encaja contigo.</p>
+        </Setting>
+        <Setting title="Qué se guarda">
+          <p className="text-sm leading-6">El principio de cada correo se envía para clasificarlo; solo se guardan la fecha, el asunto y el resultado.</p>
+        </Setting>
+      </div>
 
       {connection && !script && (
         <p className="text-sm">
@@ -82,6 +93,6 @@ export function MailSection({ connection }: { connection: MailConnection | null 
           </button>
         )}
       </div>
-    </Fold>
+    </section>
   );
 }

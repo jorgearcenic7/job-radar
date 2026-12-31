@@ -1,25 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { acceptAttribute } from "@/features/ats/cv-import/index";
 import { useCvInput } from "@/features/ats/presentation/use-cv-input";
 
 import { FormMessage } from "../form-controls";
-import { loadCv, removeCv, saveCv, type StoredCv } from "./cv-store";
+import { SettingsHeader } from "../setting";
+import { removeCv, saveCv, type StoredCv } from "./cv-store";
 
 const dateFormat = new Intl.DateTimeFormat("es", { dateStyle: "long" });
 const ignoreChange = () => undefined;
 
-export function CvSection({ userId }: { userId: string }) {
+export function CvSection({ userId, stored, onChange }: { userId: string; stored: StoredCv | null | undefined; onChange: (cv: StoredCv | null) => void }) {
   const input = useCvInput(ignoreChange);
-  // undefined mientras se lee el almacenamiento del navegador.
-  const [stored, setStored] = useState<StoredCv | null | undefined>();
+  const [pasting, setPasting] = useState(false);
   const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    void loadCv(userId).then(setStored);
-  }, [userId]);
 
   async function store() {
     const cv: StoredCv = {
@@ -29,26 +25,24 @@ export function CvSection({ userId }: { userId: string }) {
     };
     try {
       await saveCv(userId, cv);
-      setStored(cv);
+      onChange(cv);
       setFailed(false);
       input.clear();
+      setPasting(false);
     } catch {
       setFailed(true);
     }
   }
 
   return (
-    <section className="card grid gap-5" aria-labelledby="cv-heading">
-      <div>
-        <h2 id="cv-heading" className="heading">Tu CV</h2>
-        <p className="note mt-1">
-          Se guarda solo en este navegador y no se envía a Job Radar. En otro dispositivo tendrás
-          que añadirlo una vez.
-        </p>
-      </div>
+    <section className="card grid gap-5">
+      <SettingsHeader title="CV">
+        Sirve para calcular cuánto encajas con cada oferta. Se queda en este navegador: no se envía a
+        Job Radar, y en otro dispositivo tendrás que añadirlo también.
+      </SettingsHeader>
 
       {stored && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-3">
           <p className="min-w-0 text-sm">
             <strong className="block break-words">{stored.fileName ?? "CV pegado como texto"}</strong>
             <span className="text-muted">Guardado el {dateFormat.format(new Date(stored.savedAt))}</span>
@@ -56,17 +50,18 @@ export function CvSection({ userId }: { userId: string }) {
           <button
             type="button"
             className="btn-quiet"
-            onClick={() => void removeCv(userId).then(() => setStored(null), () => setFailed(true))}
+            onClick={() => void removeCv(userId).then(() => onChange(null), () => setFailed(true))}
           >
-            Quitar de este navegador
+            Quitar
           </button>
         </div>
       )}
 
       {stored !== undefined && (
         <div className="grid gap-4">
-          <label className="btn relative justify-self-start focus-within:outline-2 focus-within:outline-offset-2">
-            {stored ? "Elegir otro archivo" : "Elegir PDF, DOCX o TXT"}
+          <label className="dropzone">
+            <strong>{stored ? "Cambiar por otro archivo" : "Elige tu CV o arrástralo aquí"}</strong>
+            <span>PDF, DOCX o TXT</span>
             <input
               type="file"
               className="absolute inset-0 cursor-pointer opacity-0 file:cursor-pointer"
@@ -86,15 +81,19 @@ export function CvSection({ userId }: { userId: string }) {
             </div>
           )}
           {input.notice && <FormMessage ok={!input.notice.error}>{input.notice.message}</FormMessage>}
-          <label className="field">
-            {input.text ? "Revisa el texto antes de guardar" : stored ? "O pega un texto nuevo" : "O pega aquí el texto"}
-            <textarea
-              className={`input ${input.text ? "min-h-60" : "min-h-24"}`}
-              value={input.text}
-              onChange={(event) => input.editText(event.target.value)}
-              spellCheck={false}
-            />
-          </label>
+          {input.text || pasting ? (
+            <label className="field">
+              {input.text ? "Revisa el texto antes de guardar" : "Pega aquí el texto"}
+              <textarea
+                className="input min-h-60"
+                value={input.text}
+                onChange={(event) => input.editText(event.target.value)}
+                spellCheck={false}
+              />
+            </label>
+          ) : (
+            <button type="button" className="btn-quiet justify-self-start" onClick={() => setPasting(true)}>Prefiero pegar el texto</button>
+          )}
           {input.text.trim() && (
             <button
               type="button"
@@ -102,7 +101,7 @@ export function CvSection({ userId }: { userId: string }) {
               disabled={input.blocked || Boolean(input.importing)}
               onClick={() => void store()}
             >
-              Guardar en este navegador
+              Guardar CV
             </button>
           )}
         </div>
