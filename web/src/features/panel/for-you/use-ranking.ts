@@ -7,7 +7,8 @@ import {
   isEmbeddingModelReady,
 } from "@/features/ats/review/semantic/browser-embedding-model";
 
-import { loadCv, type StoredCv } from "../cv/cv-store";
+import type { StoredCv } from "../cv/cv-library";
+import { loadCv } from "../cv/cv-store";
 import type { FitRequest, FitResponse } from "./fit-worker";
 import {
   candidateKey,

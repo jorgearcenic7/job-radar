@@ -64,7 +64,17 @@ test("del perfil a la candidatura, y del correo al tablero", async ({ page, requ
     await page.getByRole("button", { name: "Prefiero pegar el texto" }).click();
     await page.getByLabel("Pega aquí el texto").fill(CV);
     await page.getByRole("button", { name: "Guardar CV" }).click();
-    await expect(page.getByText("CV pegado como texto")).toBeVisible();
+    await expect(page.getByRole("radio", { name: /CV pegado como texto/ })).toBeChecked();
+
+    // Un segundo CV pasa a estar en uso, y se puede volver al primero.
+    await page.locator("input[type=file]").setInputFiles({ name: "cv-en.txt", mimeType: "text/plain", buffer: Buffer.from("SKILLS\nPhotoshop") });
+    await page.getByRole("button", { name: "Guardar CV" }).click();
+    await expect(page.getByRole("radio", { name: /cv-en/ })).toBeChecked();
+    await page.getByRole("radio", { name: /CV pegado como texto/ }).click();
+    await expect(page.getByRole("radio", { name: /CV pegado como texto/ })).toBeChecked();
+    await page.reload();
+    await openSection(page, "CV");
+    await expect(page.getByRole("radio", { name: /CV pegado como texto/ })).toBeChecked();
   });
 
   await test.step("ofertas ordenadas y descartar una", async () => {

@@ -1,9 +1,10 @@
+import { activeCv, EMPTY_LIBRARY, toLibrary, type CvLibrary, type LibraryCv, type StoredCv } from "./cv-library.ts";
+
 /*
-CV guardado solo en este navegador (IndexedDB), separado por cuenta. Nunca se
+CV guardados solo en este navegador (IndexedDB), separados por cuenta. Nunca se
 envía al servidor (ADR 0005). En modo privado, o con el almacenamiento
 bloqueado, las lecturas devuelven null y la aplicación pide el CV otra vez.
 */
-export type StoredCv = { text: string; fileName: string | null; savedAt: string };
 
 const DATABASE = "job-radar";
 const STORE = "cv";
@@ -28,19 +29,30 @@ function settled<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
-export async function loadCv(userId: string): Promise<StoredCv | null> {
+export async function loadLibrary(userId: string): Promise<CvLibrary> {
   try {
     const store = await openStore("readonly");
-    return (await settled<StoredCv | undefined>(store.get(userId))) ?? null;
+    return toLibrary(await settled<CvLibrary | StoredCv | undefined>(store.get(userId)));
   } catch {
-    return null;
+    return EMPTY_LIBRARY;
   }
 }
 
-export async function saveCv(userId: string, cv: StoredCv): Promise<void> {
-  await settled((await openStore("readwrite")).put(cv, userId));
+/** El CV en uso. */
+export const loadCv = async (userId: string): Promise<LibraryCv | null> =>
+  activeCv(await loadLibrary(userId));
+
+/** Lee y escribe en la misma transacción: otra pestaña no puede pisar el cambio. */
+export async function updateLibrary(
+  userId: string,
+  change: (library: CvLibrary) => CvLibrary,
+): Promise<CvLibrary> {
+  const store = await openStore("readwrite");
+  const library = change(toLibrary(await settled<CvLibrary | StoredCv | undefined>(store.get(userId))));
+  await settled(store.put(library, userId));
+  return library;
 }
 
-export async function removeCv(userId: string): Promise<void> {
+export async function removeAllCvs(userId: string): Promise<void> {
   await settled((await openStore("readwrite")).delete(userId));
 }
