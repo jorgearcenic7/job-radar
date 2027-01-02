@@ -26,6 +26,15 @@ test("filtra al tocar y vuelve atrás", async ({ page }) => {
   await expect(offers(page)).toHaveCount(4);
 });
 
+test("los filtros muestran la mano al pasar el ratón", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Filtros/ }).click();
+  const cursors = await page
+    .locator(".chip, .chip input, form button, form select")
+    .evaluateAll((items) => items.map((item) => getComputedStyle(item).cursor));
+  expect(new Set(cursors)).toEqual(new Set(["pointer"]));
+});
+
 test("volver de una oferta conserva los filtros", async ({ page }) => {
   await page.goto("/?country=zone:asturias");
   await page.getByRole("link", { name: "Software Engineer" }).click();
