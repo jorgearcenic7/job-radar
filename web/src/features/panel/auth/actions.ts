@@ -8,6 +8,7 @@ import {
   hashPassword,
   isAcceptablePassword,
   MIN_PASSWORD_LENGTH,
+  needsRehash,
   verifyPassword,
 } from "./password";
 import { allowAttempt } from "./rate-limit";
@@ -37,13 +38,22 @@ export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {
     [username],
   );
   const user = rows[0] ?? null;
+  const password = field(form, "password");
   if (
     !(await verifyPassword(
-      field(form, "password"),
+      password,
       user?.password_hash ?? null,
     ))
   ) {
     return { error: "El usuario o la contraseña no son correctos." };
+  }
+
+  if (needsRehash(user.password_hash)) {
+    // Solo si sigue igual: no deshace un cambio de contraseña simultáneo.
+    await panelDb().query(
+      "UPDATE personal.users SET password_hash = $2 WHERE id = $1 AND password_hash = $3",
+      [user.id, await hashPassword(password), user.password_hash],
+    );
   }
 
   await createSession(user.id);
