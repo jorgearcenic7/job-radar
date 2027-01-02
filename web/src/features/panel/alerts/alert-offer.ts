@@ -10,7 +10,7 @@ export type AlertOffer = {
   receivedAt: string;
 };
 
-export const MAX_OFFERS = 100;
+const MAX_OFFERS = 100;
 const MAX_FIELD = 200;
 // Mismo criterio que `_SENIOR` en job_radar/matching/facets.py.
 const SENIOR = /\b(?:senior|sénior|sr|staff|principal|lead|leader|head|manager|director|architect|expert|vp|chief|cto|iv|v|vi)\b/iu;

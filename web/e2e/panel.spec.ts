@@ -38,6 +38,33 @@ test("sin sesión no se entra en el panel", async ({ page, request }) => {
   expect((await request.post("/panel/correo", { data: {} })).status()).toBe(401);
 });
 
+test("una cuenta con el hash anterior entra y se actualiza sola", async ({ page }) => {
+  const client = new Client({ connectionString: databaseUrl });
+  await client.connect();
+  try {
+    await client.query(
+      `WITH account AS (
+        INSERT INTO personal.users (username, password_hash) VALUES ('cuenta-anterior', $1) RETURNING id
+      )
+      INSERT INTO personal.profiles (user_id) SELECT id FROM account`,
+      ["scrypt$AAECAwQFBgcICQoLDA0ODw$E0qfSdq6FX-Nt1ez5pXLN3lP5AV3o5pn8zW9R1y4kek"],
+    );
+    // La segunda vez ya se comprueba contra el hash nuevo.
+    for (let visit = 0; visit < 2; visit += 1) {
+      await page.goto("/panel/acceso");
+      await page.getByLabel("Usuario").fill("cuenta-anterior");
+      await page.getByLabel("Contraseña").fill("correcta caballo batería");
+      await page.getByRole("button", { name: "Entrar" }).click();
+      await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+      const { rows } = await client.query("SELECT password_hash FROM personal.users");
+      expect(rows[0].password_hash).toMatch(/^scrypt3\$/);
+      await page.context().clearCookies();
+    }
+  } finally {
+    await client.end();
+  }
+});
+
 const openSection = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Apartados del perfil" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
 
