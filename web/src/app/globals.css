@@ -39,7 +39,8 @@ la capa components para que una utilidad de Tailwind pueda ajustarlas.
   button,
   select,
   summary,
-  label:has(input[type="checkbox"]) {
+  input:is([type="checkbox"], [type="radio"]),
+  label:has(input:is([type="checkbox"], [type="radio"])) {
     cursor: pointer;
   }
 
