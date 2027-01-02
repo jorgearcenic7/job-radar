@@ -1,7 +1,7 @@
 import { ZONES, isZone } from "../../../lib/job-facets.ts";
 
 /** Una ingesta tarda minutos: esperar evita repartirla en dos avisos. */
-export const SETTLING_MINUTES = 30;
+const SETTLING_MINUTES = 30;
 const MAX_LOOKBACK_DAYS = 14;
 const MAX_LISTED = 25;
 const DAY = 24 * 60 * 60 * 1000;

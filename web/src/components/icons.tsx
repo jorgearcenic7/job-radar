@@ -67,9 +67,3 @@ export const FilterIcon = () => (
     <circle cx="8" cy="17" r="2" />
   </Icon>
 );
-
-export const ChevronIcon = () => (
-  <Icon>
-    <path d="m6 9 6 6 6-6" />
-  </Icon>
-);
